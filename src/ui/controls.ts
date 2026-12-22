@@ -15,9 +15,9 @@ export function buttonRow(...children: (Node | false | null)[]): HTMLElement {
 const gridIcon = () => s('svg', { viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': 'true' },
   ...[[0, 0], [11.5, 0], [0, 11.5], [11.5, 11.5]].map(([x, y]) => s('rect', { x: x!, y: y!, width: 8.5, height: 8.5, fill: 'currentColor' })));
 
-export interface ModeRowOpts { current: Mode; go: (to: Mode | 'wall' | 'help') => void }
+export interface ModeRowOpts { current?: Mode; go: (to: Mode | 'wall' | 'help') => void }
 
-// Daily, Beat and Run, the current one underlined, then the poster wall and help.
+// Daily, Beat and Run, the current one underlined (none on help), then the poster wall and help.
 export function modeRow({ current, go }: ModeRowOpts): HTMLElement {
   const tab = (m: Mode, label: string) => h('button', { type: 'button', class: 'mode', 'aria-current': m === current ? 'page' : undefined, onclick: () => go(m) }, label);
   return h('nav', { class: 'mode-row', 'aria-label': 'Modes' },

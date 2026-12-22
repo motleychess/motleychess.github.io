@@ -10,6 +10,10 @@ export function applyTheme(P: Palette) {
   r.setProperty('--btn', P.btn);
   r.setProperty('--on', P.on);
   r.setProperty('--them', P.them);
+  r.setProperty('--front', P.inks[0]!);
+  r.setProperty('--stripe', P.inks[1]!);
+  r.setProperty('--light', P.light);
+  r.setProperty('--dark', P.dark);
   // Wide screens: the column sits on the opponent colour, or white in Black (where them equals bg).
   r.setProperty('--outside', P.them === P.bg ? '#ffffff' : P.them);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', P.bg);

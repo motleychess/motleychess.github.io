@@ -40,6 +40,55 @@ describe('saved data stays in local storage as one versioned record', () => {
     expect(s.get().run.best).toBe(4);
     expect(s.persistent()).toBe(false);
   });
+  test('full storage keeps every change of the visit, and saves them all once there is room', () => {
+    const b = memory(), write = b.setItem;
+    createStore(b).update((d) => { d.run.best = 1; });
+    b.setItem = () => { throw new Error('QuotaExceededError'); };
+    const s = createStore(b);
+    s.update((d) => { d.run.best = 4; });
+    s.update((d) => { d.seen.rules = true; });
+    s.update((d) => { d.daily['5'] = { tries: 1, solved: false }; });
+    expect(s.get()).toMatchObject({ run: { best: 4 }, seen: { rules: true }, daily: { 5: { tries: 1, solved: false } } });
+    expect(s.persistent()).toBe(false);
+    expect(createStore(b).get().run.best).toBe(1);
+    b.setItem = write;
+    s.update((d) => { d.streak.best = 2; });
+    expect(s.persistent()).toBe(true);
+    expect(createStore(b).get()).toEqual(s.get());
+    expect(createStore(b).get()).toMatchObject({ run: { best: 4 }, seen: { rules: true }, streak: { best: 2 } });
+  });
+  test('two tabs share one record: a change is made to the latest one, and get sees it', () => {
+    const b = memory(), one = createStore(b), two = createStore(b);
+    two.update((d) => { d.run.best = 7; });
+    expect(one.get().run.best).toBe(7);
+    one.update((d) => { d.seen.rules = true; });
+    expect(two.get()).toMatchObject({ run: { best: 7 }, seen: { rules: true } });
+  });
+  test('changes that could not be saved are kept on top of what another tab saves', () => {
+    const b = memory(), full = { getItem: b.getItem, setItem: () => { throw new Error('QuotaExceededError'); } };
+    const one = createStore(full), two = createStore(b);
+    one.update((d) => { d.seen.rules = true; });
+    two.update((d) => { d.run.best = 7; });
+    expect(one.get()).toMatchObject({ run: { best: 7 }, seen: { rules: true } });
+  });
+  test('storage that becomes blocked mid-visit keeps what was there', () => {
+    const b = memory(), s = createStore(b);
+    s.update((d) => { d.run.best = 3; });
+    b.getItem = () => { throw new Error('SecurityError'); };
+    s.update((d) => { d.seen.rules = true; });
+    expect(s.get()).toMatchObject({ run: { best: 3 }, seen: { rules: true } });
+    expect(s.persistent()).toBe(false);
+  });
+  test('a record cleared or damaged elsewhere mid-visit starts again from empty', () => {
+    const b = memory(), s = createStore(b);
+    s.update((d) => { d.run.best = 3; });
+    b.m.clear();
+    expect(s.get()).toEqual(empty());
+    s.update((d) => { d.run.best = 2; });
+    b.m.set(KEY, '{oops');
+    s.update((d) => { d.seen.rules = true; });
+    expect(createStore(b).get()).toEqual({ ...empty(), seen: { rules: true } });
+  });
   test('a damaged or foreign record is replaced, not trusted', () => {
     const b = memory();
     b.m.set(KEY, '{not json');

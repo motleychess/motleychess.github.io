@@ -3,6 +3,8 @@
 
 export interface Nav {
   go(name: string, params?: unknown): void;
+  // As go, but takes the place of the current screen in history, so Back skips it.
+  replace(name: string, params?: unknown): void;
   has(name: string): boolean;
 }
 
@@ -40,6 +42,8 @@ export function createRouter(root: HTMLElement, home: () => Route) {
     if (!sc) throw new Error('Unknown screen ' + r.name);
     current = r;
     const view = sc.render(r.params, nav);
+    // Tells the screen going away, so it can drop listeners it added to window or document.
+    for (const old of root.children) old.dispatchEvent(new Event('leave'));
     root.replaceChildren(view);
     document.documentElement.dataset.screen = r.name;
     document.title = sc.title ? `${sc.title(r.params)} · Motley Chess` : 'Motley Chess';
@@ -48,15 +52,18 @@ export function createRouter(root: HTMLElement, home: () => Route) {
 
   const nav: Nav = {
     has: (name) => screens.has(name),
-    go(name, params) {
-      if (!screens.has(name)) return; // not built yet
-      const r = { name, params: params ?? null };
-      try { history.pushState(r, ''); } catch { /* params that cannot be cloned still show */ }
-      show(r);
-      // Send focus to the new screen's headline, so screen readers start at the top.
-      root.querySelector<HTMLElement>('[data-focus]')?.focus();
-    },
+    go: (name, params) => move('pushState', name, params),
+    replace: (name, params) => move('replaceState', name, params),
   };
+
+  function move(how: 'pushState' | 'replaceState', name: string, params: unknown) {
+    if (!screens.has(name)) return; // not built yet
+    const r = { name, params: params ?? null };
+    try { history[how](r, ''); } catch { /* params that cannot be cloned still show */ }
+    show(r);
+    // Send focus to the new screen's headline, so screen readers start at the top.
+    root.querySelector<HTMLElement>('[data-focus]')?.focus();
+  }
 
   window.addEventListener('popstate', (e) => {
     const r = e.state as Route | null;

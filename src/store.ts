@@ -4,7 +4,8 @@
 export const KEY = 'motley';
 export const VERSION = 1;
 
-export interface DayResult { tries: number; solved: boolean }
+// found: the right first move was played. mate: the move that gave mate, so a solved day shows the same poster.
+export interface DayResult { tries: number; solved: boolean; found?: boolean; mate?: [number, number] }
 export interface Saved {
   v: typeof VERSION;
   daily: Record<string, DayResult>; // keyed by day number
@@ -34,7 +35,11 @@ export function upgrade(raw: unknown): Saved {
   if (isObj(raw.daily)) {
     for (const [k, d] of Object.entries(raw.daily)) {
       if (/^\d+$/.test(k) && isObj(d) && Number.isInteger(d.tries) && (d.tries as number) >= 0 && typeof d.solved === 'boolean') {
-        out.daily[k] = { tries: d.tries as number, solved: d.solved };
+        const r: DayResult = { tries: d.tries as number, solved: d.solved };
+        if (d.found === true) r.found = true;
+        const sq = (x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < 64;
+        if (Array.isArray(d.mate) && d.mate.length === 2 && d.mate.every(sq)) r.mate = [d.mate[0], d.mate[1]];
+        out.daily[k] = r;
       }
     }
   }
@@ -64,40 +69,72 @@ function defaultBackend(): Backend | null {
 }
 
 export interface Store {
-  get(): Readonly<Saved>;
-  update(change: (s: Saved) => void): void;
+  get(): Readonly<Saved>; // the latest record, including what other tabs saved
+  update(change: (s: Saved) => void): void; // `change` may run again on a newer record, so it must depend only on that record
   persistent(): boolean; // false when nothing can be saved this visit
 }
 
+const parseSaved = (text: string | null): Saved => {
+  try {
+    return text ? upgrade(JSON.parse(text)) : empty();
+  } catch {
+    return empty(); // damaged record: start fresh, it is replaced on the next write
+  }
+};
+
+// Other tabs share the record, so it is read again before every use and never written back from an old copy.
+// Changes that could not be written wait in `unsaved` and are replayed on top of whatever is saved now.
 export function createStore(backend: Backend | null = defaultBackend()): Store {
-  let data = empty();
+  let text: string | null = null; // the saved text that `data` was built from
+  let data = empty(); // the saved record plus the unsaved changes
+  let unsaved: ((s: Saved) => void)[] = [];
   let ok = backend !== null;
-  if (backend) {
-    let text: string | null = null;
+
+  // Brings `data` up to date. False when storage cannot be read: `data` then stays as it was.
+  function refresh(): boolean {
+    if (!backend) return false;
+    let now: string | null;
     try {
-      text = backend.getItem(KEY);
+      now = backend.getItem(KEY);
     } catch {
       ok = false; // blocked
+      return false;
     }
-    try {
-      if (text) data = upgrade(JSON.parse(text));
-    } catch {
-      // damaged record: start fresh, it is replaced on the next write
+    if (now !== text) {
+      const next = parseSaved(now);
+      for (const change of unsaved) change(next);
+      text = now;
+      data = next;
     }
+    return true;
   }
+
+  refresh();
   return {
-    get: () => data,
+    get() {
+      refresh();
+      return data;
+    },
     update(change) {
+      const readable = refresh();
       const next = structuredClone(data);
       change(next);
       data = next;
       if (!backend) return;
-      try {
-        backend.setItem(KEY, JSON.stringify(data));
-        ok = true;
-      } catch {
-        ok = false; // full or blocked: keep going in memory
+      if (readable) { // never write over a record that could not be read
+        try {
+          const out = JSON.stringify(next);
+          backend.setItem(KEY, out);
+          text = out;
+          unsaved = [];
+          ok = true;
+          return;
+        } catch {
+          // full or blocked: keep going in memory
+        }
       }
+      unsaved.push(change);
+      ok = false;
     },
     persistent: () => ok,
   };

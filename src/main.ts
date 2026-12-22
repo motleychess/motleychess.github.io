@@ -4,9 +4,15 @@ import { createRouter, register } from './router';
 import { isSunday, today } from './game/daily';
 import { dailyPoster } from './screens/daily-poster';
 import { sundayPoster } from './screens/sunday-poster';
+import { dailyBoard } from './screens/daily-board';
+import { dailySolved } from './screens/daily-solved';
+import { help } from './screens/help';
 
 register('daily-poster', dailyPoster);
 register('sunday-poster', sundayPoster);
+for (const name of ['daily-board', 'daily-selected', 'daily-wrong', 'daily-finish'] as const) register(name, dailyBoard(name));
+register('daily-solved', dailySolved);
+register('help', help);
 
 // The app opens straight on today's Daily poster.
 const home = () => {

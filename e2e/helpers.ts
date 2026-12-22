@@ -2,12 +2,13 @@ import { expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { matesNow, parse } from '../kit/src/chess.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 const kit = path.resolve(here, '..', 'kit', 'data');
 export const puzzles = JSON.parse(fs.readFileSync(path.join(kit, 'puzzles.json'), 'utf8')) as {
-  firstDay: number; puzzles: { piece: string; n: number }[];
+  firstDay: number; puzzles: { board: string; from: number; to: number; piece: string; n: number }[];
 };
 export const sundays = JSON.parse(fs.readFileSync(path.join(kit, 'sundays.json'), 'utf8')) as {
   firstDay: number; puzzles: { pieces: string }[];
@@ -59,4 +60,74 @@ export function headline(page: Page) {
 
 export async function screenName(page: Page): Promise<string | undefined> {
   return page.evaluate(() => document.documentElement.dataset.screen);
+}
+
+// ---- Daily board (step 2) ----
+
+const LETTER: Record<string, string> = { pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q', king: 'k' };
+
+export function squareName(i: number): string {
+  return 'abcdefgh'[i % 8]! + (8 - (i >> 3));
+}
+
+/** The puzzle for a calendar date in 2027. */
+export function puzzleFor(y: number, m: number, d: number) {
+  return puzzles.puzzles[dayNumber(y, m, d) - puzzles.firstDay]!;
+}
+
+export function square(page: Page, i: number) {
+  return page.getByRole('button', { name: new RegExp(`^${squareName(i)},`) });
+}
+
+export async function tapMove(page: Page, from: number, to: number): Promise<void> {
+  await square(page, from).tap();
+  await square(page, to).tap();
+}
+
+/** Reads the position from the squares' labels, as a screen reader would. Same shape as puzzles.json. */
+export async function readBoard(page: Page): Promise<string> {
+  const labels = await page.locator('main button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') ?? ''));
+  const squares = labels.filter((l) => /^[a-h][1-8],/.test(l));
+  expect(squares).toHaveLength(64);
+  return squares.map((l) => {
+    const m = l.match(/^.., (your|their) (\w+)/);
+    if (!m) return '.';
+    return m[1] === 'your' ? LETTER[m[2]!]!.toUpperCase() : LETTER[m[2]!]!;
+  }).join('');
+}
+
+export async function expectScreen(page: Page, name: string): Promise<void> {
+  await expect(page.locator('html')).toHaveAttribute('data-screen', name);
+}
+
+/** Waits until the reply has finished sliding and the board takes taps again. */
+export async function readyToFinish(page: Page): Promise<void> {
+  await expectScreen(page, 'daily-finish');
+  await page.waitForTimeout(300);
+}
+
+/** All mating moves in the position on screen. */
+export async function matesOnScreen(page: Page): Promise<[number, number][]> {
+  return matesNow(parse(await readBoard(page))) as [number, number][];
+}
+
+/** From the board: the right first move, the reply, then a mate, all by touch. */
+export async function solvePuzzle(page: Page, y: number, m: number, d: number): Promise<void> {
+  const p = puzzleFor(y, m, d);
+  await tapMove(page, p.from, p.to);
+  await readyToFinish(page);
+  const [from, to] = (await matesOnScreen(page))[0]!;
+  await tapMove(page, from, to);
+  await expectScreen(page, 'daily-solved');
+}
+
+export function solveIt(page: Page) {
+  return page.getByRole('button', { name: 'Solve it', exact: true });
+}
+
+/** Sets the date without stopping timers, then opens the site. */
+export async function openOn(page: Page, localIso: string): Promise<void> {
+  await page.clock.setFixedTime(new Date(localIso));
+  await page.goto('/');
+  await expect(page.locator('h1')).toBeVisible();
 }

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { headline, watchErrors } from './helpers';
+import { headline, solvePuzzle, watchErrors } from './helpers';
 
 // Point 3: fonts before the first poster, Latin only, no other traffic, no cookies.
 
@@ -47,13 +47,19 @@ test('only Latin font files are requested, and only from the site itself', async
 });
 
 test('no requests after load, even after tapping everything, and no cookies', async ({ page, context }) => {
+  await page.clock.setFixedTime(new Date('2027-01-04T12:00:00'));
   await page.goto('/', { waitUntil: 'load' });
   await expect(headline(page)).toBeVisible();
   const later: string[] = [];
   page.on('request', (r) => later.push(r.url()));
-  for (const name of ['Daily', 'Beat', 'Run', 'Poster wall', 'Help', 'Solve it']) {
+  for (const name of ['Daily', 'Beat', 'Run', 'Poster wall', 'Help']) {
     await page.getByRole('button', { name, exact: true }).dblclick();
   }
+  await expect(headline(page)).toHaveAccessibleName('How it works');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Solve it', exact: true }).click();
+  await solvePuzzle(page, 2027, 1, 4);
+  for (const name of ['Your posters', 'Share']) await page.getByRole('button', { name, exact: true }).dblclick();
   await page.waitForTimeout(2000);
   expect(later).toEqual([]);
   expect(await context.cookies()).toEqual([]);

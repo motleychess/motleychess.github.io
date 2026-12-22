@@ -9,14 +9,14 @@ import { button, buttonRow, modeRow } from '../ui/controls';
 import { h } from '../ui/dom';
 import type { Screen } from '../router';
 
-export interface DailyPosterParams { day: number }
+export interface DailyPosterParams { day: number; home?: boolean }
 
 export const SAMPLE_DAY = 20827; // Saturday 9 January 2027, as in design/screens/daily-poster.png
 
 export const dailyPoster: Screen<DailyPosterParams> = {
   sample: () => ({ day: SAMPLE_DAY }),
   title: ({ day }) => dateLine(day),
-  render({ day }, nav) {
+  render({ day, home }, nav) {
     const p = puzzleOf(day) as DailyPuzzle;
     const lines = words(p.piece, p.n) as [string, string];
     const board = parse(p.board);
@@ -31,7 +31,7 @@ export const dailyPoster: Screen<DailyPosterParams> = {
       h('div', { class: 'armies' }, armyStrip(board, true, 'You'), armyStrip(board, false, 'Them')),
       buttonRow(
         h('p', { class: 'note' }, dateLine(day), h('br'), 'Mate in two'),
-        button('Solve it', 'main', () => nav.go('daily-board', { day })),
+        button('Solve it', 'main', () => nav.go('daily-board', home ? { day, home: true } : { day })),
       ));
   },
 };

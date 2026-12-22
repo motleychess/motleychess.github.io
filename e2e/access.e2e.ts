@@ -126,6 +126,11 @@ test('on a wide screen the poster sits in a centred column of 390 to 480 px', as
 });
 
 // Point 6: the unbuilt screens' buttons do nothing yet, but must not break anything.
+// Help and Solve it are built (step 2): they must open their screen, however often
+// they are pressed, and one Back must return to the very same poster.
+// The first drawing writes "0" where a later one writes "0.00"; the picture is the same.
+const plain = (html: string) => html.replace(/-?\d+\.\d+/g, (n) => String(Number(n)));
+const UNBUILT = CONTROLS.filter((c) => c !== 'Help');
 for (const [kind, iso] of Object.entries(DAYS)) {
   const main = kind === 'sunday' ? 'Find them' : 'Solve it';
   test(`${kind}: tapping, double tapping and pressing every button leaves the page intact`, async ({ page }) => {
@@ -133,7 +138,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
     await openAt(page, iso);
     const before = await page.locator('main').innerHTML();
     const url = page.url();
-    for (const name of [...CONTROLS, main]) {
+    for (const name of kind === 'sunday' ? [...UNBUILT, main] : UNBUILT) {
       const b = page.getByRole('button', { name, exact: true });
       await b.tap();
       await b.dblclick();
@@ -146,6 +151,24 @@ for (const [kind, iso] of Object.entries(DAYS)) {
     expect(await screenName(page)).toBe(kind === 'sunday' ? 'sunday-poster' : 'daily-poster');
     expect(page.url()).toBe(url);
     expect(await page.locator('main').innerHTML()).toBe(before);
+
+    const opens: [string, string][] = kind === 'sunday' ? [['Help', 'help']] : [['Help', 'help'], [main, 'daily-board']];
+    for (const [name, screen] of opens) {
+      const b = page.getByRole('button', { name, exact: true });
+      const presses: (() => Promise<void>)[] = [
+        () => b.tap(), () => b.dblclick(), () => b.click({ clickCount: 5, delay: 0 }),
+        async () => { await b.focus(); await page.keyboard.press('Enter'); },
+        async () => { await b.focus(); await page.keyboard.press('Space'); },
+      ];
+      for (const press of presses) {
+        await press();
+        await expect(page.locator('html')).toHaveAttribute('data-screen', screen);
+        expect(page.url()).toBe(url);
+        await page.goBack();
+        await expect(page.locator('html')).toHaveAttribute('data-screen', `${kind === 'sunday' ? 'sunday' : 'daily'}-poster`);
+        expect(plain(await page.locator('main').innerHTML())).toBe(plain(before));
+      }
+    }
     expect(errors).toEqual([]);
   });
 }
@@ -154,7 +177,14 @@ test('Back after tapping around leaves the site rather than looping', async ({ p
   await page.goto('about:blank');
   await page.goto('/');
   await expect(headline(page)).toBeVisible();
-  for (const name of [...CONTROLS, 'Solve it']) await page.getByRole('button', { name, exact: true }).click();
+  for (const name of UNBUILT) await page.getByRole('button', { name, exact: true }).click();
+  // Each built screen costs exactly one Back.
+  for (const name of ['Help', 'Solve it']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-screen', 'daily-poster');
+    await page.goBack();
+    await expect(page.locator('html')).toHaveAttribute('data-screen', 'daily-poster');
+  }
   await page.goBack();
   expect(page.url()).toBe('about:blank');
 });

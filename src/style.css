@@ -28,7 +28,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mode-gap { flex: 1; }
 .mode-icon { display: grid; place-items: center; width: 44px; height: 44px; }
 .mode-icon svg { position: relative; left: 2px; top: 2px; }
-.mode-help { font-weight: 800; font-size: 26px; line-height: 1; margin-left: 2px; }
+.mode-help { font-weight: 800; font-size: 23.5px; line-height: 1; margin-left: 2px; padding-top: 5px; }
 
 /* Armies and points: two columns, 16 px labels, small silhouettes in the text colour. */
 .armies { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; padding: 1px 18px 0; }  /* 24 px below the art comes from .poster-art */
@@ -57,6 +57,72 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .note + .btn-main, .btn { width: 100%; min-width: 0; flex: none; }
 }
 
+/* ---- Board screens -------------------------------------------------------------------------
+   Top area (headline, note, one large silhouette), the board edge to edge, then the buttons.
+   At 390 x 844 the top is 312 px and the board 390. In a short window the top gives way first,
+   then the board, never below 44 px squares; the buttons stay on screen. */
+.play { --min: 205px; --below: 106px; --pt: 10px; --pb: 8px; --kt: 0.2775; --kb: 0.2355; /* 39.7 and 33.2 px at the full 312 */
+  --board: min(100vw, 430px, max(calc(100vh - 311px), 352px));
+  --board: min(100vw, 430px, max(calc(100dvh - 311px), 352px));
+  --top: clamp(var(--min), calc(100vh - var(--board) - var(--below)), 312px);
+  --top: clamp(var(--min), calc(100dvh - var(--board) - var(--below)), 312px); }
+.play-top { position: relative; overflow: hidden; height: var(--top); flex: none; display: flex; flex-direction: column;
+  padding: calc(var(--pt) + (var(--top) - var(--min)) * var(--kt)) 18px calc(var(--pb) + (var(--top) - var(--min)) * var(--kb)); }
+.play-title { position: relative; z-index: 1; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 56px; line-height: 1.18; }
+.play-title span { display: block; white-space: nowrap; }
+.play-title:focus { outline: none; }
+.play-note { position: relative; z-index: 1; margin-top: auto; font-size: 17px; line-height: 21px; padding-left: 2px; }
+/* The silhouette: 274 px, cropped by the right edge, never under the headline (whose longest line ends near x 200). */
+.play-art { position: absolute; top: 40px; left: max(calc(100% - 214.5px), 164px); width: 274px; height: 274px; color: var(--stripe); }
+
+.board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, max(calc(100vh - 311px), 352px)); width: min(100%, max(calc(100dvh - 311px), 352px)); margin: 0 auto; flex: none; }
+.sq { position: relative; aspect-ratio: 1; min-width: 0; }
+.sq-light { background: var(--light); }
+.sq-dark { background: var(--dark); }
+.sq:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; z-index: 3; }
+/* Pieces: 82% of the square, sitting slightly low. Yours are always white (SPEC Colour). */
+.piece { position: absolute; left: 9%; top: 7.5%; width: 82%; height: 82%; pointer-events: none; }
+.piece-you { color: #ffffff; }
+.piece-them { color: var(--them); }
+.piece-ghost { opacity: 0.45; }
+.piece.moving { z-index: 2; }
+.piece-fallen { transform: rotate(90deg); transform-origin: 85% 100%; }
+/* Marks, from SPEC Components: selected and capture 4 px rings, legal empty a dot, last move 2 px in the text colour. */
+.sq::after { content: none; position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.is-selected::after, .is-capture::after { content: ''; border: 4px solid #ffe14d; }
+.is-last::after { content: ''; border: 2px solid var(--ink); }
+.dot { position: absolute; inset: 0; width: 100%; height: 100%; color: #ffe14d; pointer-events: none; }
+.play .actions { padding-top: 20px; }
+/* Very short windows (such as 320 x 568): less space around the headline, note and buttons, same sizes. */
+@media (max-height: 600px) {
+  .play { --min: 180px; --below: 74px; --pt: 6px; --pb: 4px; --kt: 0.255; --kb: 0.221; }
+  .play .play-note { line-height: 19px; }
+  .play .actions { padding-top: 8px; }
+  .frame.play { padding-bottom: 2px; }
+}
+/* 200% zoom on a phone (195 px): a narrower margin, so the longest in-game headline line ("to move") still fits. */
+@media (max-width: 299px) { .play-top { padding-left: 10px; padding-right: 10px; } }
+
+/* ---- Result poster ---------------------------------------------------------------------------- */
+.date-row { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; flex-wrap: wrap; column-gap: 12px; justify-content: space-between; align-items: center; min-height: 52px; white-space: nowrap; padding: 3px 20.5px 0 20px; font-size: 17px; }
+/* The poster fills what the note and buttons leave, up to its natural 664 (at 390 wide). Its art is fitted by the
+   screen, so it shrinks evenly rather than being cropped. It never goes below the headline plus a little art. */
+.solved-title { position: relative; flex: 1 1 0; display: block;
+  min-height: calc(min(100vw, 430px) * 218 / 390 + 110px); max-height: calc(min(100vw, 430px) * 664 / 390); }
+.solved-title:focus { outline: none; }
+.solved-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Two equal buttons, so "Your posters" stays on one line, down to 320 wide. Below 300 px they stack. */
+@media (min-width: 300px) { .solved .actions .btn { flex: 0 0 calc(50% - 5px); padding: 0 6px; white-space: nowrap; } }
+.result-note { padding: 12.5px 18px 0 20px; font-size: 19px; line-height: 1.3; }
+
+/* ---- Help ------------------------------------------------------------------------------------- */
+.help-head { display: block; width: 100%; height: auto; }
+.help-text { padding: 13.5px 18px 0 20px; font-size: 17px; line-height: 23px; }
+.help-text > * + * { margin-top: 13.4px; }
+.help-text h2 { font-size: 19px; font-weight: 800; line-height: 23px; }
+.help .actions .btn-main { flex: 1 1 auto; }
+
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+

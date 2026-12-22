@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { headline, watchErrors } from './helpers';
+import { headline, tapMove, watchErrors } from './helpers';
 
 // Point 4: blocked, full and empty storage must not break the page.
 
@@ -29,9 +29,14 @@ const setups: Record<string, () => void> = {
 };
 
 async function useEverything(page: Page) {
-  for (const name of ['Daily', 'Beat', 'Run', 'Poster wall', 'Help', 'Solve it']) {
+  for (const name of ['Daily', 'Beat', 'Run', 'Poster wall', 'Help']) {
     await page.getByRole('button', { name, exact: true }).click();
   }
+  await expect(headline(page)).toHaveAccessibleName('How it works');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Solve it', exact: true }).click();
+  await tapMove(page, 45, 46); // a wrong first move on 2 January, so the site writes
+  await expect(headline(page)).toHaveAccessibleName('Not that one');
 }
 
 for (const [label, setup] of Object.entries(setups)) {
