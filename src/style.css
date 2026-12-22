@@ -1,5 +1,62 @@
+/* Flat colour, square corners, no shadows or gradients. Colours arrive as variables from the set in use. */
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; font-family: 'Archivo Variable', system-ui, sans-serif; font-weight: 600; background: #111114; }
-#app { width: min(100%, 480px); margin: 0 auto; }
-#app > svg { display: block; width: 100%; }
+html { background: var(--outside, #111114); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: Archivo, system-ui, sans-serif; font-weight: 600; font-size: 16px; color: var(--ink); }
+h1, h2, p { margin: 0; font-weight: inherit; font-size: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; border-radius: 0; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+
+/* One centred column, at most 430 px wide (the widest common phone), on the set's opponent colour.
+   Wider would scale the headline past 119 px. */
+#app { width: min(100%, 430px); margin: 0 auto; min-height: 100vh; min-height: 100dvh; background: var(--bg); }
+.frame { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 28px; background: var(--bg); color: var(--ink); }
+
+/* Poster: art and headline share the top 640 of 844. */
+.poster-title { display: block; }
+.poster-title:focus { outline: none; }
+/* Natural height is width x 664/390. A short window takes height from the art, never from the armies or buttons,
+   down to a floor that always keeps the headline whole. */
+.poster-art { --h: 640; --gap: 24px; display: block; width: 100%; margin-bottom: var(--gap);
+  height: min(calc(min(100vw, 430px) * var(--h) / 390), max(calc(100vh - 204px), 300px));
+  height: min(calc(min(100vw, 430px) * var(--h) / 390), max(calc(100dvh - 204px), 300px)); }
+.poster-art.low { --h: 664; --gap: 0px; }
+
+/* Daily, Beat and Run in the 17 px line, then the wall and help. Each target is at least 44 px. */
+.mode-row { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; align-items: center; height: 52px; padding: 0 6px 0 10px; font-size: 17px; }
+.mode { min-height: 44px; min-width: 44px; padding: 0 10px; position: relative; }
+.mode[aria-current="page"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 8.5px; height: 2.5px; background: var(--ink); }
+.mode-gap { flex: 1; }
+.mode-icon { display: grid; place-items: center; width: 44px; height: 44px; }
+.mode-icon svg { position: relative; left: 2px; top: 2px; }
+.mode-help { font-weight: 800; font-size: 26px; line-height: 1; margin-left: 2px; }
+
+/* Armies and points: two columns, 16 px labels, small silhouettes in the text colour. */
+.armies { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; padding: 1px 18px 0; }  /* 24 px below the art comes from .poster-art */
+.army-head { display: flex; justify-content: space-between; font-size: 16px; line-height: 18px; }
+.army-pieces { display: flex; flex-wrap: wrap; gap: 3.5px 3.5px; margin-top: 7px; padding-left: 2px; line-height: 0; }
+.icon { display: block; flex: none; }
+
+/* Buttons, 58 px tall. Main on the right, about twice as wide; secondary outlined in the text colour. */
+.actions { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 28px 18px 0; }
+.note { flex: 1 1 0; font-size: 17px; line-height: 22px; }
+.btn { height: 58px; font-size: 19px; display: grid; place-items: center; padding: 0 12px; }
+.btn-main { flex: 2 1 0; background: var(--btn); color: var(--on); font-weight: 800; }
+.btn-second { flex: 1 1 0; box-shadow: none; border: 2.5px solid var(--ink); font-weight: 600; }
+.note + .btn-main { flex: 0 0 auto; width: 45%; min-width: 150px; }
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+@media (max-height: 600px) { .frame { padding-bottom: 22px; } }
+
+/* Very narrow, such as a phone at 200% zoom: the mode row moves above the poster and everything stacks. */
+@media (max-width: 299px) {
+  .mode-row { position: static; flex-wrap: wrap; height: auto; padding: 4px; }
+  .mode { padding: 0 6px; }
+  .mode[aria-current="page"]::after { left: 6px; right: 6px; }
+  .armies { grid-template-columns: 1fr; gap: 12px; }
+  .actions { flex-direction: column; align-items: stretch; gap: 16px; }
+  .note + .btn-main, .btn { width: 100%; min-width: 0; flex: none; }
+}
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

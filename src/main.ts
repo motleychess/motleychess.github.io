@@ -1,22 +1,29 @@
-import '@fontsource/anton';
-import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
-import { dayNumber, headline, posterSVG, styleOfTheDay } from '../kit/src/poster.js';
-import { sundayArt } from '../kit/src/hidden.js';
-import table from '../kit/data/headlines.json';
-import daily from '../kit/data/puzzles.json';
-import sundays from '../kit/data/sundays.json';
+import { fontsReady } from './fonts';
+import { createRouter, register } from './router';
+import { isSunday, today } from './game/daily';
+import { dailyPoster } from './screens/daily-poster';
+import { sundayPoster } from './screens/sunday-poster';
 
-// Placeholder for step 1 of the build plan: today's poster and nothing else. Replace it with real screens.
-const day = Math.max(dayNumber(), daily.firstDay);
-const app = document.querySelector<HTMLElement>('#app')!;
-const isSunday = (day + 3) % 7 === 6;
+register('daily-poster', dailyPoster);
+register('sunday-poster', sundayPoster);
 
-if (isSunday) {
-  const puzzle = sundays.puzzles[Math.floor((day - sundays.firstDay) / 7) % sundays.puzzles.length]!;
-  const art = sundayArt(puzzle, day, false);
-  app.innerHTML = `<svg viewBox="0 268 390 372" role="img" aria-label="${puzzle.pieces.length} hidden">${art.paths.map((p) => `<path d="${p.d}" fill="${p.fill}" transform="${p.tf}"/>`).join('')}${art.numbers.map((n) => `<text x="${n.x}" y="${n.y}" font-size="${n.size}" fill="${n.fill}" text-anchor="middle" font-family="Anton" font-weight="400">${n.text}</text>`).join('')}</svg>`;
-} else {
-  const puzzle = daily.puzzles[(day - daily.firstDay) % daily.puzzles.length]!;
-  app.innerHTML = posterSVG({ piece: puzzle.piece, n: puzzle.n, style: styleOfTheDay(day), lines: headline(puzzle.piece, puzzle.n), table, foot: 'Mate in two.' });
+// The app opens straight on today's Daily poster.
+const home = () => {
+  const day = today();
+  return { name: isSunday(day) ? 'sunday-poster' : 'daily-poster', params: { day, home: true } };
+};
+
+const router = createRouter(document.querySelector<HTMLElement>('#app')!, home);
+fontsReady().then(() => router.start());
+
+// The day changes at local midnight, also in a tab left open or brought back later.
+const refresh = () => router.refreshHome();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+window.addEventListener('focus', refresh);
+window.addEventListener('pageshow', refresh);
+function atMidnight() {
+  const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+  setTimeout(() => { refresh(); atMidnight(); }, Math.min(next.getTime() - now.getTime(), 36e5));
 }
+atMidnight();

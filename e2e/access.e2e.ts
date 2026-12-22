@@ -1,0 +1,160 @@
+import { test, expect, type Page } from '@playwright/test';
+import { headline, openAt, screenName, watchErrors } from './helpers';
+
+// Points 5 and 6: buttons, keyboard, touch, sizes, narrow screens, zoom, motion,
+// and buttons for screens that are not built yet.
+
+const CONTROLS = ['Daily', 'Beat', 'Run', 'Poster wall', 'Help'];
+const DAYS = { weekday: '2027-01-02T12:00:00', sunday: '2027-01-03T12:00:00' };
+
+async function measure(page: Page) {
+  return page.evaluate(() => {
+    const small: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent?.trim()) continue;
+      const el = n.parentElement!;
+      if (el.closest('[aria-hidden="true"] svg, svg')) continue; // poster art is scaled artwork
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      if (size < 16) small.push(`${n.textContent.trim()} (${size}px)`);
+    }
+    const targets = [...document.querySelectorAll<HTMLElement>('button, a[href], [role="button"], input, select')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { name: el.getAttribute('aria-label') || el.textContent!.trim(), w: r.width, h: r.height, right: r.right, left: r.left };
+    });
+    const clickable = [...document.querySelectorAll<HTMLElement>('[onclick], div[tabindex="0"], span[tabindex="0"]')].length;
+    return { small, targets, clickable, scrollWidth: document.documentElement.scrollWidth, width: innerWidth };
+  });
+}
+
+for (const [kind, iso] of Object.entries(DAYS)) {
+  test(`${kind}: every control is a real button, reachable with Tab, with a visible focus ring`, async ({ page }) => {
+    await openAt(page, iso);
+    const m = await measure(page);
+    expect(m.clickable).toBe(0);
+    const names: string[] = [];
+    for (let i = 0; i < m.targets.length; i++) {
+      await page.keyboard.press('Tab');
+      const info = await page.evaluate(() => {
+        const a = document.activeElement as HTMLElement;
+        const cs = getComputedStyle(a);
+        return { tag: a.tagName, name: a.getAttribute('aria-label') || a.textContent!.trim(), outline: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
+      });
+      expect(info.tag).toBe('BUTTON');
+      expect(info.outline, info.name).not.toBe('none');
+      expect(info.width, info.name).toBeGreaterThanOrEqual(2);
+      names.push(info.name);
+    }
+    expect(names).toEqual([...CONTROLS, kind === 'sunday' ? 'Find them' : 'Solve it']);
+  });
+
+  for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+    test(`${kind} at ${vp.width} px: targets at least 44 px, no text under 16 px, no sideways scroll`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await openAt(page, iso);
+      const m = await measure(page);
+      expect(m.small).toEqual([]);
+      for (const t of m.targets) {
+        expect(t.w, `${t.name} width`).toBeGreaterThanOrEqual(44);
+        expect(t.h, `${t.name} height`).toBeGreaterThanOrEqual(44);
+        expect(t.right, `${t.name} inside the screen`).toBeLessThanOrEqual(m.width + 0.5);
+      }
+      expect(m.scrollWidth).toBeLessThanOrEqual(m.width);
+    });
+  }
+
+  // BUG (medium): at 200% page zoom a 390 px phone has 195 CSS px. The page then
+  // scrolls sideways (242 px wide), "Solve it" hangs off the right edge and the
+  // mode row runs into the headline.
+  test(`${kind} at 200% zoom (195 CSS px): nothing runs off the screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 195, height: 422 });
+    await openAt(page, iso);
+    const m = await measure(page);
+    for (const t of m.targets) expect(t.right, `${t.name} inside the screen`).toBeLessThanOrEqual(m.width + 0.5);
+    expect(m.scrollWidth).toBeLessThanOrEqual(m.width);
+  });
+}
+
+async function gapUnderModeRow(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    await document.fonts.ready;
+    const nav = document.querySelector('nav')!.getBoundingClientRect();
+    const svg = document.querySelector('h1 svg') as SVGSVGElement;
+    const text = svg.querySelector('text') as SVGTextElement;
+    const group = text.parentElement as unknown as SVGGElement;
+    // Top of the inked letters of the first headline line, in page pixels.
+    const ctm = text.getScreenCTM()!;
+    const size = parseFloat(group.getAttribute('font-size')!);
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.font = `400 ${size}px Anton`;
+    const ascent = ctx.measureText(text.textContent!).actualBoundingBoxAscent;
+    const baseline = ctm.f + ctm.d * Number(text.getAttribute('y'));
+    return baseline - ascent * ctm.d - nav.bottom;
+  });
+}
+
+test('the mode row clears the headline letters at 390 px (control)', async ({ page }) => {
+  await openAt(page, DAYS.weekday);
+  expect(await gapUnderModeRow(page)).toBeGreaterThanOrEqual(0);
+});
+
+// BUG (medium, same cause as above): at 200% zoom the headline letters start
+// under the Daily / Beat / Run row.
+test('the mode row does not overlap the headline at 200% zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 195, height: 422 });
+  await openAt(page, DAYS.weekday);
+  expect(await gapUnderModeRow(page)).toBeGreaterThanOrEqual(0);
+});
+
+test('with reduced motion nothing animates', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(headline(page)).toBeVisible();
+  const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+  expect(running).toBe(0);
+  await context.close();
+});
+
+test('on a wide screen the poster sits in a centred column of 390 to 480 px', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openAt(page, DAYS.weekday);
+  const box = await page.locator('h1').boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(390);
+  expect(box!.width).toBeLessThanOrEqual(480);
+  expect(Math.abs(box!.x + box!.width / 2 - 640)).toBeLessThanOrEqual(1);
+});
+
+// Point 6: the unbuilt screens' buttons do nothing yet, but must not break anything.
+for (const [kind, iso] of Object.entries(DAYS)) {
+  const main = kind === 'sunday' ? 'Find them' : 'Solve it';
+  test(`${kind}: tapping, double tapping and pressing every button leaves the page intact`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await openAt(page, iso);
+    const before = await page.locator('main').innerHTML();
+    const url = page.url();
+    for (const name of [...CONTROLS, main]) {
+      const b = page.getByRole('button', { name, exact: true });
+      await b.tap();
+      await b.dblclick();
+      await b.click({ clickCount: 5, delay: 0 });
+      await b.focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Space');
+    }
+    await expect(headline(page)).toBeVisible();
+    expect(await screenName(page)).toBe(kind === 'sunday' ? 'sunday-poster' : 'daily-poster');
+    expect(page.url()).toBe(url);
+    expect(await page.locator('main').innerHTML()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('Back after tapping around leaves the site rather than looping', async ({ page }) => {
+  await page.goto('about:blank');
+  await page.goto('/');
+  await expect(headline(page)).toBeVisible();
+  for (const name of [...CONTROLS, 'Solve it']) await page.getByRole('button', { name, exact: true }).click();
+  await page.goBack();
+  expect(page.url()).toBe('about:blank');
+});
