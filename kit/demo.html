@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Motley kit: eight days of puzzles</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@600&display=swap">
+<style>body{margin:0;padding:16px;background:#fff;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}svg{display:block;width:100%}</style>
+</head>
+<body>
+<script type="module">
+// Serve this folder (for example: npx serve) and open demo.html. Modules do not load from file://.
+import { posterSVG, headline, styleOfTheDay } from './src/poster.js';
+const [table, { firstDay, puzzles }] = await Promise.all(['headlines', 'puzzles'].map((f) => fetch('./data/' + f + '.json').then((r) => r.json())));
+document.body.innerHTML = puzzles.slice(0, 8).map((p, i) => posterSVG({
+  piece: p.piece, n: p.n, style: styleOfTheDay(firstDay + i), lines: headline(p.piece, p.n), table,
+  foot: (i + 1) + ' January. Mate in two.'
+})).join('');
+</script>
+</body>
+</html>

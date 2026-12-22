@@ -1,0 +1,2926 @@
+{
+"firstDay": 20819,
+"note": "firstDay is 2027-01-01. Monday easiest to Sunday hardest.",
+"puzzles": [
+{
+"board": "R..pk..p......pn..p...p.....p..p.............P.N.P.R.K.RQPP..R.R",
+"from": 56,
+"to": 8,
+"piece": "r",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "B.pp..b....p.k.........B.p...B.p.......N.P...R..BB.K.......P....",
+"from": 45,
+"to": 44,
+"piece": "b",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".p........b....N...........p.........k...KN....QR..............N",
+"from": 48,
+"to": 52,
+"piece": "n",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "..Qnk.pQ.p...p..r..b.......B....................PN..KR..PQ..Q..N",
+"from": 7,
+"to": 6,
+"piece": "q",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": ".Qp......b..k.................r.R..........QP....P.R..P.PBPK.PP.",
+"from": 1,
+"to": 10,
+"piece": "p",
+"n": 7,
+"kind": "check"
+},
+{
+"board": "nr..k......R.pppRp....p..........p....PP...R.R......K......P.RR.",
+"from": 45,
+"to": 13,
+"piece": "r",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "........pppQ..pk........Q...p..p.............P.pBPRP.K.P.RBP...B",
+"from": 24,
+"to": 28,
+"piece": "q",
+"n": 2,
+"kind": "capture"
+},
+{
+"board": "..R..p.............p..B.....p...............B.N.k..P......BRK..N",
+"from": 22,
+"to": 50,
+"piece": "b",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "p.rp.Q....n....................k.........N.N.K...P....PN...N.NBN",
+"from": 5,
+"to": 21,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "pppR....np.p.......p.k.......B....................RKQ.BN.RPR.RP.",
+"from": 3,
+"to": 6,
+"piece": "r",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".............p..Bp....p....p.........R.B......B..B.K..k..PBB..BN",
+"from": 59,
+"to": 45,
+"piece": "b",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": "...........kp.................Q..N..P......N.......N..P.QNNK.Pr.",
+"from": 56,
+"to": 8,
+"piece": "n",
+"n": 5,
+"kind": "check"
+},
+{
+"board": "...b.p.QB.k........bQp...p..............P...P....PPPQN..BNBPK.Q.",
+"from": 52,
+"to": 25,
+"piece": "q",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": ".b.......Q.......p......p..p..p.P.p..kP...P..P..PP.P...P.PK..PPP",
+"from": 9,
+"to": 27,
+"piece": "p",
+"n": 12,
+"kind": "capture"
+},
+{
+"board": "nbpp....ppp...k....pp...........Q......R.....K..RNNP..P..BRP.P.Q",
+"from": 32,
+"to": 37,
+"piece": "r",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "....knbp...p.pp...pQp....p..P.........P..........NB.P..NrBB.K.QN",
+"from": 62,
+"to": 26,
+"piece": "q",
+"n": 2,
+"kind": "quiet"
+},
+{
+"board": "b..k.b.B.pp.p......pB.........................B...PBB....P.PKBQB",
+"from": 62,
+"to": 8,
+"piece": "b",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "nrpr.Npn.r....k..q...................RP.....Q..N.N..KNN.r.r..N..",
+"from": 44,
+"to": 28,
+"piece": "n",
+"n": 6,
+"kind": "easy"
+},
+{
+"board": "R.R..........p........k.R.B...p......p..............R....RNRK.QN",
+"from": 2,
+"to": 6,
+"piece": "r",
+"n": 6,
+"kind": "check"
+},
+{
+"board": "p.bpkp.ppp.p.....b.....b...B.p..........B...P......B.QBB.RPPKBPB",
+"from": 53,
+"to": 29,
+"piece": "b",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": ".....Qp.p.....p......p..p......kN.........N.....RN.QN..P.P.K..N.",
+"from": 5,
+"to": 14,
+"piece": "n",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": ".nrpnpk.pRb.p...................p...Q...N.Q.....P..QQPP...PPKRP.",
+"from": 52,
+"to": 31,
+"piece": "q",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".k.............B.....N.............R......P.R......P.P..P...KQ.P",
+"from": 35,
+"to": 11,
+"piece": "p",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "......R...k..........p...R......................R....PRRN..K.RRR",
+"from": 48,
+"to": 16,
+"piece": "r",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": ".....k....Q......n.......................P.B..P.P......P...QK...",
+"from": 59,
+"to": 45,
+"piece": "q",
+"n": 2,
+"kind": "easy"
+},
+{
+"board": "........k..p...Q...R.p......p.p..PP.Pq.........PPK...PB..QPP.PB.",
+"from": 19,
+"to": 11,
+"piece": "p",
+"n": 9,
+"kind": "check"
+},
+{
+"board": "Q.b...pB.p..k.....p.......P....B............B....PP...P....BK...",
+"from": 0,
+"to": 2,
+"piece": "b",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "bpp.k.pbpp..p.p...pp..R........p........R.R......R.RR..RR.RNKRRR",
+"from": 22,
+"to": 19,
+"piece": "r",
+"n": 12,
+"kind": "capture"
+},
+{
+"board": "..........................Q....B.......k...B..b..P.PB...B.BK...B",
+"from": 26,
+"to": 29,
+"piece": "b",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "rpQpkpBp.p.np.........p.p....p.p...N........PN..PR...PPBPR.PK.NB",
+"from": 35,
+"to": 20,
+"piece": "n",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "..Q..........k......r.....p..p.........Q.........P.P.KB..PBB..Q.",
+"from": 54,
+"to": 27,
+"piece": "q",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "Bpp.kpr.p....Rp.R.........p.p..........N.........r.N.P...NNPK.QB",
+"from": 16,
+"to": 20,
+"piece": "n",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": "...........k......p.....p.rp..R.p..N..............N.NR.R...PK.R.",
+"from": 55,
+"to": 15,
+"piece": "r",
+"n": 4,
+"kind": "check"
+},
+{
+"board": "n..p.bQ.....kppQ....n.....p.................Q...N...NP..P..QKB..",
+"from": 15,
+"to": 14,
+"piece": "q",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "n...kpQ.p.p..p..pp....p....p..........P..P.P.R..PK..N...P....B..",
+"from": 45,
+"to": 13,
+"piece": "p",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "B.k.BbB.................B...................BB..PP..P.....BKBB..",
+"from": 44,
+"to": 8,
+"piece": "b",
+"n": 9,
+"kind": "quiet"
+},
+{
+"board": "R..nknR.....p..n.......r....R.................R.N..R..R....RKPRP",
+"from": 46,
+"to": 14,
+"piece": "r",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": "..kb.n.p..p.p.p...B.....P.........BB...B.BB...P..........BB..K..",
+"from": 35,
+"to": 8,
+"piece": "b",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": "p..p.pk.p.......qp.p.....pp.p.NN.......N...RN..Q.....KN..N.B..N.",
+"from": 47,
+"to": 20,
+"piece": "n",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": "rqn.k...nnr..........Q..........RP...............R..NP.Q..P.KP.P",
+"from": 21,
+"to": 20,
+"piece": "q",
+"n": 2,
+"kind": "check"
+},
+{
+"board": "p....k...pRp............Q...........P.N....N.....PR.....Nn.PKN.R",
+"from": 10,
+"to": 11,
+"piece": "n",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "pR....B.n..........k.p..Rp..p..R......R..........RR.K...PP.P....",
+"from": 24,
+"to": 8,
+"piece": "r",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "...p.pQ...p..p.....k..p.........n...Q.....B.....N....NN.QPRPKQPQ",
+"from": 61,
+"to": 25,
+"piece": "q",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "...k...........................R.......PN........PK.PP.Q...P.PP.",
+"from": 31,
+"to": 15,
+"piece": "p",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "..B...................k.Q...B.B.P..........N..P......R..B..K..RN",
+"from": 24,
+"to": 3,
+"piece": "b",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".nrn.nnRR.p..k..............Q....................PRN.K...NPQ..P.",
+"from": 59,
+"to": 45,
+"piece": "r",
+"n": 3,
+"kind": "easy"
+},
+{
+"board": "......pp.k...ppp............R..R..B..Q..B.P..P...B.N.K...BBR.B.B",
+"from": 28,
+"to": 12,
+"piece": "b",
+"n": 7,
+"kind": "check"
+},
+{
+"board": "pp...Q...nbk...p..p...ppp....p.....N......NNN..N..NPK...NR.B....",
+"from": 57,
+"to": 9,
+"piece": "n",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": ".Qpnkp..p...np....p..Qp.Qn.........p.............NPBRB..QPRQKRNR",
+"from": 1,
+"to": 2,
+"piece": "q",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "b.b....Rnpppkp....bp.p..P...p.p.......N..N.Q.....N..PNP.BRNNK.NP",
+"from": 43,
+"to": 29,
+"piece": "n",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "..nbkpbppp.p.p...p.....ppB.p..p....R..B.......R..N...R.PRQ.RKRRP",
+"from": 57,
+"to": 29,
+"piece": "r",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "np.pk.....pp.n......p.Q..n...p...b.....B.P...N.B...RP.BP.RQQ.KP.",
+"from": 45,
+"to": 28,
+"piece": "q",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "................Q..........k.p.PPp.p.P........PP..PPP...NnPPKPP.",
+"from": 50,
+"to": 34,
+"piece": "p",
+"n": 12,
+"kind": "easy"
+},
+{
+"board": "B...R...rB...............p....k.........Pb..P....P..K..B.Q.P...R",
+"from": 63,
+"to": 62,
+"piece": "b",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "pnp..k...pR...pp...pppp.NR...p.pP....P.P...PP.P.Q..K.....RN..P.R",
+"from": 48,
+"to": 20,
+"piece": "r",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "...pk....Bp..R........n....p...Q.........B....N.BP.PK.BNB.B.....",
+"from": 31,
+"to": 22,
+"piece": "b",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "r...kp.Q.pQ.p..........p.......N................N......NNNN.K.N.",
+"from": 7,
+"to": 6,
+"piece": "n",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "p.ppkp.Qnr.p.p.B....p....r.........................RPN.QRPNQK.QP",
+"from": 55,
+"to": 19,
+"piece": "q",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "Q..p......k..p.....ppp..P..........P.NQN.N.N.N...P.N........K.P.",
+"from": 38,
+"to": 6,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "...n........kp...R.R................N...........P...QP.PB..K.PPR",
+"from": 56,
+"to": 21,
+"piece": "r",
+"n": 3,
+"kind": "easy"
+},
+{
+"board": "Q..........k.n.......r....................P....P.....PQ...NK....",
+"from": 0,
+"to": 9,
+"piece": "q",
+"n": 2,
+"kind": "check"
+},
+{
+"board": "k.............p......p......p..R....P........PR.P..P...PPBNP.KPP",
+"from": 46,
+"to": 14,
+"piece": "p",
+"n": 9,
+"kind": "capture"
+},
+{
+"board": ".pp.kp.Qp.pp..p.b.n.....B......P...BnP......P..B.......PB...KBP.",
+"from": 35,
+"to": 14,
+"piece": "b",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "R.RRnkqrR..R.p.p..............p........R.............B..R.RK.R..",
+"from": 53,
+"to": 35,
+"piece": "r",
+"n": 9,
+"kind": "quiet"
+},
+{
+"board": ".p.p.....BpB.k..B.........B.......PB.....R.......P.....pB...KP..",
+"from": 41,
+"to": 46,
+"piece": "b",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "...Q........p.p.k.pp.p...............NP.....N....NN.RK.N...R..BP",
+"from": 3,
+"to": 1,
+"piece": "n",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".......Qp....kp..p..p......p.p...P.......Q.Q....P.QBBK....PP.BPB",
+"from": 50,
+"to": 10,
+"piece": "q",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": ".....N......k............Q....................N....KNNPR.......N",
+"from": 55,
+"to": 15,
+"piece": "n",
+"n": 5,
+"kind": "check"
+},
+{
+"board": ".Rbnkppq..Q...pp...........b.....................BQ.B.R.BPR.KRPR",
+"from": 1,
+"to": 2,
+"piece": "r",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "n.Qp.k..b..p.p...........Q..Q..........Q.Q..........K.....Pq...P",
+"from": 52,
+"to": 59,
+"piece": "q",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "b....p...p........p.b..Pp..p.......k.........P.....PKP.P.NRP..BB",
+"from": 45,
+"to": 37,
+"piece": "p",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "Bpp.kp....p..p......p...pp.p...Q........BB......P.NPPB.B.PRBKR..",
+"from": 53,
+"to": 39,
+"piece": "b",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "Rp.k..pp.R..p.pp..n..........p.....................PQ..PRPPRK...",
+"from": 52,
+"to": 20,
+"piece": "r",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "....B.................Q.....k..............B.........r....KRBN..",
+"from": 60,
+"to": 42,
+"piece": "b",
+"n": 3,
+"kind": "easy"
+},
+{
+"board": "..Qp.pp.b....k..............P.....P....R........BP..KPPPPPP..PNP",
+"from": 34,
+"to": 26,
+"piece": "p",
+"n": 11,
+"kind": "check"
+},
+{
+"board": "rprrkb.Qp.rb..r............Q....................QQbNPK...R.Q.QB.",
+"from": 49,
+"to": 14,
+"piece": "q",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "...k.p.bR....ppB....p......p.............N.........BNR..RN.NK.QP",
+"from": 8,
+"to": 13,
+"piece": "n",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "R..pkr.p.R...ppn......p...N........p...P.....R...RP.......KB..PR",
+"from": 9,
+"to": 11,
+"piece": "r",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "...p..N...pN..n.....p...N.....k....N....N..N..N.......P...N.K.PN",
+"from": 11,
+"to": 28,
+"piece": "n",
+"n": 9,
+"kind": "quiet"
+},
+{
+"board": "..npkbrbp...n.pQ..pp....Q...........P...........Q..Q.NQ.RBPQKRPP",
+"from": 48,
+"to": 20,
+"piece": "q",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "Bpppb..Bn.pp.k...p..........B.........p.....R......Q.K.Q.PBR.BBB",
+"from": 55,
+"to": 15,
+"piece": "b",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": "B................R.............r...k..K..........R......PR...N..",
+"from": 49,
+"to": 51,
+"piece": "r",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "....kp..B.p..p.B....p..............B..N.......Q.........P.PK.B.B",
+"from": 46,
+"to": 10,
+"piece": "b",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "p..pkpQ.n.pp.p.....n........p.P...P......P.........NBRP.PPRPKR..",
+"from": 53,
+"to": 13,
+"piece": "p",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": ".Qb.k.p.....n...........B....n........Q...Q.....Q.P.PKP.Q..P....",
+"from": 42,
+"to": 10,
+"piece": "q",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".pp..b.bn.p.bBp....p.p.kp.......N..N...NPP..N..N...P.N...NNBK.P.",
+"from": 13,
+"to": 22,
+"piece": "n",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": ".....rk..R..Rpqp..Q...........RR..R...........N.....K..R...R.R..",
+"from": 18,
+"to": 23,
+"piece": "r",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": ".......Q.....Q..........k.....N..N...P....P.....N..RK..NPP.....R",
+"from": 13,
+"to": 27,
+"piece": "n",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": "B.....n...k..........p.............K..........q.QPPQQ...B.......",
+"from": 51,
+"to": 24,
+"piece": "q",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "...R......k.....B..........Bp.B.pp....R......R..BP..PN......KN.B",
+"from": 38,
+"to": 33,
+"piece": "b",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "R.n..k..n.............p.............P...R..B..........P.R.....K.",
+"from": 40,
+"to": 8,
+"piece": "r",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": "Bk..bp......p....B.........B..........b....B..P.BB...K..BPN.....",
+"from": 27,
+"to": 9,
+"piece": "b",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "..k........................QBP..P..N..Pb....P....PPP....P..KN..P",
+"from": 35,
+"to": 25,
+"piece": "p",
+"n": 9,
+"kind": "quiet"
+},
+{
+"board": "..Rbkn...B..b....................b..............QBK.....QQ.Q..Q.",
+"from": 62,
+"to": 6,
+"piece": "q",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "Qpr.....p............R...N.....kNN.K.....N.....pN...NP....N.....",
+"from": 0,
+"to": 27,
+"piece": "n",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": ".rbR.....bpp...Q............k.......p...........RRR.P....PRNKBR.",
+"from": 15,
+"to": 12,
+"piece": "r",
+"n": 6,
+"kind": "check"
+},
+{
+"board": ".p...kp....r...p..Q.............p..N....N....N..N.RK..N.R...N..R",
+"from": 18,
+"to": 11,
+"piece": "n",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": ".Q.pkb.QB.p...p............n........p....Q.......N......P.PN.KP.",
+"from": 41,
+"to": 27,
+"piece": "q",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": "p.p.kp.p.pBnp.pp.............p..................BP..B...PPBBKBRQ",
+"from": 63,
+"to": 27,
+"piece": "b",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": ".....kp....p.p.p......p....pB....p.........K...RR.PR.RP..PQQ.RRP",
+"from": 28,
+"to": 21,
+"piece": "r",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "pppk....ppp.pBpB.................bB...BBb...Q.....P......BPB.KBP",
+"from": 44,
+"to": 20,
+"piece": "b",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": ".pk..p.Q..pppp...p....p.pB...........B..........P...KPP....P..PP",
+"from": 25,
+"to": 16,
+"piece": "p",
+"n": 6,
+"kind": "easy"
+},
+{
+"board": "...pkp.Q..np..p...........p...r.Q........Q.P.B...P..P...PN..KQP.",
+"from": 45,
+"to": 31,
+"piece": "q",
+"n": 4,
+"kind": "check"
+},
+{
+"board": ".....R.........r.....p....k.p............Q...P..B...NKN..PN...N.",
+"from": 5,
+"to": 21,
+"piece": "n",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "...R.p.R.R.p.R......k.........p.....p...P...N...........P.P.K..B",
+"from": 9,
+"to": 11,
+"piece": "r",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "..p...pp..k..p......p..p....N.N.BQ.....N....K.............N..NNR",
+"from": 28,
+"to": 34,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "p.Rp...Q..n..Q.Bp.k.p......p............B..........BN...N.NRKPPP",
+"from": 7,
+"to": 49,
+"piece": "q",
+"n": 2,
+"kind": "quiet"
+},
+{
+"board": "BpR.......pBR.B.p.......B.....k....B.......K..B.p....P........B.",
+"from": 0,
+"to": 36,
+"piece": "b",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "pbb...npn.pn..pp....p..............k.....R.....BR.R.K.RPR.RP.R.R",
+"from": 50,
+"to": 51,
+"piece": "r",
+"n": 8,
+"kind": "easy"
+},
+{
+"board": ".........k........p..........Q...P..........K.PN.QP...PP...P.P.N",
+"from": 49,
+"to": 14,
+"piece": "p",
+"n": 7,
+"kind": "check"
+},
+{
+"board": "..........kB......B....B......p..........K.....B.......R.BBP..BP",
+"from": 23,
+"to": 30,
+"piece": "b",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": "p.p..p...b.kn..........Q..........Q..P.QQ.........R...P..NN.KPRB",
+"from": 23,
+"to": 5,
+"piece": "q",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "ppkp.....pp....Q..p.p...p..p..........p.N..N.....N.KN.R.RNNP..QP",
+"from": 43,
+"to": 26,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "R.Rnk...B..pp.........p.......................N....N....NRR.K..R",
+"from": 63,
+"to": 15,
+"piece": "r",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "b..pnpppnp.p.p.n......p.P...k...Nn..N..P.N..N..N...NKN..RNN...Q.",
+"from": 32,
+"to": 26,
+"piece": "n",
+"n": 9,
+"kind": "quiet"
+},
+{
+"board": ".k...rbp..p....n.....p.......Q.P....N..........Q..RNP...P..K..PQ",
+"from": 29,
+"to": 25,
+"piece": "q",
+"n": 3,
+"kind": "easy"
+},
+{
+"board": "BB..........b........p.b.R.Rp.p...B...kp.P..........PP.P..PBKB..",
+"from": 27,
+"to": 35,
+"piece": "b",
+"n": 5,
+"kind": "check"
+},
+{
+"board": "..............pp...R.....p.p.....P....k....PP.....R.KP...R..R..R",
+"from": 19,
+"to": 27,
+"piece": "r",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": ".p.Qb...pp........p..p..p.b..p......k....P..P.PBP.PP.R.PbPB.K...",
+"from": 53,
+"to": 29,
+"piece": "p",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": "pnk........p.R.........Q.p.ppB............P..P...BB.P...BPN.KP.P",
+"from": 23,
+"to": 17,
+"piece": "b",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "....................k....................R.P..Q..Q....P..P..K.Q.",
+"from": 49,
+"to": 14,
+"piece": "q",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": ".....k....Q..........p........................N.N..N.BNP..NNKN.P",
+"from": 46,
+"to": 29,
+"piece": "n",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": ".b.p........kpQ...Q...p.....p.......K.......RP...NRP..bP.R.N..NR",
+"from": 18,
+"to": 21,
+"piece": "r",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": "...N......n...k....n.......p..N......NQNNN....N..R..NN..N...K...",
+"from": 30,
+"to": 20,
+"piece": "n",
+"n": 10,
+"kind": "check"
+},
+{
+"board": "pbppknBpp.npp....p...........p.p.......N...Q.....PP.QP.QQNNQKQ.B",
+"from": 43,
+"to": 29,
+"piece": "q",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": ".p.k.p..p..p...B...p.........Bp...p.B...Q........P.P....P.BBK..P",
+"from": 40,
+"to": 19,
+"piece": "b",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "p.........R.....kp.........R.......N..........N.r.P....P.RRPKN.N",
+"from": 35,
+"to": 25,
+"piece": "r",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".....kb......p...............Q..P...P.B..R........P..PP..P..KPR.",
+"from": 29,
+"to": 21,
+"piece": "p",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "p.r.rkbR...p.p...p..p...pB..Q.....................P..PB.BBBP.KB.",
+"from": 28,
+"to": 30,
+"piece": "b",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "...R...........k....qpp....Npp...P...........K...R...Q.PNPQP....",
+"from": 53,
+"to": 8,
+"piece": "q",
+"n": 2,
+"kind": "easy"
+},
+{
+"board": ".............k....RB..p.r..p.....R....K.......NN......P...NB....",
+"from": 33,
+"to": 9,
+"piece": "n",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "..r..n...R.ppk.......n.......QR..R.....R...R...R....NR....RRKN..",
+"from": 58,
+"to": 2,
+"piece": "r",
+"n": 9,
+"kind": "capture"
+},
+{
+"board": ".p.k..p....pR...p.......N..p...p...N.R..N...N..NNN.P.K..NP.....B",
+"from": 44,
+"to": 27,
+"piece": "n",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": "p.n.k.pp.ppp.pnpp...p............Q.....Q........P..RP.Q.P.PBKQQP",
+"from": 61,
+"to": 21,
+"piece": "q",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".........b..p....Bp..p.k.....B.....R.P........R..B.PP...N..BK...",
+"from": 35,
+"to": 3,
+"piece": "b",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".R.bkb.RRn............................R............P.K..N.BP.RP.",
+"from": 38,
+"to": 14,
+"piece": "r",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "...k..................Q......pP.................PPPBBP..P.B.KP..",
+"from": 22,
+"to": 19,
+"piece": "p",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": ".......R.................k.BB..........N........P..K..B.N.R.....",
+"from": 58,
+"to": 57,
+"piece": "b",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "..nR....kpp....Q.p....pp......p..PQ.....P.Q..........KNB.N....QQ",
+"from": 15,
+"to": 10,
+"piece": "q",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": ".....Q..B.p....p.....p..p.p....k....R...N...........P..NN.PP.BNK",
+"from": 5,
+"to": 21,
+"piece": "n",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "R.......p.p..p....N....k.......Bn.....P....P......R....R.....K..",
+"from": 0,
+"to": 6,
+"piece": "r",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "......R.........p..........kp...P.....R....N.P....N..B...P..KN.N",
+"from": 6,
+"to": 22,
+"piece": "n",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".....b..B...........KB........Q....PQ....k.......b...R...B....P.",
+"from": 30,
+"to": 24,
+"piece": "q",
+"n": 2,
+"kind": "quiet"
+},
+{
+"board": "....k.......................B.....Q........BB....B..B...N.BBKP..",
+"from": 34,
+"to": 20,
+"piece": "b",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": ".....R..R.........p........k....................N...P..R.RRP.NK.",
+"from": 55,
+"to": 31,
+"piece": "r",
+"n": 5,
+"kind": "check"
+},
+{
+"board": ".......B...Qp..........k....Bp.........p..........PPPPP.P.PPKPPB",
+"from": 11,
+"to": 29,
+"piece": "p",
+"n": 10,
+"kind": "capture"
+},
+{
+"board": ".Bn.knpnp..p.........Q.p........................Q..B.BB..BPBK..B",
+"from": 48,
+"to": 6,
+"piece": "b",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": "Q.p..b.Q....k................p......p...........R.P...P.R..QK.PR",
+"from": 0,
+"to": 27,
+"piece": "q",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "np...npp.p..n.......n........p..........NN...k..N..PN...NN.PKPPN",
+"from": 63,
+"to": 53,
+"piece": "n",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "..R......p.kp.pR......p...................R.B....R....PR...BK.RR",
+"from": 49,
+"to": 17,
+"piece": "r",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": ".p....k.rp.p....nQ......p...p...............N...P..NNN.NNQ..K.BP",
+"from": 57,
+"to": 22,
+"piece": "n",
+"n": 6,
+"kind": "easy"
+},
+{
+"board": ".nk.b.p..p....Q..nr..p........p..B..........NK..Q.PQP.BQP.B...R.",
+"from": 48,
+"to": 20,
+"piece": "q",
+"n": 4,
+"kind": "check"
+},
+{
+"board": "pppB...k.p.........p..np..pB....pb..........N.....PP.KQ..N...BBB",
+"from": 54,
+"to": 22,
+"piece": "b",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "..p..pp....p..p...p.k.....Qp.p.p.R.B.P.p..PN.R.......R....R.KNRP",
+"from": 26,
+"to": 5,
+"piece": "r",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "......p..B......Q....P.....BN.......P..p........PP.P.K.....R.P.k",
+"from": 28,
+"to": 38,
+"piece": "p",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "r...k.pb..R...p........p...bP.............B...B..PB.B....BQBKBQ.",
+"from": 62,
+"to": 26,
+"piece": "b",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "......Q........rr.k....p....Q...P........nN........PNP.P...PKN.R",
+"from": 6,
+"to": 1,
+"piece": "q",
+"n": 2,
+"kind": "quiet"
+},
+{
+"board": "Q.R......R.........k...p...............pN.N.....N.....K.N..N...P",
+"from": 9,
+"to": 17,
+"piece": "n",
+"n": 5,
+"kind": "easy"
+},
+{
+"board": "...n.bpp...ppkpn.............N....R........Q....PP.R.PR.R.PRK.RP",
+"from": 29,
+"to": 23,
+"piece": "r",
+"n": 6,
+"kind": "check"
+},
+{
+"board": "......p.Q.....n....N..kp...B...p...N.P........NN.N..P....NN.NK..",
+"from": 27,
+"to": 6,
+"piece": "n",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": ".n..kp.Q..ppp.n......p...............r..........QP..QBQPPQNBK.BQ",
+"from": 54,
+"to": 14,
+"piece": "q",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "BBp.kp.....p.p...B.....N.B....pB.b..............P..P....B..B.K.N",
+"from": 56,
+"to": 21,
+"piece": "b",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "...R......R..........k...........................R...K.....N..BR",
+"from": 49,
+"to": 25,
+"piece": "r",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "Q.......p...B...p...p.b..n.......P.k.........PP...PPP..P.PP.KPP.",
+"from": 0,
+"to": 18,
+"piece": "p",
+"n": 11,
+"kind": "quiet"
+},
+{
+"board": "p.......bppB..k..p.........R.Q..B....P...PK.P...P......BPPR.....",
+"from": 58,
+"to": 62,
+"piece": "b",
+"n": 3,
+"kind": "easy"
+},
+{
+"board": "..Q.....QQ..p........kn........p.......r.N.Q........KP.P...P...Q",
+"from": 2,
+"to": 5,
+"piece": "q",
+"n": 5,
+"kind": "check"
+},
+{
+"board": "pp.rkp...p.b.p..p.ppp..Q.............Q..........N.PNPN..NRNNKQBN",
+"from": 37,
+"to": 19,
+"piece": "n",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": ".....Qp..Rpp..pk....p..p....pp...............B.PP..R.P.RRR.NKPB.",
+"from": 51,
+"to": 11,
+"piece": "r",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "............kp.....ppN...Q......Q..N..........N...P.K.N..PNQ.NB.",
+"from": 21,
+"to": 15,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": ".b.k..p...p.b.pp.p.p.p....p..Q..P.P..P.Q.....Q...NQ...B.PQBP..KN",
+"from": 45,
+"to": 18,
+"piece": "q",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "......BpB......B.....k.......B.R..B.B.P......R..PP......B...K...",
+"from": 8,
+"to": 26,
+"piece": "b",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "...b.bpp.k..pn............Q...p.......P.........P..PQK..RBRR.RNR",
+"from": 26,
+"to": 2,
+"piece": "r",
+"n": 5,
+"kind": "easy"
+},
+{
+"board": ".Q.p.p.Q....kpp...p...........R.................PP.PP.P.PPPPKPr.",
+"from": 7,
+"to": 5,
+"piece": "p",
+"n": 10,
+"kind": "check"
+},
+{
+"board": "Q.....Bp....b.p....p.k..............p...B........N..B...PB..K.RP",
+"from": 0,
+"to": 36,
+"piece": "b",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "nb.pkpR.p.pn.p.Qn...............................P.NQPb.QQRNPK..P",
+"from": 55,
+"to": 53,
+"piece": "q",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "BQn.....n....p.k.............N.pN...B.......K..NN..........N.R..",
+"from": 1,
+"to": 46,
+"piece": "n",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".p.....k........pp.R................BP....P.N....B..RKP.......R.",
+"from": 19,
+"to": 22,
+"piece": "r",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "n...r..pN......np....pp.....p...nP..........NkNN....RP..NRN.K...",
+"from": 58,
+"to": 43,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "Q.p.kpr....r..p......p.r..Q....p.....P...r.BK....PN.Q..P.QR.Q.R.",
+"from": 0,
+"to": 2,
+"piece": "q",
+"n": 5,
+"kind": "easy"
+},
+{
+"board": "..............k....Rp.....Q.....P...Nn.....P.P...PBP..PN.....K.B",
+"from": 19,
+"to": 11,
+"piece": "p",
+"n": 6,
+"kind": "check"
+},
+{
+"board": "..npkppp.R.p.p.p....p...Q.....p..................B.R.RN..PBRK.RP",
+"from": 51,
+"to": 11,
+"piece": "r",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": ".......R.p.Rp........pk...B........B...........B.NPB...BPB..KB..",
+"from": 11,
+"to": 12,
+"piece": "b",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": "......kp.Q....pr..p..ppn..K.....P..P.P..B.P...N.......N.RPP..BPB",
+"from": 9,
+"to": 12,
+"piece": "p",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "B...............B...p.b.........p.....k...B..RN.b..K..PP....B.R.",
+"from": 42,
+"to": 21,
+"piece": "b",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "..Rnkrq....p.p.pn.....p....r...q......N.NP......N..NNN..Q...KN..",
+"from": 56,
+"to": 21,
+"piece": "n",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "Q..pkp......bp...q..n.......QQ............P..Q.......P.P..R.KR..",
+"from": 28,
+"to": 25,
+"piece": "q",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": ".....p......k.p.........R..............r..RK...........P..R...PP",
+"from": 42,
+"to": 10,
+"piece": "r",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "Q..p........nkp...p..........pQ...........Q....Q.N.B..Q..PR.KPQ.",
+"from": 0,
+"to": 3,
+"piece": "q",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": ".R.pkp..Q.p....B.......p.....p...............P.nN..P...NB.B.KNPP",
+"from": 8,
+"to": 10,
+"piece": "n",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": ".....kbr.....n......Q..........p...P.B..P.....N..R...R.....K.R..",
+"from": 37,
+"to": 28,
+"piece": "r",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": ".B....B...................BB..k....B.......................BKB..",
+"from": 27,
+"to": 36,
+"piece": "b",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "..................B.....p......RP....k...P.....KPb....P....P....",
+"from": 59,
+"to": 51,
+"piece": "p",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "..p..............p.p..kbpB....b.B.........B..K..B...RP.......BB.",
+"from": 25,
+"to": 4,
+"piece": "b",
+"n": 6,
+"kind": "easy"
+},
+{
+"board": ".....ppN...k..pn.Q.p...........N.........N.....N..PP.PQ....PKP..",
+"from": 17,
+"to": 8,
+"piece": "n",
+"n": 4,
+"kind": "check"
+},
+{
+"board": ".Q.pkp.Q.p.p..p.....r....n......................PP.QPN..Q.RNK.Q.",
+"from": 62,
+"to": 14,
+"piece": "q",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "pbpbkpR...p...p..p..p...p...R...P.........R......BR.BP..RR.RKBR.",
+"from": 62,
+"to": 14,
+"piece": "r",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": "k........p.........Q......p.pR.R..p.P.P.P.......P.BPK..RP.QQ....",
+"from": 19,
+"to": 17,
+"piece": "q",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "..p....k........p.p......p...NN.....N....N............K..N...P..",
+"from": 36,
+"to": 21,
+"piece": "n",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "qprb.bR.p...kppR.pp................R.......Q....QN..PBN.RN..KBB.",
+"from": 43,
+"to": 29,
+"piece": "r",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "bn.r....np.....R...pnppp.....kp.B............B..PNNP.P.PBN.QKBBP",
+"from": 50,
+"to": 44,
+"piece": "b",
+"n": 5,
+"kind": "easy"
+},
+{
+"board": "....................Q............k..P..............P..PqP.R.K..P",
+"from": 58,
+"to": 57,
+"piece": "p",
+"n": 5,
+"kind": "check"
+},
+{
+"board": ".B..kp.p...R........Bp........pp...B.......B.........BP.BPBPKPRB",
+"from": 35,
+"to": 21,
+"piece": "b",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": "....k.p.......pp...p.p.....pp.........QPPR.......PNPKNP.PPPR.P.P",
+"from": 38,
+"to": 14,
+"piece": "p",
+"n": 10,
+"kind": "capture"
+},
+{
+"board": "..pk.n...p.p...n...N...b.N....p....B.....Q..NP..N..K....N.N....N",
+"from": 41,
+"to": 13,
+"piece": "n",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "nR.nkp.bp..p..p.....p.........R...................Q..RPP.PRRKRRR",
+"from": 50,
+"to": 2,
+"piece": "r",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": "......................k............P.....Q...P.......K.N..BQ..P.",
+"from": 59,
+"to": 51,
+"piece": "q",
+"n": 2,
+"kind": "quiet"
+},
+{
+"board": "Q.pr.kpbR..pn.p..p..........Q..N..Q...........N...N..NNN..RPK..N",
+"from": 0,
+"to": 45,
+"piece": "n",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": "R...R..R..........k......p...p.....P.........q...N.P...R..B.K...",
+"from": 55,
+"to": 23,
+"piece": "r",
+"n": 4,
+"kind": "check"
+},
+{
+"board": "..b..Q...r..n.QR...k.....p..........P......PQK...NPQ.PR......P.Q",
+"from": 5,
+"to": 2,
+"piece": "q",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "..pknQ.B............p....b.p..........B.........B.BP...BB.QBK..B",
+"from": 38,
+"to": 20,
+"piece": "b",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": "....kp.B.......Q......R....p.............PPK....P..P...P.BP....R",
+"from": 15,
+"to": 10,
+"piece": "p",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "..pk.pnppp.pnBp..p........................QB........QPB.PBPPK.QB",
+"from": 62,
+"to": 55,
+"piece": "b",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "npnN..k.p.......n.p.........Q..p........N...N...PR.PPKN...NP.PN.",
+"from": 44,
+"to": 29,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": ".R............Q....kp...................P......R...r.....R...BK.",
+"from": 1,
+"to": 3,
+"piece": "r",
+"n": 3,
+"kind": "easy"
+},
+{
+"board": "......n.....k......................PB.Q..PP...P..PN....Q..PK....",
+"from": 55,
+"to": 15,
+"piece": "q",
+"n": 2,
+"kind": "check"
+},
+{
+"board": ".........Qp....n..p.kp...........N....NBrN..NN...R....NK..N..N.P",
+"from": 9,
+"to": 10,
+"piece": "n",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": "R.Rp.pppR...pk.p...p.................p.............PR.R..PPPKBQB",
+"from": 2,
+"to": 3,
+"piece": "r",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "..b..k......pp......b..........NQ.p....QP.P.P....P.P.....QB.K..Q",
+"from": 57,
+"to": 15,
+"piece": "q",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".p.k.p..pB...Q.....pp...pn........p...N....P.N..B.BKB.B...QP..B.",
+"from": 51,
+"to": 60,
+"piece": "b",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "B......b.....pp.P....p..QB....pp....P......PK...PN...Pk..P.R..P.",
+"from": 24,
+"to": 10,
+"piece": "p",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "..bBk..bR....ppB..p.pp........pB.........B....B.NB..B...B.KB..B.",
+"from": 31,
+"to": 13,
+"piece": "b",
+"n": 10,
+"kind": "easy"
+},
+{
+"board": "npbp.Q..pbpp..nk.....p.n.................NN.....NP.P.BBPPN.PKPQB",
+"from": 54,
+"to": 36,
+"piece": "n",
+"n": 4,
+"kind": "check"
+},
+{
+"board": "ppppkpR..p...pp...p.p...p...................P...PQPR..N.NBPNKRPP",
+"from": 49,
+"to": 14,
+"piece": "r",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": "nbpk.p..p.pnnp.p.p............Q...Q.N....Q..........NP.QQPPQKPNP",
+"from": 34,
+"to": 13,
+"piece": "q",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "p.np...p...p....ppp....n.....k..nP..N...N..N.NK.N...NN..NN.....P",
+"from": 52,
+"to": 37,
+"piece": "n",
+"n": 9,
+"kind": "quiet"
+},
+{
+"board": ".....RN...p..B......p.....k..........pR....R.........P..BR.PKP.P",
+"from": 5,
+"to": 3,
+"piece": "r",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "..Qbk..........p..............n..Q.............P.P....NN..N..KQQ",
+"from": 62,
+"to": 8,
+"piece": "q",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "..rpr.p....kr.....r..Qp.BQ......................bBP.PB..PN.BKRP.",
+"from": 25,
+"to": 9,
+"piece": "b",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": "B.............p...R...........r......k..N..Q....NP.P...KPP.R.P..",
+"from": 18,
+"to": 21,
+"piece": "p",
+"n": 5,
+"kind": "check"
+},
+{
+"board": ".q...p...rpB.B......p...Bpk..........B.P...........P.KP.BPB....R",
+"from": 13,
+"to": 20,
+"piece": "b",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "....r...p.Rp.....p..pp.Rp...k......N........P.NNPP.PQ...BN.K....",
+"from": 10,
+"to": 11,
+"piece": "n",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "p.Q.....ppp.r.p..p.p.......kn..........R........RP.PBPR.P.RPKPPN",
+"from": 2,
+"to": 29,
+"piece": "r",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "..Qn........k.......................................KPQ.RR......",
+"from": 54,
+"to": 22,
+"piece": "q",
+"n": 2,
+"kind": "quiet"
+},
+{
+"board": "p..p..p.Bnp..p.....p.B...B.....p..P.k..N.N.......N.....P.....NK.",
+"from": 8,
+"to": 44,
+"piece": "n",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".R.......n..B..R.rpp...R..r.......P.k........R.R..R.P..R...PK...",
+"from": 23,
+"to": 20,
+"piece": "r",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": "..ppn.b..p.pk.......p..q......r...N.Q.......QQ....P..RPB...B.KQQ",
+"from": 36,
+"to": 15,
+"piece": "q",
+"n": 5,
+"kind": "check"
+},
+{
+"board": ".bbpkpBb.p.p..n...p..p.Q.......................B..BPBB...BBBKQ..",
+"from": 23,
+"to": 21,
+"piece": "b",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": "..pk.......p.p..np......pp..Q.p.....P....Q....PPP..P.P..PPP.KPNP",
+"from": 41,
+"to": 13,
+"piece": "p",
+"n": 11,
+"kind": "capture"
+},
+{
+"board": "..bpkp...p.p.n.B...B....p......pp.P...........BPQ.....B.....KB..",
+"from": 15,
+"to": 22,
+"piece": "b",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".k...N....R.....p......R.p..........p....N..N.....NP...N.NN.K...",
+"from": 5,
+"to": 20,
+"piece": "n",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "....k...BppR....n.p.....................N......R.P.K......RN..PR",
+"from": 47,
+"to": 43,
+"piece": "r",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".Qpp.p.Q.p.bk.......p........p.R........bRN.......QP.RQ.N.PQ.KP.",
+"from": 31,
+"to": 15,
+"piece": "q",
+"n": 5,
+"kind": "easy"
+},
+{
+"board": "..............k.....RN.....R....pN..........N.N.PPN......R.NKBR.",
+"from": 27,
+"to": 11,
+"piece": "n",
+"n": 6,
+"kind": "check"
+},
+{
+"board": ".....pR...k.b..R....R..............................K...N......RR",
+"from": 6,
+"to": 5,
+"piece": "r",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "...................kppQ.B........R.......P........P..PB..QR.KP.B",
+"from": 22,
+"to": 21,
+"piece": "q",
+"n": 2,
+"kind": "capture"
+},
+{
+"board": "..p..k.pp....ppp...p....BQ.....B......P....P....PBBK...PBBB..P..",
+"from": 50,
+"to": 32,
+"piece": "b",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "...k.....Q.p.....p.......Pp.p...p.P.....N..BPRP.P....PPP..KP...P",
+"from": 45,
+"to": 13,
+"piece": "p",
+"n": 10,
+"kind": "quiet"
+},
+{
+"board": "....k....Q..bp...R....................Q..............B.BPBN.KbBN",
+"from": 55,
+"to": 19,
+"piece": "b",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "..Q........................N..kr.........N..N......N....NNNP.PK.",
+"from": 2,
+"to": 6,
+"piece": "n",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": "p..q..Qb...k..nn..............................R....N...P.R..KRRR",
+"from": 46,
+"to": 43,
+"piece": "r",
+"n": 5,
+"kind": "check"
+},
+{
+"board": "p.Qp..k.Q....p.....Q.bp..........p.........B.P..PP..K.PRP.RQ...R",
+"from": 19,
+"to": 21,
+"piece": "q",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "...Q...p.....R.p.pp...pb...p.p...Pk..P....P..KB..P..P.P....B.PPP",
+"from": 3,
+"to": 17,
+"piece": "p",
+"n": 9,
+"kind": "capture"
+},
+{
+"board": "....R........p.k.Q....pr.......p...N.........N...R.K...PB..N..PR",
+"from": 17,
+"to": 21,
+"piece": "r",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": ".n...n.....p.p......p....n......n......R..Bk.KPR...P.......N.N.N",
+"from": 59,
+"to": 44,
+"piece": "n",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": ".Bp..R.B...kp...........b..B..B...R........N........B..BNB.PK.N.",
+"from": 60,
+"to": 61,
+"piece": "b",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": ".Q....nn......k........b...............PPN...Q....P.B....Q..KQP.",
+"from": 45,
+"to": 5,
+"piece": "q",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": "............k.......p..p..R...p.....Q.......N......BBPRNB.P.K.BB",
+"from": 36,
+"to": 9,
+"piece": "b",
+"n": 5,
+"kind": "check"
+},
+{
+"board": "rpbpkp.p.p.p...b...Rb...p...RNpp..p.N.....N.....P.P.N.NNN..RKRPN",
+"from": 19,
+"to": 11,
+"piece": "n",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": "...k...n.pp..p...........Q........R.................KN.BR......R",
+"from": 34,
+"to": 10,
+"piece": "r",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": "..nQ...b....n.nQr.n...................k.....P......Q.KPP......BQ",
+"from": 55,
+"to": 39,
+"piece": "q",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "..................................k..........RQNP..K.....P.P...P",
+"from": 45,
+"to": 29,
+"piece": "p",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".R...........p.k....................R..N...........RKP.RP.......",
+"from": 36,
+"to": 38,
+"piece": "r",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "......k...p.....Q...........R...N.......N......B..NK.NP......NNP",
+"from": 16,
+"to": 22,
+"piece": "n",
+"n": 6,
+"kind": "easy"
+},
+{
+"board": "b......qQB.nn.........k...........B................BP..B..B.K..Q",
+"from": 8,
+"to": 62,
+"piece": "b",
+"n": 5,
+"kind": "check"
+},
+{
+"board": "...k.....Q..................Q...R.................b........K..b.",
+"from": 59,
+"to": 50,
+"piece": "q",
+"n": 2,
+"kind": "capture"
+},
+{
+"board": "........k................p...R...Q.......B......P.K.N...B...NB..",
+"from": 29,
+"to": 25,
+"piece": "b",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": "...............k...........N....N.K...Q..................NN..N.N",
+"from": 27,
+"to": 12,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "..p...pn..........kp.ppBRR.N..................R...K.R.....R..N..",
+"from": 52,
+"to": 12,
+"piece": "r",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".....nQ.........n............k............K...........P..R..QNP.",
+"from": 60,
+"to": 44,
+"piece": "q",
+"n": 2,
+"kind": "quiet"
+},
+{
+"board": "...........k........pQ....P.........P..PK..P.P.BP......PP....PP.",
+"from": 21,
+"to": 20,
+"piece": "p",
+"n": 10,
+"kind": "easy"
+},
+{
+"board": ".r...........k..R......R...R................P.....K.....R.......",
+"from": 56,
+"to": 61,
+"piece": "r",
+"n": 4,
+"kind": "check"
+},
+{
+"board": "rp.r..k.p.n...n........................Q.N.N..N.R.RQ.R.BBN.K....",
+"from": 56,
+"to": 14,
+"piece": "n",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "...........Q.pp......kp......p.p.N...p.p.P..K.....N.PNPBPBR..B.B",
+"from": 55,
+"to": 37,
+"piece": "b",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "...Q...Qb....p......k.......n.......Q.......K........PQ...R.....",
+"from": 44,
+"to": 52,
+"piece": "q",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "...k.....R........pb...............BQ.....NP....N.BN....BB...K..",
+"from": 36,
+"to": 20,
+"piece": "b",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "ppb..Q...pppp..kpn....p....n.........B..N.....N.NN.PRNN.PP..KNB.",
+"from": 37,
+"to": 23,
+"piece": "n",
+"n": 7,
+"kind": "quiet"
+},
+{
+"board": "..r.........k...R..............R...RN....R.........RNP..R..RKP..",
+"from": 35,
+"to": 11,
+"piece": "r",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": "n..qr.....prnk............Q....p.Q............Q....PPPPR...PKBQ.",
+"from": 26,
+"to": 31,
+"piece": "q",
+"n": 4,
+"kind": "check"
+},
+{
+"board": "rpp.....p......p..r......p..p......k..PB.....Q.PR.PBPP..PBPPK..P",
+"from": 45,
+"to": 18,
+"piece": "p",
+"n": 9,
+"kind": "capture"
+},
+{
+"board": ".p.k...........R..b....................P........RP........R...K.",
+"from": 58,
+"to": 18,
+"piece": "r",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": "..rpN...np........p....p....k..........N........B...KP.....N..BN",
+"from": 52,
+"to": 44,
+"piece": "n",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "B..n.q.b....nbp.........Q....b.....B...k....B.......B...B..PKB..",
+"from": 44,
+"to": 37,
+"piece": "b",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "...nkpq..p........p.........p.p..Q....P......Q...NB...QR..PQKPB.",
+"from": 33,
+"to": 19,
+"piece": "q",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".........k...........Q............n............r.P..KBR.BNbB.B..",
+"from": 54,
+"to": 14,
+"piece": "b",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": ".........pp.k.N.......R.Q........P.....b.....K.NPP......R.BN.P..",
+"from": 24,
+"to": 28,
+"piece": "n",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "..Rbkp.p...p..p..Q.....p.B...p...N.......b.......PR...RRPP.RKPNR",
+"from": 59,
+"to": 11,
+"piece": "r",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "..k...pp....p.pn.....p...........QKq..........Q..P.Q...PBP..QQBQ",
+"from": 51,
+"to": 35,
+"piece": "q",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "........p...bQ...p......pBp.k.....P..p.b.....PbPPPP...P.P.....RK",
+"from": 62,
+"to": 59,
+"piece": "p",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": "..k.n.r.Q........pppR...p..p.pp....P......NP.....N.R..P.NBRP.KRB",
+"from": 20,
+"to": 12,
+"piece": "r",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".R......p...p........p.........p.....k.N...B....PPBN.K.NN......B",
+"from": 51,
+"to": 45,
+"piece": "n",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".........k.....B...Q.....p.pB.BB..........P.K...NP.....BB.....Bb",
+"from": 19,
+"to": 10,
+"piece": "b",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": ".....b...k.pp..r......p...............BP.PQ...B....RK.NQ.r...P.Q",
+"from": 42,
+"to": 33,
+"piece": "q",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "Bb..k.....p....B...p....R....pB..p.B.......B...B.N.N....BPP.K...",
+"from": 24,
+"to": 29,
+"piece": "b",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": "..kb.R......p..p.......p...p.....R...R........P.R..KR..PP.PP..RP",
+"from": 52,
+"to": 12,
+"piece": "r",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "pppp.Q...pnk...pp..p.................N....P...N...P.K.NPNQNP.N..",
+"from": 57,
+"to": 17,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": ".Q..........k.pp........pn........Q..KP......N..N.......N....PP.",
+"from": 37,
+"to": 28,
+"piece": "q",
+"n": 2,
+"kind": "quiet"
+},
+{
+"board": "p...q..rpp.p.p....pp........p.ppPPP....k.P......P....KPP.QPP..P.",
+"from": 57,
+"to": 29,
+"piece": "p",
+"n": 10,
+"kind": "quiet"
+},
+{
+"board": "RR.n.pqp.p.k.p........q....p...p...N......NR.....R...RP...RRKRR.",
+"from": 1,
+"to": 3,
+"piece": "r",
+"n": 9,
+"kind": "easy"
+},
+{
+"board": "Q..pkbr..p....r......Qb....q.....b.......r.........PBP.Q...PKPP.",
+"from": 52,
+"to": 25,
+"piece": "q",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "nBp.k...Rb.p...B..p.ppp....p.pB...................P.B.NBQ.NBKBQQ",
+"from": 56,
+"to": 21,
+"piece": "b",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": "....k..ppBRpp..p...p...Rp.......N.............P....PPKR.R.RR....",
+"from": 23,
+"to": 15,
+"piece": "r",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "...b.k..pbp.p.......B.Bb..R.B.........B.........PB...P.B..P.KBB.",
+"from": 55,
+"to": 37,
+"piece": "b",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": "....Q..n.............k.p...................P.N.....KNPNN.R....R.",
+"from": 54,
+"to": 39,
+"piece": "n",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "....R.....B....k..R...........p.PPN.......KP.P.pP.............PB",
+"from": 10,
+"to": 28,
+"piece": "p",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": ".Qbr.nb..pr.k.pp...............p....BQ..........PQP.N.P.QR..KQ..",
+"from": 49,
+"to": 14,
+"piece": "q",
+"n": 5,
+"kind": "easy"
+},
+{
+"board": "R..........k.......p...........R.p.p...P......R.....K...RPPN....",
+"from": 0,
+"to": 8,
+"piece": "r",
+"n": 4,
+"kind": "check"
+},
+{
+"board": "...p.knQ..ppnp........p..Q....................Q.QPP.P...PNQBKBBQ",
+"from": 25,
+"to": 11,
+"piece": "q",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": ".R....R.R..b..........RB..........k.p..........P....KR...RN...PR",
+"from": 8,
+"to": 11,
+"piece": "r",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": ".Bbpk..B...p...p.....p.BQ...p.....B.........N........BBBBBB.KB.B",
+"from": 24,
+"to": 27,
+"piece": "b",
+"n": 12,
+"kind": "quiet"
+},
+{
+"board": ".Q.....Q..n...p.......p.....p.k........pP......PR.PNNN...B.BKNNP",
+"from": 1,
+"to": 5,
+"piece": "n",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".pp.rk..p.pnp..b..B............p..B...p.P.B...B....K.B..RPB.QNP.",
+"from": 60,
+"to": 20,
+"piece": "b",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "..N..k...........Q........p..p.........Rq............NKN.....N..",
+"from": 17,
+"to": 21,
+"piece": "n",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": "...b.rbp.p.p..p.qn..k.....................R...QRPP.K...B.PRR.PR.",
+"from": 42,
+"to": 44,
+"piece": "r",
+"n": 5,
+"kind": "check"
+},
+{
+"board": ".Q.pkp..Q.p.rn........Q....p...p................QB.QPN...P..KQ.P",
+"from": 48,
+"to": 27,
+"piece": "q",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "..Qp..bk..pRpp.p......p.....R.....................R.PR.NR.QRK.B.",
+"from": 11,
+"to": 3,
+"piece": "r",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": ".N....k..............p..N.R...........p.PP......P........P.PK..Q",
+"from": 63,
+"to": 9,
+"piece": "p",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".b......b.p.........k.......p..Q.......Q........PPK.NP.PR.Q.QNQ.",
+"from": 39,
+"to": 3,
+"piece": "q",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "B.Bp.k....p.p....b.p..................RN.p.......B.B.P.N...K.PPP",
+"from": 2,
+"to": 20,
+"piece": "b",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "..B...........k.N......N........N...N..................QNNPPKR.N",
+"from": 61,
+"to": 13,
+"piece": "n",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": "..............k....B....B.......PQ..B..P............K....N.B.B..",
+"from": 33,
+"to": 9,
+"piece": "b",
+"n": 5,
+"kind": "check"
+},
+{
+"board": "BRbk.p.Qn....pp....pp.....p.....................R..NPP..P.PRK.BB",
+"from": 48,
+"to": 8,
+"piece": "r",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": "QpbpkbpQ..p.pp...p............Q...................Q.QQ..NPPRK.NN",
+"from": 30,
+"to": 6,
+"piece": "q",
+"n": 6,
+"kind": "capture"
+},
+{
+"board": "...knRB............p..................Nn.P.N......RQK..N..N.NPN.",
+"from": 51,
+"to": 44,
+"piece": "n",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "B.ppk...R.p..R......pB...p.......P................P.N....Q.BKP.R",
+"from": 13,
+"to": 14,
+"piece": "r",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "...............Q................p....k.......P.PPP.N.KP.PNPb..P.",
+"from": 15,
+"to": 31,
+"piece": "p",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": ".pRp.b......k.p....b..............QQ..Nr..BB...n....P.K..NQP....",
+"from": 58,
+"to": 44,
+"piece": "q",
+"n": 3,
+"kind": "easy"
+},
+{
+"board": ".q........p.k...........R.............QRP.....P....PKP.......PR.",
+"from": 38,
+"to": 14,
+"piece": "r",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "Q..pkpbp.R.n.pp.....n..........NB..................BP..BbBPPK.RB",
+"from": 9,
+"to": 11,
+"piece": "b",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": ".r.k.p...p.p.p.Q..p.........Q......................PK...PRP....R",
+"from": 15,
+"to": 13,
+"piece": "q",
+"n": 2,
+"kind": "capture"
+},
+{
+"board": "...p.p.B....p..Q........b..p..k...........P..P.BK...B...P..P....",
+"from": 7,
+"to": 28,
+"piece": "b",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": "k....N.b....Q.p............................N....NPP..PNP...NKNNN",
+"from": 43,
+"to": 26,
+"piece": "n",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": ".............bBQ.................P...pkp..N.......P.P.PPPPBPKP.P",
+"from": 42,
+"to": 36,
+"piece": "p",
+"n": 10,
+"kind": "quiet"
+},
+{
+"board": "b.nb.p.p..qrp.bQ..n...........k................R.R.PR...BRBPKNP.",
+"from": 47,
+"to": 31,
+"piece": "r",
+"n": 4,
+"kind": "easy"
+},
+{
+"board": "..Qp.p.p..p..kpp....pp........p..Q............Q.P.RPNQ.QPB.NKR..",
+"from": 50,
+"to": 10,
+"piece": "q",
+"n": 5,
+"kind": "check"
+},
+{
+"board": ".R...bR...p.kp....p.n.p...R.R....R................BR..R.PPPPKRRP",
+"from": 6,
+"to": 5,
+"piece": "r",
+"n": 9,
+"kind": "capture"
+},
+{
+"board": ".......b......k.........b....Ppp.N..Q....Q...P..PP..N..QQ....K..",
+"from": 55,
+"to": 31,
+"piece": "q",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": ".............k.B.p..R.....p.......P..K.........B..B..PB......QB.",
+"from": 61,
+"to": 56,
+"piece": "b",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": "n..pkpR...........N..B.......BP....p...............nNNK...N...P.",
+"from": 18,
+"to": 28,
+"piece": "n",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": ".p.Bk..........B...b.B.b...B..........P...Q....N..P......B...K..",
+"from": 42,
+"to": 2,
+"piece": "b",
+"n": 5,
+"kind": "quiet"
+},
+{
+"board": ".........Rpk.p.......p.....p......................N.PPNQ.BbPKNP.",
+"from": 55,
+"to": 10,
+"piece": "n",
+"n": 3,
+"kind": "easy"
+},
+{
+"board": "..Q........p......n..........pk.............R...N..RBP..N..RKB..",
+"from": 2,
+"to": 6,
+"piece": "r",
+"n": 3,
+"kind": "check"
+},
+{
+"board": "bn..kpB..rp..pn.....b.......Q...................NR.q.Q..PQPQK.QP",
+"from": 53,
+"to": 51,
+"piece": "q",
+"n": 5,
+"kind": "capture"
+},
+{
+"board": "..RpkpR..Rp................p..........Nr...N......RR......RRKB..",
+"from": 50,
+"to": 10,
+"piece": "r",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": "k.........Q.........b....P......P.P.......PPP....PNK.P....R..PP.",
+"from": 25,
+"to": 17,
+"piece": "p",
+"n": 10,
+"kind": "quiet"
+},
+{
+"board": "...pkpQ.....p...b.............Q..................Q.....P...PKP..",
+"from": 30,
+"to": 29,
+"piece": "q",
+"n": 3,
+"kind": "quiet"
+},
+{
+"board": ".....bp..B...p..........B.k...pB...........BP.....P.BR..Bb.BKB..",
+"from": 53,
+"to": 21,
+"piece": "b",
+"n": 8,
+"kind": "quiet"
+},
+{
+"board": ".R.p.pp.p..k.pp.p......p.......pb.NN.........N.....PN.R.NNK..NPR",
+"from": 1,
+"to": 9,
+"piece": "n",
+"n": 7,
+"kind": "easy"
+},
+{
+"board": "qpnr.bRppR.bk..........pR..........P........NR..R.......RRRRK.Q.",
+"from": 44,
+"to": 29,
+"piece": "r",
+"n": 9,
+"kind": "check"
+},
+{
+"board": "...p.k..Q...p................B.R..r..............P.B..R..P.K.B..",
+"from": 61,
+"to": 34,
+"piece": "b",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": "Rp.pkp...p..pp.R..........p...N...p.......N......RPR...P.RRPKR.R",
+"from": 30,
+"to": 13,
+"piece": "r",
+"n": 8,
+"kind": "capture"
+},
+{
+"board": ".....p.........b.....k...n..p.........QN..B..NN.PN.K.N....NN..NN",
+"from": 38,
+"to": 11,
+"piece": "n",
+"n": 9,
+"kind": "quiet"
+},
+{
+"board": "....k.p....b.p...Q...................Q...........P...QP..Q...KQQ",
+"from": 37,
+"to": 19,
+"piece": "q",
+"n": 6,
+"kind": "quiet"
+},
+{
+"board": "p.nbk..Bp.rppp.....n...Q..r..p.........P........P..PRPP.P..PKPPN",
+"from": 7,
+"to": 21,
+"piece": "p",
+"n": 9,
+"kind": "quiet"
+},
+{
+"board": "rq.rkqnQp....p..Q...p......p..QQ.r.......N.....KRNQPN.P..P....P.",
+"from": 16,
+"to": 20,
+"piece": "q",
+"n": 5,
+"kind": "easy"
+},
+{
+"board": "......................k...R........R....P...........R...N.R...K.",
+"from": 35,
+"to": 38,
+"piece": "r",
+"n": 4,
+"kind": "check"
+},
+{
+"board": "..k..Bp.b.p..ppp.pB.p.........R...bB........P.....BB...QR.BBK.P.",
+"from": 56,
+"to": 8,
+"piece": "b",
+"n": 7,
+"kind": "capture"
+},
+{
+"board": "..RpkpRp.p..bn.R..n........R..............p......RP.RR...RPRKR.R",
+"from": 53,
+"to": 13,
+"piece": "r",
+"n": 11,
+"kind": "capture"
+},
+{
+"board": "p..bBB.p.p.....k..p............P...........P......KP..BP.N.B...R",
+"from": 4,
+"to": 13,
+"piece": "b",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "Bk.....p..................Q..NN.................N..NN..P.NNK..NN",
+"from": 26,
+"to": 18,
+"piece": "n",
+"n": 9,
+"kind": "quiet"
+},
+{
+"board": ".k........b.....Q.........P.......................N..P...P...P.K",
+"from": 26,
+"to": 18,
+"piece": "p",
+"n": 4,
+"kind": "quiet"
+},
+{
+"board": "...Q........p.k....b.........................Q......RK....r.....",
+"from": 3,
+"to": 5,
+"piece": "q",
+"n": 2,
+"kind": "easy"
+},
+{
+"board": "R.B....r....k............R..........K.........R....P..N.R.BR....",
+"from": 56,
+"to": 8,
+"piece": "r",
+"n": 5,
+"kind": "check"
+},
+{
+"board": "...Q...n.......k....b..p..p...pQ..P.............B...QP.NP..K.BB.",
+"from": 52,
+"to": 20,
+"piece": "q",
+"n": 3,
+"kind": "capture"
+},
+{
+"board": "R..bk.N........R...........p.....p.p............P..BPb..RP.PKR..",
+"from": 61,
+"to": 53,
+"piece": "r",
+"n": 4,
+"kind": "capture"
+},
+{
+"board": "......n.r....n..r..........k.B.......B..P..N........B.NPQ..PKR.R",
+"from": 56,
+"to": 42,
+"piece": "b",
+"n": 3,
+"kind": "quiet"
+}
+]
+}

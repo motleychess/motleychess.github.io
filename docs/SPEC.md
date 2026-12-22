@@ -1,0 +1,371 @@
+# Motley Chess: concept and design specification
+
+22 December 2026
+
+Motley Chess is chess with unfair, random armies, where every deal prints its own poster. It ships as a static site with no server: Daily and Beat my deal first, The Run second.
+
+## Concept
+
+The armies are random and unequal, and the unfairness is the point. Nobody can lean on memorised openings, so a beginner and a club player both have to look at the board.
+
+Each deal is announced by a poster. Its picture is a literal count: “Six knights” shows six knights. The same poster is the start screen, the result and the thing people share.
+
+**Principles**
+
+- **The deal is the headline.** Say what the player was dealt before showing any controls.
+- **The picture is the count.** Never draw more or fewer pieces than the headline says.
+- **Same date, same everything.** Everyone gets the same position, colours and poster on the same day.
+- **Few choices.** Three modes, no settings needed to start.
+
+**Out of scope:** standard chess, a plain “play the computer” mode, accounts, online leaderboards, adverts and player-chosen themes.
+
+The product must not use the name, wording or artwork of Really Bad Chess, the game that inspired it.
+
+## Name and brand
+
+The official name is **Motley Chess**. The short form is **Motley**. The line underneath is “Unfair chess, daily.”
+
+| Place | Use |
+| --- | --- |
+| Web address, page title, repository | Motley Chess |
+| Wordmark and conversation | Motley |
+| Link preview, help | Motley Chess, with the line underneath |
+
+- **Wordmark:** “Motley” in Anton, one letter per tile, in six background colours: cobalt, yellow, vermilion, green, pink, black. Keep that order and sentence case. Below 60 px tall, use the plain word in one colour.
+- **App icon:** a red pawn with navy and white pawns behind it, on yellow. At 60 px and smaller, use the version with one pawn behind.
+- **Link preview:** 1200 × 630 px, the name on the left and eleven pawns on the right.
+- **On posters:** no logo. The headline is always the loudest thing. Shared images carry the name and web address in small type at the foot.
+
+The files the site uses are in `public/brand/`.
+
+## Game rules
+
+Pieces move as in ordinary chess. Only the armies change.
+
+| Rule | Behaviour |
+| --- | --- |
+| Sides | The player is always white, at the bottom, and moves first |
+| Army size | 16 pieces each: one king plus 15 random pieces, filling the two back rows |
+| Kings | Always on e1 and e8 |
+| Pawns | May start on the back row. A two-square first move is allowed only from the second row (ranks 2 and 7) |
+| Promotion | Always to a queen, with no menu |
+| Castling, en passant | Not in the game |
+| Win | Checkmate |
+| Draw | No legal move while not in check. Add a draw after 50 moves each without a capture or pawn move, and on threefold repetition |
+| Undo | Allowed in full games. Undoing does not refund the move count |
+
+**Points.** Pawn 1, knight 3, bishop 3, rook 5, queen 9. The king counts as 0.
+
+**Multiplier.** Their starting points divided by yours, shown to one decimal place. 53 against 31 is 0.6×; 25 against 57 is 2.3×. A weaker army pays more.
+
+**Featured piece.** Each army has one, and it names the poster. Multiply each piece’s count by its weight and take the highest: pawn 0.5, knight 1, bishop 1, rook 1.1, queen 1.6.
+
+## The three modes
+
+### Daily
+
+One puzzle a day, the same for everyone: white to play, mate in two. It should take a couple of minutes.
+
+- The position comes from a game between random armies, so it always looks unfamiliar.
+- Exactly one first move works. There is never a mate in one.
+- A wrong first move slides back, the headline changes to “Not that one” and the try counts. There is no limit on tries.
+- After the right first move, the opponent replies and the player finishes the mate. Any mating move is accepted.
+- The result headline is the number of tries: “First try”, “Second try”, and “Got there” from six onwards.
+- Difficulty climbs through the week. Monday’s answer is a check with few replies, midweek’s is a capture, and Friday’s and Saturday’s is a quiet move.
+- A day counts towards the streak only if it is solved on that date. Past days stay playable from the wall.
+
+### Sunday special: Hidden army
+
+On Sundays the Daily is a different game. An army is hiding on a 6 × 6 board, and the player works out where from how the pieces attack. It counts towards the streak like any other Daily.
+
+- The poster names the size of the army: “Four hidden”. The player is told which pieces they are, such as a queen, a rook and two knights.
+- Four squares start open. An open square shows how many hidden pieces attack it. Pieces block each other, as in chess.
+- Tapping a closed square opens it and costs one look.
+- Opening a square with a piece on it wakes the piece. It is revealed and costs three extra looks.
+- To place a piece, pick it from the tray and tap a closed square. Tapping a placed piece picks it up again.
+- **Check** works once every piece is placed. A wrong check costs one look, and numbers that do not fit turn red.
+- The result is the number of looks: “Found in nine”. Fewer is better, and each puzzle has a par.
+- The rules screen, “How to hunt”, shows the first time only and stays available from help.
+
+Sundays always use the Black colour set. The poster hides its pieces in dark tiles and lights them up once solved. A missed Sunday stays dark on the wall until it is played.
+
+### Beat my deal
+
+A full game with unfair armies, won in as few moves as possible, then sent to a friend as a dare.
+
+1. The mode opens on the shared deal of the day. **Reroll** gives a fresh random deal, without limit.
+2. The player wins in 24 moves. The poster reads “Won in 24” and offers **Dare a friend**.
+3. The friend opens the link and sees “Beat 24”, with the same armies, side and colours.
+4. The result is “Beat by three”, “Dead even” or “Missed by two”. **Send it back** creates a new link with the better score.
+
+- The deal of the day follows the week: their points divided by yours run 0.7 on Monday, then 0.8, 0.9, 1.0, 1.15 and 1.35, up to 1.6 on Sunday.
+- The opponent must always answer the same position with the same move. Otherwise two players’ move counts cannot be compared.
+- Only wins can be sent. Undo is off when answering a dare.
+- Scores in links cannot be verified. That is fine between friends, and the reason there is no leaderboard.
+
+### The Run
+
+Keep one army alive for as many rounds as possible. Losses are permanent.
+
+1. Round one starts with a normal 16-piece random army.
+2. Win, and only the surviving pieces go on. A promoted queen stays a queen.
+3. Between rounds, **Take one** offers three different pieces from knight, bishop, rook and queen. Choose one, or take none and double the next round’s score.
+4. The next opponent is stronger: 20 points in round one, 4 more each round, capped at 75.
+5. A loss or a draw ends the run: “Fell at seven”.
+
+- Survivors are set out again before each round, king on e1, strongest pieces nearest the king, back row first.
+- A round is worth its number: round five scores 5, or 10 after taking none.
+- Undo is off. The run is saved after every move, so closing the page never loses it.
+- One colour set lasts the whole run. As pieces are lost the poster loses stripes.
+
+## Screens and flow
+
+*Diagram: Each mode starts on a poster and ends on a poster (screen flow · three modes, highlighted boxes are posters)*
+
+Daily\
+Beat my deal\
+The Run\
+Puzzle poster\
+Board\
+Result poster\
+Poster wall\
+Deal poster\
+Board\
+Result poster\
+Friend: Beat 24\
+Round poster\
+Board\
+Take one\
+Fell at seven\
+win\
+next round\
+loss or draw
+
+The app opens straight on today’s Daily poster, not on a menu. Every screen is drawn in `design/screens/`.
+
+| Screen | Headline | Content | Actions |
+| --- | --- | --- | --- |
+| Daily poster | “Six knights” | Date, art, both armies, “White to play. Mate in two.” | Solve it |
+| Daily result | “Second try” | Large picture of the mating piece, fallen king, streak | Share, Poster wall |
+| Deal poster | “Eight rooks” | Art, both armies with points | Reroll, Play for 0.6× |
+| Board | “Your move”, “Their turn”, “Knight to move”, “Check on you” | Large picture of the selected or last-moved piece, points, board | Undo, Poster |
+| Win | “Won in 24” | Mating piece, fallen king, multiplier | Dare a friend, New deal |
+| Loss | “Lost to a pawn” | Dark version of the colour set | Same deal, New deal |
+| Dare received | “Beat 24” | Sender’s name, art, both armies | Take the dare |
+| Dare result | “Beat by three”, “Dead even”, “Missed by two” | Both move counts | Send it back, New deal |
+| Round poster | “Round one”, then “Four left” | Art, both armies, lost pieces at 22% opacity | Play round five |
+| Take one | “Take one” | Three full-height colour panels, one piece each | Choose, or take none and score double |
+| Run end | “Fell at seven” | The piece that gave mate, best run | Share, New run |
+| Poster wall | “December” | Three posters per row, date and result on each | Open a day |
+
+**Getting between modes.** Each mode’s first poster has a row at the very top: Daily, Beat and Run in the 17 px text style, with the current one underlined. A grid icon opens the poster wall and a question mark opens help. On the Daily poster, the date and “Mate in two” sit beside the button.
+
+**Smaller screens.** A dare sheet asks for an optional name and offers Copy link and Send dare. A draw reads “Nobody wins”. A damaged dare reads “Broken link” and offers today’s deal. Help reads “How it works”. All are drawn in `design/screens/`.
+
+**Sunday screens**
+
+| Screen | Headline | Content | Actions |
+| --- | --- | --- | --- |
+| Sunday poster | “Four hidden” | Dark grid with true numbers, which pieces are hiding | Find them |
+| Rules, first time only | “How to hunt” | Three short rules with small examples | Got it |
+| Hunt | “Open a square”, “Nobody attacks”, “Queen to place”, “Knight placed”, “Woke the rook”, “All four placed”, “Not quite” | Large number or piece, looks so far, board, tray | Poster, Check |
+| Found | “Found in nine” | The poster lit up, par, streak | Your posters, Share |
+
+These are drawn in `design/screens/`.
+
+## Poster system
+
+Every poster is one large silhouette repeated in flat colour, once per piece held. The code that draws it is in the starter kit (`src/poster.js`) and should be used as it is.
+
+**Frame.** Design at 390 × 844 px. Side margins are 18 px. The art and headline share the top 640 px; the armies and buttons sit below.
+
+| Zone | Headline high | Headline low |
+| --- | --- | --- |
+| Date or mode line | y 22 | y 22 |
+| Headline block | y 54 to 266 | y 446 to 658 |
+| Art | y 268 to 640 | y 60 to 432 |
+| Armies and points | y 664 to 730 | y 664 to 730 |
+| Buttons, 58 px tall | y 758 to 816 | y 758 to 816 |
+
+**One recipe per piece**
+
+| Piece | Composition |
+| --- | --- |
+| Knight | Heads step right and slightly down. The front one is complete; the rest show as stripes. No eye: the knight is a plain silhouette |
+| Bishop | Upright, stepping right on one baseline. The front one shows its notch, filled with the background colour |
+| Pawn | As the bishop. The front pawn takes the accent colour |
+| Rook | Not striped. Each rook sits in its own coloured tile, stacked like a castle |
+| Queen | As the bishop. Pieces behind lose their right-hand crown point so the front crown stays clean |
+
+**What varies:** the piece, the count (1 to 12), the colour set, facing left or right, and headline high or low.
+
+**What never varies**
+
+- Pieces are never stretched. Width and height always scale together.
+- Flat colour only: no gradients, shadows, outlines, textures or rounded corners.
+- Art may run off the sides, but never under the headline.
+- One silhouette set everywhere: poster, board, army strips and results.
+
+## Colour
+
+Colours are predefined sets, never mixed at random. Each colour in a set has one job, so any piece works in any set.
+
+| Set | Background | Text | Front piece | Stripe 1 | Stripe 2 | Light square | Dark square | Opponent |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Cobalt | #2f3ce0 | #ffffff | #0e1145 | #ffc53d | #ffffff | #5f6dff | #4351f0 | #0e1145 |
+| Yellow | #ffc53d | #0e1145 | #e2431f | #0e1145 | #ffffff | #5f6dff | #4351f0 | #0e1145 |
+| Violet | #6a2fd0 | #ffffff | #1b0840 | #ff9ede | #ffffff | #9060e6 | #8250dc | #1b0840 |
+| Vermilion | #ff5a36 | #2a0a12 | #2a0a12 | #ffd3de | #ffffff | #e2431f | #cf3816 | #2a0a12 |
+| Green | #0b6b43 | #e3ff8f | #06281a | #d6f56b | #ffffff | #2b8c61 | #248058 | #06281a |
+| Black | #111114 | #ffffff | #ff5a36 | #ffffff | #ffc53d | #e2431f | #cf3816 | #111114 |
+| Pink | #f7a8c4 | #3d0616 | #b3123a | #ffffff | #3d0616 | #d8486f | #c93a62 | #3d0616 |
+| Sky | #8fd3ff | #0b1d4d | #0b1d4d | #ffffff | #ff5a36 | #3f83c9 | #3272b6 | #0b1d4d |
+| Paper | #f3f3ee | #141414 | #e2231a | #141414 | #f7b500 | #7a7a76 | #686864 | #141414 |
+
+The player’s pieces are always white. Button colours for each set are in the starter kit.
+
+**Measured contrast.** Text on background is at least 5.9:1 in every set, and pieces on board squares at least 3.1:1. The squares in Violet, Green and Paper are slightly darker than on the designs, to reach that.
+
+**Which set is used**
+
+- **Daily:** the date picks it. The nine sets rotate in a fixed order.
+- **Beat my deal:** a fresh deal picks one at random, and the link carries it to the friend.
+- **The Run:** picked at the start and kept until the end.
+- **Loss screens:** the background becomes the set’s opponent colour, with white text and the art in the original background colour. In Black, use the front piece colour for the art. A lost dare uses the same treatment. A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white reads better.
+
+A new set must pass the same contrast levels before it is added. The aim is about 20 sets, so a colour returns less often than every nine days.
+
+## Typography
+
+Two typefaces, two roles, nothing in between. Both are open source and must be bundled with the site so it works offline.
+
+| Role | Typeface | Setting |
+| --- | --- | --- |
+| Poster headline | Anton, regular weight | 78 to 119 px, fitted (below) |
+| In-game headline | Anton, regular weight | About 56 px, line height 1.18 |
+| Wall title | Anton, regular weight | 80 px |
+| Buttons | Archivo, 800 main, 600 secondary | 19 px |
+| Notes on result screens | Archivo, 600 | 19 to 20 px, line height 1.3 |
+| Date, mode and round line | Archivo, 600 | 17 px |
+| Army labels and points | Archivo, 600 | 16 px |
+
+- Always set Anton to `font-weight: 400`. Headings are bold by default, and browsers fake a bold that ruins the letters.
+- Use sentence case, never all capitals.
+- No text smaller than 16 px.
+
+**Fitting the headline.** Headlines are always two lines at one shared size, left aligned. Use the largest size that satisfies both limits:
+
+1. Neither line is wider than 354 px.
+2. The block is no taller than 212 px, or 200 px when the second line has no descender (“rooks”, “24”).
+
+Leave 9 px between the lines, plus the first line’s descender when it has one (“Eight”). Align the visible left edge of each line to x = 18, not the letter’s built-in margin. Measured sizes and positions for every headline are in the starter kit, so nothing needs measuring at run time.
+
+## Components, motion and accessibility
+
+**Buttons.** 58 px tall, square corners. The main button is filled with the set’s button colour; the secondary one has a 2.5 px outline in the text colour. The main button is always on the right and about twice as wide.
+
+**Board.** Eight squares across the full width, edge to edge, about 49 px each.
+
+| State | Treatment |
+| --- | --- |
+| Selected piece | 4 px inner ring, #ffe14d |
+| Legal empty square | Dot, #ffe14d, about a quarter of the square wide |
+| Legal capture | 4 px inner ring, #ffe14d |
+| Last move | 2 px inner ring on both squares, in the set’s text colour |
+| Check | Headline changes to “Check on you” |
+
+Some earlier design sketches mark selected squares in solid orange. Ignore those: a white piece on that orange has only 2.1:1 contrast.
+
+**Input.** Tap a piece, then a square. Dragging is optional and must never be the only way.
+
+**Motion.** None of this is in the designs yet.
+
+| Moment | Motion | Time |
+| --- | --- | --- |
+| New poster | Pieces slide in one by one from the back, front piece last | 450 ms in total |
+| Move | Piece slides to its square | 160 ms |
+| Opponent | Wait before replying, so the move is noticed | 500 ms |
+| Checkmate | King tips over, then the result poster cuts in | 600 ms |
+
+When the device asks for reduced motion, everything appears in place at once.
+
+**Accessibility**
+
+- Every square is a real button with a label such as “e4, your knight”. Arrow keys move around the board.
+- Announce moves, check and results to screen readers.
+- Poster art has one text label: its headline.
+- Touch targets are at least 44 px.
+- Never rely on colour alone. Your pieces and theirs differ in lightness in every set.
+- On wide screens, keep the poster in a centred 390 to 480 px column, surrounded by the set’s opponent colour, or white in Black.
+
+## Daily content
+
+The date decides everything, so no server has to hand out the day’s puzzle.
+
+**Day number.** Whole days since 1 January 1970, taken from the player’s local calendar date. 1 January 2027 is day 20819. The day changes at local midnight.
+
+**Puzzles are made in advance.** The starter kit has 365, one for each day of 2027. Each was checked by a second, separate program: exactly one winning first move, and no mate in one.
+
+Making more is cheap. About 22,600 simulated games produced 4,000 usable puzzles in four minutes. Add the next year’s file before the current one runs out.
+
+**Sundays have their own file:** 52 Hidden army puzzles, starting on 3 January 2027. The first four hide three pieces and the rest hide four. A second program confirmed that each has one answer and can be solved by logic alone. That does not prove they feel right, so play-test a handful before launch.
+
+**The poster is drawn from the day number:** colour set, direction and headline position. The featured piece and its count come from the puzzle.
+
+**The shared deal** for Beat my deal is generated on the phone from the same day number. It tries random armies until one meets all of these:
+
+- The day’s featured piece really is the army’s featured piece.
+- Its count is within range: knights and bishops 4 to 9, pawns 8 to 12, rooks 3 to 8, queens 3 to 4.
+- The points ratio is as close as possible to the weekday’s target.
+
+Points are only a rough guide to difficulty. Before launch, a strong chess engine should play each shared deal and flag the hopeless ones.
+
+## Technical design
+
+A static site with no server. Vite with TypeScript and plain components, with no framework. Publish to GitHub Pages with a GitHub Actions workflow.
+
+| Part | Responsibility |
+| --- | --- |
+| `poster` | Silhouettes, colour sets, composition, poster as SVG (in the kit) |
+| `chess` | Legal moves, check, mate, puzzle check (in the kit). Hidden army has its own part, hidden, also in the kit |
+| `link` | Pack and unpack a dare (in the kit) |
+| `opponent` | Chooses replies in a Web Worker, so the page never freezes |
+| `game` | Turn order, undo, move count, 50-move and repetition draws |
+| `store` | Reads and writes saved data |
+| `screens` | One per row of the screens table |
+
+**Opponent.** The kit’s version looks one move ahead. Beat my deal can launch with it. The Run needs a search at least three moves deep. Limit it by depth, not by time, so every phone gives the same reply.
+
+**Dare link.** Everything sits after the `#`, so it never reaches a server:
+
+```
+#d=1.<16 letters: their army><16 letters: your army>.<moves>.<set><flip><low>.<name>
+```
+
+The leading 1 is the format version. The opponent’s rules are part of the challenge, so raise it whenever they change, and tell players when a link comes from an older version. Reject anything malformed, and show the sender’s name (12 characters at most, optional) as plain text only.
+
+**Saved data** stays in the browser’s local storage, as one versioned record:
+
+- Daily: date, tries and solved for each day, plus the current and best streak.
+- Beat my deal: the game in progress and best move counts.
+- The Run: the full run after every move, and the best round.
+
+The site must still work when storage is blocked or empty. Clearing browser data erases progress, so say so in the help text.
+
+**Sharing.** Draw the poster to a 1080 × 1920 image, use the phone’s share sheet where there is one, and fall back to copying the link or saving the image. Fonts must finish loading before the image is drawn.
+
+**Offline.** Add a web app manifest and a service worker that stores the page, fonts and puzzle file.
+
+**Limits to respect.** GitHub Pages allows 1 GB per site and about 100 GB of traffic a month. The free plan needs a public repository, and Pages is not meant for running a business ([GitHub’s limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)).
+
+**Targets.** First visit under 300 KB including fonts, usable within 2 seconds on a mid-range phone, no trackers and no cookies.
+
+## Open decisions
+
+The spec already assumes the choice shown first in each line. Change any of these before the step that needs it.
+
+- [ ] **Name.** Motley Chess is chosen. A web search found no chess game with that name. Trade marks and the web address still need checking before launch.
+- [ ] **The Run’s numbers.** 20 points plus 4 a round is a first guess. Tune it by playing.
+- [ ] **Undo in Beat my deal.** Allowed on your own deal, off when answering a dare.
+- [ ] **Launch date.** The puzzle file starts on 1 January 2027.
+- [ ] **More colour sets.** Launch with nine, then grow towards 20.
