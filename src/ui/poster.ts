@@ -1,6 +1,6 @@
 // Poster art and headline, drawn only with the kit. The SVG covers the top 640 px of the 390 x 844 frame,
 // or 664 with a low headline, whose block ends at 658. The armies then follow at 664.
-import { SHAPES } from '../../kit/src/poster.js';
+import { isTiled, SHAPES } from '../../kit/src/poster.js';
 import table from '../../kit/data/headlines.json';
 import { posterPieces, type Shape } from './art';
 import { slideIn, isNew } from './arrive';
@@ -43,8 +43,8 @@ export interface PosterOpts { piece: string; n: number; style: Style; lines: [st
 const HEAD_H = 218; // from the top of a low headline to the bottom of its frame
 const GAP = 14; // between the art and a low headline
 const ROW = 48; // px: the words and icons of the mode row end at 40, and the row itself at 52
-// Highest point of each piece in the low layout; 208 lower in the high one. (Rooks stack to at most 372.)
-const TOP: Record<string, number> = { n: 68, b: 71, p: 75, q: 64, r: 60 };
+// Highest point of each striped piece in the low layout, and of tiles; 208 lower in the high one.
+const TOP: Record<string, number> = { n: 68, b: 71, p: 75, q: 64 }, TILES_TOP = 60;
 
 const SIDE = 18; // the margin at the sides, in poster units
 const KNIGHT = 276; // from a knight's nose to its back
@@ -57,10 +57,10 @@ export const tileScale = (k: number, u: number) => (k > 0.9995 ? 1 : Math.min(k,
 
 // The art and the headline. Its one text label is the headline.
 export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
-  const P = style.palette;
+  const P = style.palette, tiled = isTiled(piece, style);
   const svg = posterFrame(lines, style.low);
   const art = posterPieces(piece, n, style);
-  // One group for each piece: a rook has its tile, the front bishop its notch.
+  // One group for each piece: on tiles it has its tile, the front striped bishop its notch.
   // The inner group is fitted to the window; the outer one is free to slide in.
   const fitted = art.pieces.map((p) => s('g', {}, ...p.shapes.map(drawShape)));
   const pieces = fitted.map((g) => s('g', {}, g));
@@ -89,13 +89,13 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
     const over = row && row.bottom > box.top + 1; // below 300 px wide the row stands above the poster instead
     const from = style.low ? 432 : 640, to = style.low ? y - GAP : H; // the line the art stands on
     const room = style.low ? to - (over ? Math.max(ROW, row.bottom - box.top - 4) : 8) / u : to - 268;
-    const high = room / (from - TOP[piece]! - (style.low ? 0 : 208)), wide = (390 * u - 2 * SIDE) / (354 * u); // wide: with margins of 18 px, a little over 1 on a wide phone
-    const k = piece === 'r' ? tileScale(high, u) : Math.min(high, wide);
+    const high = room / (from - (tiled ? TILES_TOP : TOP[piece]!) - (style.low ? 0 : 208)), wide = (390 * u - 2 * SIDE) / (354 * u); // wide: with margins of 18 px, a little over 1 on a wide phone
+    const k = tiled ? tileScale(high, u) : Math.min(high, wide);
     const same = k === 1 && Math.abs(to - from) < 0.5;
     fitted.forEach((g, at) => {
       const i = art.pieces[at]!.nth;
       if (same) return g.removeAttribute('transform');
-      const x = shift(piece, n, i, k, SIDE / u);
+      const x = tiled ? 195 - 195 * k : shift(piece, n, i, k, SIDE / u);
       g.setAttribute('transform', `translate(${(style.flip ? 390 - 390 * k - x : x).toFixed(2)} ${(to - from * k).toFixed(2)}) scale(${k.toFixed(4)})`);
     });
     cover.setAttribute('transform', same ? '' : `translate(0 ${(to - from).toFixed(2)})`);
@@ -103,7 +103,7 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
   onResize(svg, fit);
 
   // Each piece stands in front of the one before and further along, so it comes from that side and crosses nothing.
-  // Rooks arrive from the bottom of each column, as they are stacked.
+  // Tiles arrive row by row from the bottom, each with its piece.
   const arriving = pieces.map((g, at) => ({ g, nth: art.pieces[at]!.nth })).sort((a, b) => a.nth - b.nth).map((p) => p.g);
   if (key && isNew(key)) queueMicrotask(() => {
     const far = sideways(svg) ? Math.max(460, svg.getBoundingClientRect().height * 1.3) : 460;
@@ -117,7 +117,7 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
 const BAND = 372; // the height of the art, which fills the window
 const CLEAR = 12; // px between the art and the words, at least
 // The left and right ends of the first piece when it stands in the middle, and the room for the others beside it, in
-// poster units. (Rooks: see tilesBeside. Knights: see noseOf.)
+// poster units. (Tiles: see tilesBeside. Knights: see noseOf.)
 const ENDS: Record<string, [number, number, number]> = { b: [73.6, 316.4, 111], p: [73.6, 316.4, 111], q: [69.9, 320.1, 104] };
 
 // The room for the art, in px, from the words to the side of the window.
@@ -131,7 +131,7 @@ export const sideMargin = (svg: SVGElement) => parseFloat(getComputedStyle(svg.c
 // background is left between them.
 const sheetMeets = (svg: SVGElement, px: number) => svg.closest<HTMLElement>('.frame')?.style.setProperty('--art-wide', `${px.toFixed(2)}px`);
 
-// Rooks and Sundays fill the height, whole, from the outer side. foot: the poster line they stand on.
+// Tiles and Sundays fill the height, whole, from the outer side. foot: the poster line they stand on.
 export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, flip = false) {
   const k = Math.min(box.height / BAND, roomBeside(svg, box, flip) / 390);
   sheetMeets(svg, 390 * k);
@@ -140,7 +140,7 @@ export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, flip = 
 
 function artBeside(svg: SVGElement, box: DOMRect, piece: string, n: number, style: Style): string {
   const { flip } = style, foot = style.low ? 432 : 640, W = box.width, H = box.height;
-  if (piece === 'r') return tilesBeside(svg, box, foot, flip).tf;
+  if (isTiled(piece, style)) return tilesBeside(svg, box, foot, flip).tf;
   const room = roomBeside(svg, box, flip), margin = sideMargin(svg);
   let left: number, right: number; // of all the pieces together
   if (piece === 'n') [left, right] = [noseOf(n), noseOf(n) + knightStep(n) * (n - 1) + KNIGHT];
@@ -166,7 +166,7 @@ export function headBeside(svg: SVGElement, box: DOMRect, head: SVGElement) {
 
 // How far piece i moves right when the art is k times its size, before flipping. side: the margin.
 function shift(piece: string, n: number, i: number, k: number, side: number): number {
-  // Whole silhouettes and tiles: the group shrinks about the middle of the poster.
+  // Whole silhouettes: the group shrinks about the middle of the poster.
   if (piece !== 'n' || n < 3) return 195 - 195 * k;
   // A knight's back runs off the side, and must stay there. So the front knight keeps to that side, and the others step
   // further apart, up to half a knight, to fill the width again.

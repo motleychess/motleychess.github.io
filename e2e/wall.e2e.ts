@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { dayNumber, expectScreen, headline, seeResult, solveIt, solvePuzzle, watchErrors } from './helpers';
 import { button, hunts, settle, solveHunt, streak } from './hunt';
 
@@ -320,3 +320,24 @@ test('no line of the row above shows when the wall opens at 360 x 800', async ({
   const first = Math.min(...r.rows.map(([a]) => a).filter((a) => a > r.top - 2));
   expect(first - r.top, 'px of the row above in view').toBeLessThan(0.5);
 });
+
+// SPEC "Poster system": about one day in three has tiles, each with one piece, on the poster and on the wall.
+for (const [d, words, n] of [[2, 'five bishops', 5], [5, 'seven pawns', 7]] as const) {
+  test(`a day with tiles shows ${words} on the poster and on the wall`, async ({ page }) => {
+    const errors = watchErrors(page);
+    const shown = (art: Locator) => art.locator('path').evaluateAll((all) => {
+      const paths = all.map((p) => p.getAttribute('d')!), silhouettes = paths.filter((p) => /[Aa]|C/.test(p));
+      const turned = all.filter((p) => p.getAttribute('transform')?.includes('rotate(180)'));
+      return { pieces: silhouettes.length, turned: turned.length };
+    });
+    await openWall(page, `2027-01-0${d}T12:00:00`);
+    const onWall = await shown(page.locator(`.tile[data-day="${jan(d)}"] .tile-art`));
+    expect(onWall.pieces).toBe(n);
+    expect(onWall.turned).toBe(Math.floor(n / 2));
+    await page.locator(`.tile[data-day="${jan(d)}"]`).tap();
+    await expectScreen(page, 'daily-poster');
+    await expect(headline(page)).toHaveAccessibleName(new RegExp(`^${words}$`, 'i'));
+    expect(await shown(page.locator('.poster-art'))).toMatchObject({ pieces: n, turned: Math.floor(n / 2) });
+    expect(errors).toEqual([]);
+  });
+}

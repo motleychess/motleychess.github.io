@@ -62,7 +62,7 @@ describe('"The opponent must always answer the same position with the same move"
     expect(changed, 'Replies changed. Old dares would no longer be fair: raise OPPONENT_VERSION and the number in the dare link').toEqual([]);
   });
   test('the version is the leading number of the dare link', () => {
-    const link = encodeDeal({ board: dealOfTheDay(20819).board, moves: 24, paletteIndex: 0, flip: false, low: false, name: '' });
+    const link = encodeDeal({ board: dealOfTheDay(20819).board, moves: 24, paletteIndex: 0, flip: false, low: false, tiles: false, name: '' });
     expect(link.startsWith('#d=' + OPPONENT_VERSION + '.'), 'raise OPPONENT_VERSION and the link version together').toBe(true);
   });
   test('it uses neither the clock nor Math.random, and leaves the board alone', () => {

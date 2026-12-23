@@ -18,7 +18,7 @@ import { siteUrl } from './share';
 
 export type Lines = [string, string];
 
-export interface Look { paletteIndex: number; flip: boolean; low: boolean }
+export interface Look { paletteIndex: number; flip: boolean; low: boolean; tiles?: boolean } // without tiles: stripes
 export interface Deal {
   armies: string; // 32 letters as in a link: ranks 8, 7 (theirs), then 2, 1 (yours), all lower case
   look: Look;
@@ -47,7 +47,7 @@ export function featured(yours: string): { piece: Piece; n: number } {
 
 export const boardOf = ({ armies }: Pick<Deal, 'armies'>): Cell[] =>
   [...armies.slice(0, 16), ...Array<Cell>(32).fill(null), ...armies.slice(16).toUpperCase()];
-export const styleOf = ({ look }: { look: Look }): Style => ({ palette: PALETTES[look.paletteIndex]!, flip: look.flip, low: look.low });
+export const styleOf = ({ look }: { look: Look }): Style => ({ palette: PALETTES[look.paletteIndex]!, flip: look.flip, low: look.low, tiles: !!look.tiles });
 
 const MOST = 12; // SPEC: a poster shows 1 to 12 pieces
 const KINGS = /^[pnbrq]{4}k[pnbrq]{23}k[pnbrq]{3}$/;
@@ -59,13 +59,13 @@ function makeDeal(armies: unknown, look: Partial<Look> | undefined, day?: number
   const { piece, n } = featured(armies.slice(16));
   if (n > MOST) return null;
   try { newGame(boardOf({ armies })); } catch { return null; }
-  const { paletteIndex, flip, low } = look as Look;
-  return { armies, look: { paletteIndex, flip, low }, piece, n, ...(day === undefined ? {} : { day }) };
+  const { paletteIndex, flip, low, tiles } = look as Look; // a game saved before there were tiles has none
+  return { armies, look: { paletteIndex, flip, low, tiles: tiles === true }, piece, n, ...(day === undefined ? {} : { day }) };
 }
 
 function fromKit(d: ReturnType<typeof dealOfTheDay>, day?: number): Deal {
   const armies = [...d.board.slice(0, 16), ...d.board.slice(48)].join('').toLowerCase();
-  return makeDeal(armies, { paletteIndex: PALETTES.indexOf(d.style.palette!), flip: d.style.flip, low: d.style.low }, day)!;
+  return makeDeal(armies, { paletteIndex: PALETTES.indexOf(d.style.palette!), flip: d.style.flip, low: d.style.low, tiles: d.style.tiles }, day)!;
 }
 export const dealOfDay = (day: number): Deal => fromKit(dealOfTheDay(day), day);
 export const freshDeal = (seed = Math.floor(Math.random() * 2 ** 32)): Deal => fromKit(reroll(seed));
@@ -152,7 +152,7 @@ export function cleanName(name: string): string {
 
 // The message and the address, for the dare sheet. href: location.href
 export function dareMessage({ deal, moves, name, href }: { deal: Deal; moves: number; name: string; href: string }): { text: string; url: string } {
-  const hash = encodeDeal({ board: boardOf(deal), moves, ...deal.look });
+  const hash = encodeDeal({ board: boardOf(deal), moves, ...deal.look, tiles: !!deal.look.tiles });
   // The kit ends the name at a full stop but leaves the ones inside it as they are, so "J.R." would break the link.
   const n = encodeURIComponent(cleanName(name)).replaceAll('.', '%2E');
   return { text: `I won this deal in ${count(moves)}. Can you beat it?`, url: siteUrl(href) + hash + n };
@@ -256,7 +256,7 @@ export function resultView(name: ResultName, { deal, dare, moves, piece }: Resul
   const same: Choice = { text: 'Same deal', does: 'again' };
   const base = {
     left: dare ? dareOf(dare) : 'Beat my deal', right: `${timesOf(deal)} deal`,
-    style: { palette: L, flip: deal.look.flip, low: true }, art: null,
+    style: { palette: L, flip: deal.look.flip, low: true, tiles: !!deal.look.tiles }, art: null,
     // On your own deal the new one is the main button; on a dare, trying again is.
     ...(dare ? { main: again, second: next } : { main: next, second: same }),
   };

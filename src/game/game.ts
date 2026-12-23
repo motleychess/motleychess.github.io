@@ -167,7 +167,8 @@ export function restore(raw: unknown): Game | null {
 // --- Reroll -----------------------------------------------------------------------------------
 
 // A fresh deal from a whole-number seed. It is the kit's deal for a day far in the future (after the year 2243), so it
-// keeps the kit's balance and never repeats a real day's deal. The seed also stands in for the day in styleOfTheDay.
+// keeps the kit's balance and never repeats a real day's deal. The seed also stands in for the day in styleOfTheDay,
+// so about one deal in three has tiles.
 export const rerollDay = (seed: number): number => 100000 + (seed >>> 0);
 export const reroll = (seed: number): ReturnType<typeof dealOfTheDay> => dealOfTheDay(rerollDay(seed));
 

@@ -4,7 +4,7 @@ import daily from '../../kit/data/puzzles.json';
 import sundays from '../../kit/data/sundays.json';
 
 export type Piece = 'p' | 'n' | 'b' | 'r' | 'q';
-export interface Style { palette: (typeof PALETTES)[number]; flip: boolean; low: boolean }
+export interface Style { palette: (typeof PALETTES)[number]; flip: boolean; low: boolean; tiles?: boolean } // without tiles: stripes, as always in The Run
 
 export const FIRST_DAY = daily.firstDay;
 

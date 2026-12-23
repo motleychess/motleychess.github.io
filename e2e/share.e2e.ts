@@ -46,8 +46,8 @@ async function shared(page: Page) {
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Share your poster' });
 
 // Weekdays with the headline high and low, all five pieces, and Sunday, whose result is what is shared.
-for (const [date, words] of [['2027-01-04', 'queens, high'], ['2027-01-05', 'pawns, high'], ['2027-01-06', 'rooks, low'],
-  ['2027-01-08', 'bishops, low'], ['2027-01-09', 'knights, high'], ['2027-02-07', 'a Sunday']] as const) {
+for (const [date, words] of [['2027-01-04', 'queens, high'], ['2027-01-05', 'pawns on tiles, high'], ['2027-01-06', 'rooks, low'],
+  ['2027-01-08', 'bishops, low'], ['2027-01-09', 'knights, high'], ['2027-02-01', 'knights on tiles, low'], ['2027-02-07', 'a Sunday']] as const) {
   test(`the shared image matches the poster on screen: ${date}, ${words}`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1080 / 390, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
     const page = await context.newPage();

@@ -3,7 +3,7 @@ import headlines from '../kit/data/headlines.json';
 import { allMoves, inCheck, matesNow } from '../kit/src/chess.js';
 import { PALETTES, rng } from '../kit/src/poster.js';
 import { featured } from '../src/game/beat';
-import { answer, newGame, play, points, startBoard, targets, ticket, type End, type Game } from '../src/game/game';
+import { answer, newGame, play, points, reroll, startBoard, targets, ticket, type End, type Game } from '../src/game/game';
 import { createMatch, type Happened } from '../src/game/match';
 import type { Cell, Move } from '../src/game/puzzle';
 import {
@@ -423,6 +423,18 @@ describe('words', () => {
     for (const p of Object.values(SAMPLES)) expect(structuredClone(p)).toEqual(p); // history can hold them
   });
   test('the run’s own colours and direction, in every set', () => {
-    for (let paletteIndex = 0; paletteIndex < PALETTES.length; paletteIndex++) expect(roundView(run({ look: { paletteIndex, flip: true, low: false } })).style).toEqual({ palette: PALETTES[paletteIndex], flip: true, low: false });
+    for (let paletteIndex = 0; paletteIndex < PALETTES.length; paletteIndex++) expect(roundView(run({ look: { paletteIndex, flip: true, low: false } })).style).toEqual({ palette: PALETTES[paletteIndex], flip: true, low: false, tiles: false });
+  });
+  test('"The Run always uses stripes", also where the deal it starts from has tiles', () => {
+    let tiled = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const s = memory(), at = deal(s, seed), one = runAt('run-start', at, s)!;
+      if (reroll(seed).style.tiles) tiled++;
+      expect(roundView(one).style.tiles).toBe(false);
+      s.update((d) => { const r = d.run.current as { look: object }; r.look = { ...r.look, tiles: true }; }); // nothing the site saves
+      expect(roundView(runAt('run-start', at, s)!).style.tiles).toBe(false);
+    }
+    expect(tiled).toBeGreaterThan(10);
+    expect(endView(SAMPLES['run-end']).style.tiles).toBeFalsy();
   });
 });

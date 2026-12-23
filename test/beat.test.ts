@@ -115,6 +115,13 @@ describe('the game in progress', () => {
     s.update((d) => { d.beat.game = good; });
     expect(savedMatch(s)).toMatchObject({ deal, dare: SAM });
   });
+  test('a game saved before there were tiles goes on, with stripes', () => {
+    const s = memory(), tiled: Deal = { ...deal, look: { ...deal.look, tiles: true } }, { match } = table({ deal: tiled }, s);
+    match.play(...first(match));
+    expect(savedMatch(s)!.deal).toEqual(tiled);
+    s.update((d) => { delete (d.beat.game as { deal: Deal }).deal.look.tiles; });
+    expect(savedMatch(s)).toEqual({ game: match.game, deal: { ...deal, look: { ...deal.look, tiles: false } } });
+  });
   test('a finished game is forgotten, and the best win on each deal is kept', () => {
     const s = memory();
     saveMatch(play(newGame(boardOf(deal)), ...(allMoves(boardOf(deal), true)[0] as Move)), { deal }, s);
@@ -199,6 +206,18 @@ describe('dare links', () => {
     }
     expect(two.seen.map((x) => x.move)).toEqual(one.seen.map((x) => x.move));
   });
+  test('the look goes with the link: tiles too, and a link from before there were tiles has stripes', () => {
+    const lookOf = (h: string) => (linkRoute(h)!.params as Table).deal.look;
+    for (const flip of [false, true]) for (const low of [false, true]) for (const tiles of [false, true]) {
+      const sent = { ...deal, look: { paletteIndex: 7, flip, low, tiles } }, h = hash(link(sent, 'Sam').url);
+      expect(h).toContain(`.24.7${+flip + 2 * +tiles}${+low}.Sam`);
+      expect(lookOf(h)).toEqual(sent.look);
+      // The results of a dare keep the look, and so does the dare sent back.
+      expect(resultView('dare-won', { deal: sent, moves: 21, piece: 'q', dare: SAM }).style).toMatchObject({ flip, tiles });
+    }
+    expect(lookOf(good.replace(look, '300'))).toEqual({ paletteIndex: 3, flip: false, low: false, tiles: false });
+    expect(lookOf(good.replace(look, '311'))).toEqual({ paletteIndex: 3, flip: true, low: true, tiles: false });
+  });
   test('the name is optional, 12 characters at most, and comes back as it was sent', () => {
     for (const [sent, got] of [['', ''], ['   ', ''], ['J.R.', 'J.R.'], ['Zoë 🐴', 'Zoë 🐴'], ['Maximiliana Rose', 'Maximiliana'], ['<b>Sam</b>', '<b>Sam</b>'], ['50% & #1', '50% & #1'], ['🐴'.repeat(14), '🐴'.repeat(12)]] as const) {
       expect(cleanName(sent)).toBe(got);
@@ -217,7 +236,7 @@ describe('dare links', () => {
     const swap = (from: string, to: string) => good.replace(from, to);
     for (const h of ['#d', '#d=', '#d=1', '#d=1.', '#dare', good.slice(0, 20), good.slice(0, 40), good + '.x', good + '%E0%A4%A', swap(armies, armies.slice(1)),
       swap(armies, armies.replace('k', 'q')), swap(armies, armies.toUpperCase()), swap('.24.', '.0.'), swap('.24.', '.100.'), swap('.24.', '.2x.'),
-      swap(look, '900'), swap(look, '1200'), swap(look, '020'), swap(armies, 'pppp' + 'k' + 'ppppppppppp' + 'q'.repeat(12) + 'k' + 'qqq')]) expect(why(h), h).toBe('broken');
+      swap(look, '900'), swap(look, '1200'), swap(look, '040'), swap(armies, 'pppp' + 'k' + 'ppppppppppp' + 'q'.repeat(12) + 'k' + 'qqq')]) expect(why(h), h).toBe('broken');
     // A poster draws 12 of a piece at most.
     expect(why(swap(armies, 'rnbqkbnr' + 'pppppppp' + 'pppppppp' + 'ppppkbrq'))).toBe('dare-open');
     expect(why(swap(armies, 'rnbqkbnr' + 'pppppppp' + 'pppppppp' + 'ppppkpbr'))).toBe('broken');

@@ -217,7 +217,9 @@ export const wall: Screen<WallParams | null> = {
   },
 };
 
-const load = (p: WallParams | null): WallMonth => (p && 'sample' in p ? wallSample() : wallMonth(p?.month));
+// The sample keeps the stripes of its picture, which is older than the tiles.
+const striped = (w: WallMonth): WallMonth => ({ ...w, days: w.days.map((d) => (d.kind === 'daily' ? { ...d, style: { ...d.style, tiles: false } } : d)) });
+const load = (p: WallParams | null): WallMonth => (p && 'sample' in p ? striped(wallSample()) : wallMonth(p?.month));
 
 function modeFromWall(to: Mode | 'wall' | 'help', shown: WallMonth, nav: Nav, keep: () => void) {
   if (to === 'wall' && shown.month === monthOf(today())) return; // already here

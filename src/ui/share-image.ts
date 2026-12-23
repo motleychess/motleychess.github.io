@@ -82,7 +82,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, card: ShareCard) {
   ctx.translate(0, -up);
   ctx.textAlign = 'center';
   if (art.kind === 'run') putResult(ctx, art.art ? mateArt(art.art.piece, art.art.fill, art.art.king) : drawArt(...art.draw!));
-  else putPoster(ctx, art.kind === 'daily' ? posterPieces(art.piece, art.n, art.style) : sundayPieces(art.pieces, art.artDay, true, 262));
+  else putPoster(ctx, art.kind === 'daily' ? posterPieces(art.piece, art.n, art.style, true) : sundayPieces(art.pieces, art.artDay, true, 262, true));
   ctx.restore();
 
   const m = TABLE[lines.join('|')];

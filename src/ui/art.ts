@@ -3,7 +3,7 @@
 // edges rarely fall on whole pixels. So here each shape reaches a little way under whatever is drawn after it, and
 // `cover`, in the background colour, hides what reaches below the line the poster stands on. What shows is the kit's
 // art, in the same place.
-import { compose, PALETTES } from '../../kit/src/poster.js';
+import { compose, isTiled, PALETTES } from '../../kit/src/poster.js';
 import { sundayArt } from '../../kit/src/hidden.js';
 import type { Style } from '../game/daily';
 
@@ -53,14 +53,22 @@ function behind(piece: string, a: Shape, step: number): Shape[] {
 const atX = (a: Shape) => Number(/translate\((\S+) \S+\) scale\([\d.]+\)$/.exec(a.tf)?.[1]);
 
 // A tile exactly as large as its place, and a part that lies under the tiles to its right and below, which come later.
-// That part starts one unit in from the corners, so it shares no edge with the tiles that cover it.
-// bleed: at the sides of the poster it goes on past them, for the wall, whose tiles are cut off there.
-function tile(a: Shape, x: number, y: number, w: number, h: number, bleed: boolean): Shape {
+// That part slants in from the corners, so it shares no edge with the tiles that cover it. To the right it is narrower,
+// as it shows there while the tiles slide in.
+// bleed: at the sides of the poster it goes on past them, for the wall and the shared image, which end there.
+// turned: half the width of the foot of an upside down piece, which stands on the tile's top edge, in the middle. The
+// tile leaves that edge to the foot, which then lies straight on what is above it. The ends of this gap slant in under
+// the foot, so they share no edge with it.
+function tile(a: Shape, x: number, y: number, w: number, h: number, bleed: boolean, turned = 0): Shape {
+  const mid = x + w / 2, gap = turned ? `H${mid - turned}l5 4H${mid + turned - 5}l5 -4` : '';
   const foot = y + h;
   const last = x + w > 389.9, right = x + w + (last && bleed ? UNDER : 0);
   if (bleed && x < 0.1) x -= UNDER;
-  return { ...a, d: `M${x} ${y}H${right}V${y + 1}` + (last ? `V${foot}H${right - 1}` : `H${right + UNDER}`) + `V${foot + UNDER}H${x + 1}V${foot}H${x}z` };
+  return { ...a, d: `M${x} ${y}${gap}H${right}` + (last ? `V${foot}l-4 4` : 'l4 4') + `V${foot + UNDER}H${x + 4}V${foot + 4}L${x} ${foot}z` };
 }
+
+// Half the width of each foot, in the piece's own units. On a tile its middle is the middle of the tile.
+const HALF_FOOT: Record<string, number> = { p: 66, b: 66, q: 68, r: 70, n: 67 };
 
 const cover = (foot: number, fill: string): Shape => ({ d: `M-400 ${foot}H790V${foot + 260}H-400z`, fill, rule: 'nonzero', tf: '' });
 
@@ -70,20 +78,23 @@ const shape = (a: { d: string; fill: string; rule?: string; tf?: string }): Shap
 // Weekdays and deals. pieces: in the order they are drawn, each over the ones before.
 export function posterPieces(piece: string, n: number, style: Style, bleed = false): Art {
   const all = compose(piece, n, style).map(shape), foot = cover(style.low ? 432 : 640, style.palette.bg);
-  if (piece !== 'r') {
+  if (!isTiled(piece, style)) {
     const step = n > 1 ? (atX(all[1]!) - atX(all[0]!)) / sizeOf(all[0]!) : 0; // from one piece to the next, in its own units
     const pieces = all.slice(0, n).map((a, nth): Piece => ({ nth, shapes: nth < n - 1 ? behind(piece, deeper(a), step) : [deeper(a)] }));
     // The front bishop's notch goes behind it, a little larger, so no stripe shows around it.
     if (piece === 'b') pieces[n - 1]!.shapes.unshift({ ...all[n]!, d: 'M127 34L126 36L94 72L111 88L140 53L142 52z' });
     return { pieces, cover: foot };
   }
-  // Rooks: a tile and a rook each, column by column. Within a column the kit goes up; here it goes down.
-  const rooks = Array.from({ length: n }, (_, nth) => {
-    const [x, y, w, h] = /^M(\S+) (\S+)h([\d.]+)v([\d.]+)/.exec(all[2 * nth]!.d)!.slice(1).map(Number) as [number, number, number, number];
-    return { x, y, piece: { nth, shapes: [tile(all[2 * nth]!, x, y, w - 0.6, h - 0.6, bleed), deeper(all[2 * nth + 1]!)] } };
+  // Tiles: a tile and a piece each. The kit goes row by row, from the bottom up. Here they go column by column, each
+  // from the top down, so an upright foot reaches under the tile below it, and a turned foot lies on the one above.
+  const tiles = Array.from({ length: n }, (_, nth) => {
+    const at = all[2 * nth]!, a = all[2 * nth + 1]!, turned = a.tf.includes('rotate(180)');
+    const [x, y, w, h] = /^M(\S+) (\S+)h([\d.]+)v([\d.]+)/.exec(at.d)!.slice(1).map(Number) as [number, number, number, number];
+    const under = tile(at, x, y, w - 0.6, h - 0.6, bleed, turned ? HALF_FOOT[piece]! * sizeOf(a) : 0);
+    return { x, y, piece: { nth, shapes: [under, turned ? a : deeper(a)] } };
   });
-  rooks.sort((a, b) => a.x - b.x || a.y - b.y);
-  return { pieces: rooks.map((r) => r.piece), cover: foot };
+  tiles.sort((a, b) => a.x - b.x || a.y - b.y);
+  return { pieces: tiles.map((t) => t.piece), cover: foot };
 }
 
 export const GRID_H = 372;

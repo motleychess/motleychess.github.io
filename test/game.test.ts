@@ -314,7 +314,7 @@ describe('Reroll gives a fresh random deal', () => {
       expect(reroll(seed)).toEqual(d);
       expect(newGame(d.board).end).toBeNull();
       expect(Object.keys(headlines)).toContain(headline(d.piece, d.n).join('|'));
-      const dare = { board: d.board, moves: 24, paletteIndex: 0, flip: false, low: false, name: '' };
+      const dare = { board: d.board, moves: 24, paletteIndex: 0, flip: false, low: false, tiles: s % 2 > 0, name: '' };
       expect(decodeDeal(encodeDeal(dare))).toEqual(dare);
     }
   }, 60_000);

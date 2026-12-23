@@ -16,8 +16,8 @@ test('the opponent gives the same reply to the same position', () => {
   expect(reply(b)).toEqual(reply([...b]));
 });
 test('a dare survives the link', () => {
-  const dare = { board: dealOfTheDay(daily.firstDay).board, moves: 24, paletteIndex: 0, flip: true, low: false, name: 'Sam' };
-  expect(decodeDeal(encodeDeal(dare))).toEqual(dare);
+  const dare = { board: dealOfTheDay(daily.firstDay).board, moves: 24, paletteIndex: 0, flip: true, low: false, tiles: false, name: 'Sam' };
+  for (const tiles of [false, true]) expect(decodeDeal(encodeDeal({ ...dare, tiles }))).toEqual({ ...dare, tiles });
   expect(decodeDeal('#d=1.nonsense')).toBeNull();
 });
 test('the poster shows one shape per pawn', () => {
