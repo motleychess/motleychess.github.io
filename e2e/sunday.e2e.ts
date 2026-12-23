@@ -593,7 +593,8 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { wi
       await expectScreen(page, `sunday-${s}`);
       const m = await page.evaluate(() => ({
         off: [...document.querySelectorAll('button, p, h1, h2')].filter((e) => e.textContent!.trim() && !e.closest('[aria-live]'))
-          .filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5; }).map((e) => e.textContent),
+          // Held sideways, the box of the top row starts 2 px outside; its words stand 18 px inside.
+          .filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < (e.matches('.date-row') ? -2.5 : -0.5); }).map((e) => e.textContent),
         little: [...document.querySelectorAll('button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width < 43.9 || r.height < 43.9; }).map((e) => e.getAttribute('aria-label') ?? e.textContent),
         text: [...document.querySelectorAll<HTMLElement>('button, p, h2, span')].filter((e) => e.innerText?.trim() && parseFloat(getComputedStyle(e).fontSize) < 16).length,
         wide: document.documentElement.scrollWidth > innerWidth,

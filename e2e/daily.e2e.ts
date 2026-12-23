@@ -578,14 +578,15 @@ test('the result keeps its piece whole and clear of the headline through rotatio
     const words = [...svg.querySelectorAll('text')].map((t) => t.getBoundingClientRect());
     return {
       whole: piece.top >= svg.getBoundingClientRect().top - 1 && piece.left >= -1 && piece.right <= innerWidth + 1,
-      // The first line's text box starts about a fifth above its letters.
-      clear: piece.bottom <= words[0]!.top + words[0]!.height * 0.25,
+      // Above the words, or beside them on a phone held sideways. The first line's text box starts about a fifth above its letters.
+      clear: piece.bottom <= words[0]!.top + words[0]!.height * 0.25 || words.every((w) => piece.left >= w.right),
       size: Math.round(piece.height), sideways: document.documentElement.scrollWidth > innerWidth,
     };
   });
   const first = await look();
   for (const [width, height] of [[844, 390], [390, 844], [390, 664], [320, 568], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
+    await page.waitForTimeout(100); // the page fits itself again just after a turn
     await expect.poll(look, `${width} x ${height}`).toMatchObject({ whole: true, clear: true, sideways: false });
   }
   await expect.poll(look).toEqual(first);
