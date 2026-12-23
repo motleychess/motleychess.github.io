@@ -1,0 +1,43 @@
+// Colour sets derived from one of the nine, for loss and dare results. Same shape as PALETTES, so applyTheme and the
+// posters take them as they are. The jobs stay the same: inks[0] is the front piece, inks[1] and inks[2] the stripes.
+import type { Style } from './daily';
+
+export type Palette = Style['palette'];
+
+const light = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+// WCAG contrast, 1 to 21.
+export const contrast = (a: string, b: string): number => {
+  const [x, y] = [light(a), light(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
+const WHITE = '#ffffff';
+const readable = (P: Palette, on: string) => (contrast(P.them, on) > contrast(WHITE, on) ? P.them : WHITE);
+
+// The front piece, then the first two of `from` that can be told apart from the background and from each other.
+// (In some sets the opponent's colour or a stripe is the new background, or nearly the new front piece.)
+function inks(bg: string, front: string, from: string[]): string[] {
+  const out = [front];
+  for (const c of from) if (out.length < 3 && [bg, ...out].every((o) => contrast(o, c) >= 1.2)) out.push(c);
+  return out;
+}
+
+// SPEC "Loss screens", also for a dare that is lost and a broken link: the opponent's colour behind white text, and the
+// art in the original background colour, or the front piece's in Black. inks[1] is the fallen king.
+export function lostPalette(P: Palette): Palette {
+  const bg = P.them, art = P.bg === bg ? P.inks[0]! : P.bg;
+  return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art) };
+}
+
+// SPEC: "A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white
+// reads better."
+export function wonPalette(P: Palette): Palette {
+  const bg = P.inks[1]!, ink = readable(P, bg);
+  return { ...P, bg, ink, inks: inks(bg, P.bg, [P.them, WHITE, P.inks[2]!, P.inks[0]!]), btn: ink, on: bg };
+}

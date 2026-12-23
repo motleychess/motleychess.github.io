@@ -8,6 +8,7 @@ import { ignoreRepeats } from './taps';
 import { h, s } from './dom';
 
 export type Cell = string | null;
+export const SLIDE = 160; // ms, SPEC Motion
 export type Move = [from: number, to: number];
 
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -107,7 +108,7 @@ export function createBoard(onPress: (i: number) => void, name = 'Board'): Board
     draw,
     slideIn(from, to) {
       const [dx, dy] = offset(from, to);
-      return run(to, [{ transform: `translate(${dx * 100 / 0.82}%, ${dy * 100 / 0.82}%)` }, { transform: 'none' }], 160);
+      return run(to, [{ transform: `translate(${dx * 100 / 0.82}%, ${dy * 100 / 0.82}%)` }, { transform: 'none' }], SLIDE);
     },
     slideOutAndBack(from, to) {
       const [dx, dy] = offset(to, from), there = `translate(${dx * 100 / 0.82}%, ${dy * 100 / 0.82}%)`;

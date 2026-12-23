@@ -2,7 +2,7 @@
 import type { ShareCard } from '../game/share';
 import { button } from './controls';
 import { shareImage } from './share-image';
-import { openSheet } from './share-sheet';
+import { openShareSheet } from './share-sheet';
 
 const canSend = (files: File[]) => {
   try { return typeof navigator.share === 'function' && !!navigator.canShare?.({ files }); } catch { return false; }
@@ -19,7 +19,7 @@ export function shareButton(card: ShareCard): ShareButton {
 
   const el = button('Share', 'main', async () => {
     if (busy || !screen) return;
-    const own = () => openSheet(screen!, { title: 'Share your poster', card, image: get(), from: el, cover: screen!.querySelector<SVGGraphicsElement>('.headline') });
+    const own = () => openShareSheet(screen!, { title: 'Share your poster', card, image: get(), from: el, cover: screen!.querySelector<SVGGraphicsElement>('.headline') });
     if (!canSend([new File([''], card.file, { type: 'image/png' })])) { own(); return; }
     busy = true;
     try {

@@ -18,7 +18,7 @@ export interface ShareCard {
 }
 
 // Where the site runs, without query, hash or index.html: https://motleychess.github.io/
-function siteUrl(href: string): string {
+export function siteUrl(href: string): string {
   const u = new URL(href);
   return u.origin + u.pathname.replace(/\/index\.html$/, '/');
 }

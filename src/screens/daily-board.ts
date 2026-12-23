@@ -1,7 +1,6 @@
 // The Daily board: find the one first move, watch the reply, then finish the mate.
 // One module, four pictures: daily-board, daily-selected, daily-wrong and daily-finish.
 // data-screen on <html> follows what is on screen, so it always names the matching picture.
-import { SHAPES } from '../../kit/src/poster.js';
 import { inCheck } from '../../kit/src/chess.js';
 import {
   answer, canSelect, NAMES, pieceOf, play, restart, sample, solvedParams, square, start, targets, triesSoFar,
@@ -14,7 +13,8 @@ import { button, buttonRow } from '../ui/controls';
 import { createBoard } from '../ui/board';
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
-import { h, s } from '../ui/dom';
+import { playTop } from '../ui/play';
+import { h } from '../ui/dom';
 import type { Nav, Screen } from '../router';
 import { dailySolved } from './daily-solved';
 
@@ -27,12 +27,6 @@ const REPLY_WAIT = 500; // SPEC Motion: the opponent waits, so the move is notic
 // A second tap on Solve it lands where Start again now is. Ignore Start again this long after the board opens,
 // unless the player has already pressed a square (a double tap never does).
 const SETTLE = 400;
-
-// The large silhouette at the top right, in stripe 1. Uniform scale only.
-function art(piece: string): SVGElement {
-  return s('svg', { viewBox: '0 0 200 200', class: 'play-art', 'aria-hidden': 'true' },
-    s('path', { d: SHAPES[piece as keyof typeof SHAPES], fill: 'currentColor', 'fill-rule': piece === 'b' || piece === 'n' ? 'evenodd' : 'nonzero' }));
-}
 
 function render(params: DailyBoardParams, nav: Nav): HTMLElement {
   // Samples play in a throwaway store, so opening a picture never touches saved progress.
@@ -73,13 +67,11 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
     if (on) startAgain.setAttribute('aria-disabled', 'true'); else startAgain.removeAttribute('aria-disabled');
   };
 
-  const title = h('h1', { class: 'play-title', tabindex: -1, 'data-focus': true });
-  const note = h('p', { class: 'play-note' });
-  const top = h('header', { class: 'play-top' }, title, note);
+  const top = playTop();
   const { el: live, say } = liveRegion();
   const board = createBoard(press, 'Board. White to play');
   const frame = h('div', { class: 'frame play' },
-    top, board.el, live,
+    top.el, board.el, live,
     buttonRow(
       button('Poster', 'second', () => {
         const to = 'day' in params && params.home ? homeRoute() : { name: 'daily-poster', params: { day: st.day } };
@@ -102,12 +94,9 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
     return { lines: ['Your', 'move'], note: baseNote, piece: st.puzzle.piece, screen: 'daily-board' };
   }
 
-  let shownArt = '';
   function paint() {
     const w = words();
-    title.replaceChildren(h('span', {}, w.lines[0]), h('span', {}, w.lines[1]));
-    note.replaceChildren(w.note[0], h('br'), w.note[1]);
-    if (shownArt !== w.piece) { top.querySelector('.play-art')?.remove(); top.append(art(w.piece)); shownArt = w.piece; }
+    top.show(w);
     const ghost = showWrong && st.wrong ? { at: st.wrong[1], piece: st.board[st.wrong[0]]! } : null;
     board.draw({
       board: st.board, selected, targets: selected !== null ? targets(st, selected) : [],

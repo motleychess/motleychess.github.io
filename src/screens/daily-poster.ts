@@ -7,7 +7,7 @@ import { applyTheme } from '../ui/theme';
 import { posterArt } from '../ui/poster';
 import { armyStrip } from '../ui/army';
 import { button, buttonRow, modeRow, shortDate } from '../ui/controls';
-import { goDaily } from '../ui/home';
+import { goMode } from '../ui/home';
 import { onLookAgain } from '../ui/look-again';
 import { ignoreRepeatTap } from '../ui/taps';
 import { h } from '../ui/dom';
@@ -28,7 +28,7 @@ export const dailyPoster: Screen<DailyPosterParams> = {
     applyTheme(p.style.palette);
     const solved = !params.sample && isSolved(day); // the sample always looks like its picture
     const frame = h('div', { class: 'frame poster' },
-      modeRow({ current: 'daily', go: (to) => (to === 'daily' ? goDaily(nav, day) : nav.go({ beat: 'beat-poster', run: 'run-start', wall: 'wall', help: 'help' }[to])) }),
+      modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day }) }),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: p.piece, n: p.n, style: p.style, lines, key: `daily ${day}` })),
       h('div', { class: 'armies' }, armyStrip(board, true, 'You'), armyStrip(board, false, 'Them')),
       buttonRow(

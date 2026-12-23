@@ -1,5 +1,7 @@
 // Screens by name. /?screen=<name> opens a screen with its sample data; a plain address opens today's poster.
-// Moving between screens keeps the address clean and uses history, so Back works.
+// An address with a dare after the # opens that dare. Moving between screens keeps the address clean and uses history,
+// so Back works.
+import { linkRoute } from './game/beat';
 
 export interface Nav {
   go(name: string, params?: unknown): void;
@@ -23,12 +25,13 @@ export function register<P>(name: string, screen: Screen<P>) {
 
 export interface Route { name: string; params: unknown }
 
-// Decides what a fresh page load shows.
-export function initialRoute(search: string, home: () => Route): Route {
+// Decides what a fresh page load shows: a sample, a dare, or home.
+export function initialRoute(search: string, home: () => Route, hash = ''): Route {
   const name = new URLSearchParams(search).get('screen');
   const sc = name ? screens.get(name) : undefined;
   if (name && sc?.sample) return { name, params: sc.sample() };
-  return home();
+  const dare = linkRoute(hash);
+  return dare && screens.has(dare.name) ? dare : home();
 }
 
 // Home is a poster for a day; any other screen is left alone at midnight.
@@ -59,7 +62,8 @@ export function createRouter(root: HTMLElement, home: () => Route) {
   function move(how: 'pushState' | 'replaceState', name: string, params: unknown) {
     if (!screens.has(name)) return; // not built yet
     const r = { name, params: params ?? null };
-    try { history[how](r, ''); } catch { /* params that cannot be cloned still show */ }
+    // Without the #, so a dare stays in the address only while its poster shows.
+    try { history[how](r, '', location.pathname + location.search); } catch { /* params that cannot be cloned still show */ }
     show(r);
     focusHeadline();
   }
@@ -68,11 +72,25 @@ export function createRouter(root: HTMLElement, home: () => Route) {
   // Not on a first load or when home changes at midnight. (A page restored whole by the browser fires no popstate.)
   const focusHeadline = () => root.querySelector<HTMLElement>('[data-focus]')?.focus();
 
+  // What the address alone says to show. The state marks it as shown.
+  function arrive() {
+    const r = initialRoute(location.search, home, location.hash);
+    try { history.replaceState(r, ''); } catch { /* ignore */ }
+    show(r);
+  }
+
+  // A dare pasted into an open tab. Most browsers send popstate for it first, and then the state is set.
+  window.addEventListener('hashchange', () => {
+    if (history.state || !linkRoute(location.hash)) return;
+    arrive();
+    focusHeadline();
+  });
+
   window.addEventListener('popstate', (e) => {
     const r = e.state as Route | null;
     // The same screen when a sheet on it was closed: it stays as it is.
     if (!(r && current && r.name === current.name && JSON.stringify(r.params) === JSON.stringify(current.params))) {
-      show(r && screens.has(r.name) ? r : initialRoute(location.search, home));
+      if (r && screens.has(r.name)) show(r); else arrive();
       focusHeadline();
     }
     // Forward to the step of a sheet that has closed: nothing is there, so back to the screen's own step.
@@ -81,11 +99,7 @@ export function createRouter(root: HTMLElement, home: () => Route) {
 
   return {
     nav,
-    start() {
-      const r = initialRoute(location.search, home);
-      try { history.replaceState(r, ''); } catch { /* ignore */ }
-      show(r);
-    },
+    start: arrive,
     current: () => current,
     // Shows home again if the page is on home and home has moved on (a new day at midnight).
     refreshHome() {

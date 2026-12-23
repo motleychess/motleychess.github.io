@@ -4,10 +4,10 @@ import { today } from '../game/daily';
 import { cap, inWords } from '../game/puzzle';
 import { monthOf, wallMonth, wallSample, type WallDay, type WallMonth, type WallParams } from '../game/wall';
 import { posterPieces } from '../ui/art';
-import { button, modeRow } from '../ui/controls';
+import { button, modeRow, type Mode } from '../ui/controls';
 import { h, s } from '../ui/dom';
 import { BLACK, gridArt } from '../ui/hidden';
-import { goDaily } from '../ui/home';
+import { goDaily, goMode } from '../ui/home';
 import { onLookAgain } from '../ui/look-again';
 import { reducedMotion } from '../ui/motion';
 import { drawShape } from '../ui/poster';
@@ -223,11 +223,10 @@ export const wall: Screen<WallParams | null> = {
 
 const load = (p: WallParams | null): WallMonth => (p && 'sample' in p ? wallSample() : wallMonth(p?.month));
 
-function modeFromWall(to: string, shown: WallMonth, nav: Nav, keep: () => void) {
+function modeFromWall(to: Mode | 'wall' | 'help', shown: WallMonth, nav: Nav, keep: () => void) {
   if (to === 'wall' && shown.month === monthOf(today())) return; // already here
   keep();
-  if (to === 'daily') goDaily(nav);
-  else nav.go({ beat: 'beat-poster', run: 'run-start', wall: 'wall', help: 'help' }[to]!);
+  goMode(nav, to);
 }
 
 // The tiles settle down into place, so the row above shows for a moment: there is more to scroll to.

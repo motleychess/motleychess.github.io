@@ -7,7 +7,7 @@ import { headline, HEADLINE_TOP, keepMargin, posterFrame } from '../ui/poster';
 import { button, buttonRow, modeRow, shortDate } from '../ui/controls';
 import { GRID_H } from '../ui/art';
 import { gridArt, pieceMark, BLACK, sundayTheme } from '../ui/hidden';
-import { goDaily } from '../ui/home';
+import { goMode } from '../ui/home';
 import { onLookAgain } from '../ui/look-again';
 import { isNew, slideIn } from '../ui/arrive';
 import { ignoreRepeatTap } from '../ui/taps';
@@ -61,7 +61,7 @@ export const sundayPoster = (name: Name): Screen<SundayPosterParams> => ({
     const findThem = () => nav.go(rulesSeen() ? 'sunday-start' : 'sunday-rules', real ?? { sample: 'sunday-start' });
 
     const frame = h('div', { class: 'frame poster sunday' },
-      modeRow({ current: 'daily', go: (to) => (to === 'daily' ? goDaily(nav, real?.day) : nav.go({ beat: 'beat-poster', run: 'run-start', wall: 'wall', help: 'help' }[to])) }),
+      modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day: real?.day }) }),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, svg),
       h('div', { class: 'hiding' }, h('p', {}, armyInWords(pieces)), h('div', { class: 'hiding-pieces', 'aria-hidden': 'true' }, ...[...pieces].map(pieceMark))),
       buttonRow(

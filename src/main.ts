@@ -10,6 +10,9 @@ import { sundayHunt } from './screens/sunday-hunt';
 import { sundayFound } from './screens/sunday-found';
 import { dailyBoard } from './screens/daily-board';
 import { dailySolved } from './screens/daily-solved';
+import { beatPoster } from './screens/beat-poster';
+import { beatBoard } from './screens/beat-board';
+import { beatResult, dareBroken } from './screens/beat-result';
 import { help } from './screens/help';
 import { wall } from './screens/wall';
 
@@ -20,6 +23,10 @@ for (const name of ['sunday-start', 'sunday-open', 'sunday-pick', 'sunday-place'
 for (const name of ['sunday-found', 'sunday-over-par'] as const) register(name, sundayFound(name));
 for (const name of ['daily-board', 'daily-selected', 'daily-wrong', 'daily-finish'] as const) register(name, dailyBoard(name));
 register('daily-solved', dailySolved);
+for (const name of ['beat-poster', 'dare-open'] as const) register(name, beatPoster(name));
+for (const name of ['beat-board', 'beat-check'] as const) register(name, beatBoard(name));
+for (const name of ['beat-won', 'beat-dare', 'beat-lost', 'beat-draw', 'dare-won', 'dare-even', 'dare-lost'] as const) register(name, beatResult(name));
+register('dare-broken', dareBroken);
 register('help', help);
 register('wall', wall);
 

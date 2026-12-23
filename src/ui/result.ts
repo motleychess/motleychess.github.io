@@ -1,5 +1,5 @@
-// The result poster, shared by the Daily and the Sunday special: the art, a low headline, a note and two buttons.
-import { headline, HEADLINE_TOP, placeHeadline } from './poster';
+// Result posters, shared by all modes: the art, a low headline, a note and the buttons.
+import { drawPiece, headline, HEADLINE_TOP, placeHeadline } from './poster';
 import { button, buttonRow } from './controls';
 import { shareButton } from './share-button';
 import { h, s } from './dom';
@@ -8,8 +8,15 @@ import type { ShareCard } from '../game/share';
 import { monthOf } from '../game/wall';
 import type { Nav } from '../router';
 
-// The line at the very top of results and the Sunday rules.
-export const dateRow = (left: string, right = '') => h('p', { class: 'date-row' }, h('span', {}, left), h('span', {}, right));
+// A dare's sender names himself, so his name is kept apart: it stays text, cannot turn the words around it (as some
+// scripts would), and is cut short with "…" where the row has no room for all of it.
+export function named(text: string, name = ''): (string | Node)[] {
+  const at = name ? text.indexOf(name) : -1;
+  return at < 0 ? [text] : [text.slice(0, at), h('bdi', {}, name), text.slice(at + name.length)].filter((part) => part !== '');
+}
+
+// The line at the very top of results, dares and the Sunday rules.
+export const dateRow = (left: string, right = '', name = '') => h('p', { class: 'date-row' }, h('span', {}, ...named(left, name)), h('span', {}, right));
 
 // Poster coordinates, as the pictures at 390 x 844: the headline block starts at y 446 (low layout),
 // the date row ends at y 52.
@@ -19,7 +26,8 @@ const ROW = 52;
 const GAP = 8; // between the date row and the art, when the art keeps fully below it
 
 // The top of the art, and the span (x0 to x1) of whatever rises above the date row's bottom.
-export interface ArtBox { top: number; rise: [number, number] | null }
+// near: how close it may come under the words, in px.
+export interface ArtBox { top: number; rise: [number, number] | null; near?: number }
 
 // Fits the poster to its box. The headline keeps its measured size (scaled only with the column, as every poster)
 // and sits at the bottom. The art scales evenly into the space above it, never cropped. Only the part named in
@@ -41,7 +49,7 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
     const y0 = (yH - (HEAD - P.top) * a) * u, y1 = (yH - (HEAD - ROW) * a) * u;
     for (const w of row.children) {
       const r = w.getBoundingClientRect();
-      const L = r.left - box.left - 8, R = r.right - box.left + 8, T = r.top - box.top - 4, B = r.bottom - box.top + 6;
+      const L = r.left - box.left - 8, R = r.right - box.left + 8, T = r.top - box.top - 4, B = r.bottom - box.top + (P.near ?? 6);
       if (x1 > L && x0 < R && y1 > T && y0 < B) rises = false;
     }
   }
@@ -51,32 +59,78 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
   placeHeadline(head, u, yH);
 }
 
+// The mating piece, large, with the king of the other side lying at its foot, base to the left.
+// The piece stands on y 432 of the poster, above the headline.
+// Each piece: its transform, its top, and the span (x0 to x1) of whatever rises above the date row's bottom.
+const LARGE = 'translate(-15 12) scale(2.1)';
+const PIECES: Record<string, ArtBox & { tf: string }> = {
+  n: { tf: LARGE, top: 16.2, rise: [190.6, 241.8] },
+  q: { tf: LARGE, top: 16.2, rise: [169.8, 220.2] },
+  b: { tf: LARGE, top: 20.4, rise: [170, 221] },
+  p: { tf: LARGE, top: 24.6, rise: [131, 259] },
+  k: { tf: LARGE, top: 12, rise: [138, 252] },
+  // On the Daily the rook is a little smaller, so its battlements stay clear of the date row.
+  r: { tf: 'translate(-5 32) scale(2)', top: 60, rise: null },
+};
+// In Beat my deal it is as large as the others, as in beat-lost.png: just below the words of the row.
+const TALL_ROOK: ArtBox & { tf: string } = { tf: LARGE, top: 41.4, rise: [56.4, 333.6], near: 1 };
+
+// A fallen king. x and y: the top left corner of his base; k: his size. He is 200 k long and 136 k wide.
+export const fallenKing = (fill: string, x: number, y: number, k: number) =>
+  drawPiece('k', fill, `translate(${x + 200 * k} ${y - 32 * k}) scale(${k}) rotate(90)`);
+
+export interface Picture { art: SVGElement; box: ArtBox } // a <g> in poster coordinates, from box.top down to HEAD
+export const picture = (box: ArtBox, ...shapes: SVGElement[]): Picture => ({ art: s('g', { 'aria-hidden': 'true', class: 'solved-pieces' }, ...shapes), box });
+
+export function matePicture(piece: string, fill: string, king: string, tallRook = false): Picture {
+  const p = piece === 'r' && tallRook ? TALL_ROOK : PIECES[piece] ?? PIECES.q!;
+  return picture(p, drawPiece(piece in PIECES ? piece : 'q', fill, p.tf), fallenKing(king, 244, 330, 0.69));
+}
+
 export interface ResultOpts {
+  row: HTMLElement; // a dateRow
+  lines: [string, string];
+  ink: string;
+  picture: Picture | SVGElement; // art to go above the headline, or a poster that has its own and fits itself
+  note: (string | Node)[][]; // one entry per line
+  actions: HTMLElement;
+}
+
+// The frame of every result: the row, the poster with a low headline, the note and the buttons.
+export function resultFrame({ row, lines, ink, picture: p, note, actions }: ResultOpts): HTMLElement {
+  let svg: SVGElement;
+  if ('art' in p) {
+    svg = s('svg', { viewBox: `0 0 390 ${HEAD + HEAD_H}`, class: 'solved-art', role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: 'xMidYMax meet' });
+    const head = headline(lines, HEAD, ink) as SVGGElement;
+    svg.append(p.art, head);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => fit(svg as SVGSVGElement, p.art as SVGGElement, head, row, p.box)).observe(svg);
+  } else {
+    svg = p;
+    svg.setAttribute('class', 'solved-art');
+  }
+  return h('div', { class: 'frame solved' },
+    row,
+    h('h1', { class: 'solved-title', tabindex: -1, 'data-focus': true }, svg),
+    h('p', { class: 'result-note' }, ...note.flatMap((line, i) => (i ? [h('br'), ...line] : line))),
+    actions);
+}
+
+export interface DayResultOpts extends Picture {
   label: string; // the left of the date row
   day: number;
   lines: [string, string];
   ink: string;
-  art: SVGElement; // a <g> in poster coordinates, from box.top down to HEAD
-  box: ArtBox;
   note: string[]; // one string per line
   card: ShareCard; // what Share sends
 }
 
-export function resultPoster({ label, day, lines, ink, art, box, note, card }: ResultOpts, nav: Nav): HTMLElement {
-  const date = dayMonth(day);
-  const svg = s('svg', { viewBox: `0 0 390 ${HEAD + HEAD_H}`, class: 'solved-art', role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: 'xMidYMax meet' }) as SVGSVGElement;
-  const head = headline(lines, HEAD, ink) as SVGGElement;
-  svg.append(art, head);
-  const row = dateRow(label, date);
-  const refit = () => fit(svg, art as SVGGElement, head, row, box);
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(refit).observe(svg);
-
+// The result of a day, a Daily or a Sunday.
+export function resultPoster({ label, day, lines, ink, art, box, note, card }: DayResultOpts, nav: Nav): HTMLElement {
   const share = shareButton(card);
-  const frame = h('div', { class: 'frame solved' },
-    row,
-    h('h1', { class: 'solved-title', tabindex: -1, 'data-focus': true }, svg),
-    h('p', { class: 'result-note' }, ...note.flatMap((t, i) => (i ? [h('br'), t] : [t]))),
-    buttonRow(button('Your posters', 'second', () => nav.go('wall', { month: monthOf(day) })), share.el));
+  const frame = resultFrame({
+    row: dateRow(label, dayMonth(day)), lines, ink, picture: { art, box }, note: note.map((t) => [t]),
+    actions: buttonRow(button('Your posters', 'second', () => nav.go('wall', { month: monthOf(day) })), share.el),
+  });
   share.prepare(frame);
   return frame;
 }

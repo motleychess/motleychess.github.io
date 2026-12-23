@@ -1,5 +1,6 @@
 // Poster art and headline, drawn only with the kit. The SVG covers the top 640 px of the 390 x 844 frame,
 // or 664 with a low headline, whose block ends at 658. The armies then follow at 664.
+import { SHAPES } from '../../kit/src/poster.js';
 import table from '../../kit/data/headlines.json';
 import { posterPieces, type Shape } from './art';
 import { slideIn, isNew } from './arrive';
@@ -11,6 +12,10 @@ const TABLE = table as unknown as Record<string, [number, number, number, number
 export const hasHeadline = (lines: [string, string]) => lines.join('|') in TABLE;
 
 export const drawShape = (a: Shape) => s('path', { d: a.d, fill: a.fill, 'fill-rule': a.rule, transform: a.tf });
+
+// One silhouette from the kit. Uniform scale only.
+export const drawPiece = (t: string, fill: string, tf = '') =>
+  s('path', { d: SHAPES[t as keyof typeof SHAPES], fill, 'fill-rule': t === 'b' || t === 'n' ? 'evenodd' : 'nonzero', transform: tf });
 
 // Two lines at one shared size, from the measured table. y0 is the top of the headline block.
 export function headline(lines: [string, string], y0: number, fill: string): SVGElement {
@@ -30,13 +35,13 @@ export function placeHeadline(g: SVGElement, u: number, y: number) {
   g.setAttribute('transform', `translate(${(18 / u - 18 * k).toFixed(2)} ${y.toFixed(2)})` + (k < 1 ? ` scale(${k.toFixed(4)})` : ''));
 }
 
-// key: names this poster. The first time it is shown, its pieces slide in.
-export interface PosterOpts { piece: string; n: number; style: Style; lines: [string, string]; key: string }
+// key: names this poster. The first time it is shown, its pieces slide in. A result has none: it cuts in.
+export interface PosterOpts { piece: string; n: number; style: Style; lines: [string, string]; key?: string }
 
 // Heights in the 390 x 844 frame: the art under a high headline is about 268 to 640, above a low one 60 to 432.
 const HEAD_H = 218; // from the top of a low headline to the bottom of its frame
 const GAP = 14; // between the art and a low headline
-const ROW = 48; // px: the words and icons of the mode row end at 40
+const ROW = 48; // px: the words and icons of the mode row end at 40, and the row itself at 52
 // Highest point of each piece in the low layout; 208 lower in the high one. (Rooks stack to at most 372.)
 const TOP: Record<string, number> = { n: 63, b: 55, p: 55, q: 65, r: 60 };
 
@@ -62,12 +67,12 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
     svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
     const y = style.low ? H - HEAD_H : HEADLINE_TOP.high;
     placeHeadline(head, u, y);
-    const row = document.querySelector('.mode-row')?.getBoundingClientRect();
+    const row = document.querySelector('.mode-row, .date-row')?.getBoundingClientRect();
     const over = row && row.bottom > box.top + 1; // below 300 px wide the row stands above the poster instead
     const from = style.low ? 432 : 640, to = style.low ? y - GAP : H; // the line the art stands on
     // Full size at 390 x 844, where the frame is 640 high: under a low headline the tallest pieces rise into the mode row.
     const full = H > 639.5 && (!style.low || u > 0.999);
-    const room = style.low ? to - (over ? ROW : 8) / u : to - 270;
+    const room = style.low ? to - (over ? Math.max(ROW, row.bottom - box.top - 4) : 8) / u : to - 270;
     const k = full ? 1 : Math.min(1, room / (from - TOP[piece]! - (style.low ? 0 : 208)));
     const same = k === 1 && Math.abs(to - from) < 0.5;
     fitted.forEach((g, at) => {
@@ -83,7 +88,7 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
   // Each piece stands in front of the one before and further along, so it comes from that side and crosses nothing.
   // Rooks arrive from the bottom of each column, as they are stacked.
   const arriving = pieces.map((g, at) => ({ g, nth: art.pieces[at]!.nth })).sort((a, b) => a.nth - b.nth).map((p) => p.g);
-  if (isNew(key)) queueMicrotask(() => slideIn(arriving, style.flip ? -460 : 460));
+  if (key && isNew(key)) queueMicrotask(() => slideIn(arriving, style.flip ? -460 : 460));
   return svg;
 }
 
