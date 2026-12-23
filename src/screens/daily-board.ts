@@ -70,7 +70,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
   const top = playTop();
   const { el: live, say } = liveRegion();
   const board = createBoard(press, 'Board. White to play');
-  const frame = h('div', { class: 'frame play' },
+  const frame = h('div', { class: 'frame play side' },
     top.el, board.el, live,
     buttonRow(
       button('Poster', 'second', () => {

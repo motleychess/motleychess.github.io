@@ -41,7 +41,7 @@ function render(t: Table, nav: Nav): HTMLElement {
     const to = posterRoute(t);
     nav.go(to.name, to.params);
   });
-  const frame = h('div', { class: 'frame play game' }, top.el, board.el, live, ignoreRepeats(buttonRow(back, poster)));
+  const frame = h('div', { class: 'frame play game side' }, top.el, board.el, live, ignoreRepeats(buttonRow(back, poster)));
 
   const view = () => boardView(match.game, selected, t);
   function paint() {

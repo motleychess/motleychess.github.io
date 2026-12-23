@@ -27,7 +27,7 @@ export const dailyPoster: Screen<DailyPosterParams> = {
     const board = parse(p.board);
     applyTheme(p.style.palette);
     const solved = !params.sample && isSolved(day); // the sample always looks like its picture
-    const frame = h('div', { class: 'frame poster' },
+    const frame = h('div', { class: 'frame poster side' + (p.style.flip ? ' flip' : '') },
       modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day }) }),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: p.piece, n: p.n, style: p.style, lines, key: `daily ${day}` })),
       h('div', { class: 'armies' }, armyStrip(board, true, 'You'), armyStrip(board, false, 'Them')),

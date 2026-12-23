@@ -5,6 +5,7 @@ import table from '../../kit/data/headlines.json';
 import { posterPieces, type Shape } from './art';
 import { slideIn, isNew } from './arrive';
 import { s } from './dom';
+import { sideways } from './sideways';
 import type { Style } from '../game/daily';
 
 const TABLE = table as unknown as Record<string, [number, number, number, number, number]>;
@@ -63,6 +64,14 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
   const fit = () => {
     const box = svg.getBoundingClientRect();
     if (!box.width || !box.height) return;
+    cover.style.display = sideways(svg) ? 'none' : ''; // held sideways, the window ends where the art stands
+    if (sideways(svg)) {
+      svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`); // px
+      const tf = artBeside(svg, box, piece, n, style);
+      fitted.forEach((g) => g.setAttribute('transform', tf));
+      headBeside(svg, box, head);
+      return;
+    }
     const u = box.width / 390, H = box.height / u;
     svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
     const y = style.low ? H - HEAD_H : HEADLINE_TOP.high;
@@ -88,8 +97,44 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
   // Each piece stands in front of the one before and further along, so it comes from that side and crosses nothing.
   // Rooks arrive from the bottom of each column, as they are stacked.
   const arriving = pieces.map((g, at) => ({ g, nth: art.pieces[at]!.nth })).sort((a, b) => a.nth - b.nth).map((p) => p.g);
-  if (key && isNew(key)) queueMicrotask(() => slideIn(arriving, style.flip ? -460 : 460));
+  if (key && isNew(key)) queueMicrotask(() => {
+    const far = sideways(svg) ? Math.max(460, svg.getBoundingClientRect().height * 1.3) : 460;
+    slideIn(arriving, style.flip ? -far : far);
+  });
   return svg;
+}
+
+// ---- Held sideways: the art on one side of the window, the words on the other. style.css places the words.
+
+const BAND = 372; // the height of the art, which fills the window
+const OVER = 13; // how far the front piece's foot runs off the side, as with four or more upright
+const CLEAR = 12; // px between the art and the words, at least
+// The left and right ends of the first piece, in poster units, before flipping. The front piece is on the right.
+const ENDS: Record<string, [number, number]> = { n: [11, 296], b: [65, 319], p: [66, 322], q: [59, 311], r: [0, 390] };
+// In a narrow window more of its foot runs off, but never its head or collar, which end here. (A knight's back may.)
+const HEAD_END: Record<string, number> = { b: 293, p: 273, q: 293 };
+
+function artBeside(svg: SVGElement, box: DOMRect, piece: string, n: number, style: Style): string {
+  const { flip } = style, foot = style.low ? 432 : 640, W = box.width, H = box.height;
+  // The room for the art, from the words to the side of the window.
+  const words = svg.closest('.poster-title')!.getBoundingClientRect();
+  const room = (flip ? words.left + 18 - box.left : box.right - words.right + 18) - CLEAR;
+  let k = H / Math.max(BAND, 432 - TOP[piece]!), out = 0; // out: how far the art moves towards the side, in poster units
+  if (piece === 'r') k = Math.min(k, room / 390); // every tile stays whole
+  else {
+    const [left, right] = ENDS[piece]!, spread = n > 1 ? (piece === 'n' ? Math.min(62 * (n - 1), 205) : Math.min(58 * (n - 1), 162)) : 0;
+    const before = piece === 'n' ? 0 : spread / 2; // a march spreads both ways, knights only to the right
+    if (HEAD_END[piece]) k = Math.min(k, room / (HEAD_END[piece] + spread - left));
+    out = Math.max(0, 390 + OVER - (right + spread - before), 390 - (left - before) - room / k);
+  }
+  const x = flip ? -out * k : W - 390 * k + out * k;
+  return `translate(${x.toFixed(2)} ${(H - foot * k).toFixed(2)}) scale(${k.toFixed(5)})`;
+}
+
+// The headline fills the height of its <h1>, 212 units, with its visible left edge 18 px in, in line with the other words.
+export function headBeside(svg: SVGElement, box: DOMRect, head: SVGElement) {
+  const at = svg.closest('.poster-title')!.getBoundingClientRect(), k = at.height / 212;
+  head.setAttribute('transform', `translate(${(at.left - box.left + 18 - 18 * k).toFixed(2)} ${(at.top - box.top).toFixed(2)}) scale(${k.toFixed(4)})`);
 }
 
 // How far piece i moves right when the art is k times its size, before flipping.

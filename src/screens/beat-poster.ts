@@ -30,7 +30,7 @@ function render(t: Table, nav: Nav): HTMLElement {
   };
   fill();
 
-  const frame = h('div', { class: 'frame poster deal' },
+  const frame = h('div', { class: 'frame poster deal side' + (style.flip ? ' flip' : '') },
     dare ? dateRow(left, right, dare.name) : modeRow({ current: 'beat', go: (to) => goMode(nav, to, { deal }) }),
     h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: deal.piece, n: deal.n, style, lines, key: `${dare ? 'dare' : 'deal'} ${deal.armies}` })),
     h('div', { class: 'armies' }, armyStrip(board, true, 'You'), armyStrip(board, false, 'Them')),
