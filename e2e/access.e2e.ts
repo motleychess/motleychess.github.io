@@ -241,3 +241,14 @@ for (const [iso, short, full] of [['2027-01-09T12:00:00', 'Sat 9 January', 'Satu
     await expect(page).toHaveTitle(new RegExp(full));
   });
 }
+
+// The Run comes in step 7. Until then nothing may offer or mention it.
+test('no screen shows The Run', async ({ page }) => {
+  for (const s of ['daily-poster', 'sunday-poster', 'beat-poster', 'wall', 'help']) {
+    await page.goto(`/?screen=${s}`);
+    await expect(page.locator('html')).toHaveAttribute('data-screen', s);
+    await expect(page.getByRole('button', { name: 'Beat', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /\brun\b/i })).toHaveCount(0);
+    expect(await page.locator('body').textContent(), s).not.toMatch(/\bRun\b/);
+  }
+});

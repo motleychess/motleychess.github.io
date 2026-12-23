@@ -56,7 +56,7 @@ const SCREENS = ['daily-poster', 'daily-board', 'daily-selected', 'daily-wrong',
   'sunday-pick', 'sunday-wrong', 'sunday-found', 'sunday-over-par', 'beat-poster', 'beat-board', 'beat-check', 'beat-won', 'beat-dare', 'beat-lost', 'beat-draw',
   'dare-open', 'dare-won', 'dare-even', 'dare-lost', 'dare-broken'];
 
-for (const size of [...SIZES, { width: 667, height: 340 }, { width: 932, height: 430 }, { width: 360, height: 640 }]) {
+for (const size of [...SIZES, { width: 667, height: 340 }, { width: 932, height: 430 }, { width: 1280, height: 600 }, { width: 959, height: 639 }, { width: 360, height: 640 }]) {
   test(`every screen fits at ${at(size)}: nothing overlaps, no board is cut off`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize(size);
@@ -201,10 +201,8 @@ for (const size of SIZES) {
   });
 }
 
-// BUG (small): in a sideways window under about 244 px high, such as an old small iPhone with Safari's bars showing,
-// the second line under the headline is behind the buttons or the tray. Remove test.fail() once it is mended.
+// Was a bug: below about 244 px high the second line under the headline was behind the buttons or the tray.
 test('the words of a board stay readable at 568 x 232', async ({ page }) => {
-  test.fail();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 568, height: 232 });
   for (const s of ['daily-board', 'beat-board', 'sunday-wrong']) {
@@ -214,3 +212,73 @@ test('the words of a board stay readable at 568 x 232', async ({ page }) => {
     await fits(page, s);
   }
 });
+
+// Was a bug: with a keyboard on screen the field stood below the part still in view.
+test('the name field stays in view when a keyboard takes the room, and typing does not move it', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await resume(page, GAMES.win);
+  await move(page, GAMES.win.last);
+  await expectScreen(page, 'beat-won');
+  await btn(page, 'Dare a friend').tap();
+  const field = page.getByRole('textbox');
+  await field.tap();
+  await page.setViewportSize({ width: 568, height: 130 });
+  await expect(field).toBeInViewport({ ratio: 1 });
+  const before = await field.boundingBox();
+  await page.keyboard.type('Samantha');
+  expect(await field.boundingBox()).toEqual(before);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await fits(page);
+  await expect(field).toHaveValue('Samantha');
+});
+
+test('a low window on a computer: a game by mouse, resized across the limit of the layout with a piece picked up', async ({ page }) => {
+  const LOW = { width: 1280, height: 600 }, HIGH = { width: 1280, height: 700 }, next = GAMES.lose.line[2]!;
+  await page.setViewportSize(LOW);
+  await resume(page, { ...GAMES.lose, line: GAMES.lose.line.slice(0, 2), moves: 1 });
+  await fits(page);
+  await square(page, Math.floor(next / 64)).click();
+  const picked = await headline(page).textContent();
+  for (const s of [HIGH, LOW]) {
+    await page.setViewportSize(s);
+    expect(await headline(page).textContent()).toBe(picked);
+  }
+  await square(page, next % 64).click();
+  await page.setViewportSize(HIGH);
+  await replied(page);
+  await page.setViewportSize(LOW);
+  await fits(page);
+  await expect(page.locator('.play-note')).toContainText('Move 3');
+});
+
+// BUG (must fix): the layer that closes the gaps between squares (.sq::before) is drawn over the focus ring,
+// so nothing on the board shows where the keyboard is.
+for (const s of ['daily-board', 'daily-selected', 'beat-check', 'sunday-pick', 'sunday-wrong']) {
+  test(`the focus ring of a square can be seen whole on ${s}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/?screen=${s}`);
+    await expectScreen(page, s);
+    const on = () => page.evaluate(() => document.activeElement!.matches('.sq'));
+    for (let i = 0; i < 12 && !(await on()); i++) await page.keyboard.press('Tab');
+    expect(await on(), 'focus is on the board').toBe(true);
+    for (const key of ['ArrowDown', 'ArrowRight', 'ArrowDown']) {
+      await page.keyboard.press(key);
+      const png = (await page.screenshot()).toString('base64');
+      // Looks for the colour of the ring at eight places on each side of the square, as drawn.
+      const seen = await page.evaluate(async (data) => {
+        const e = document.activeElement!, r = e.getBoundingClientRect(), css = getComputedStyle(e);
+        const want = css.outlineColor.match(/[\d.]+/g)!.map(Number), off = -parseFloat(css.outlineOffset) - parseFloat(css.outlineWidth) / 2;
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), pen = canvas.getContext('2d')!;
+        pen.drawImage(image, 0, 0);
+        const is = (x: number, y: number) => [...pen.getImageData(Math.floor(x), Math.floor(y), 1, 1).data].slice(0, 3).every((v, i) => Math.abs(v - want[i]!) < 25);
+        let n = 0;
+        for (let q = 0.15; q < 0.9; q += 0.1) for (const [x, y] of [[r.left + r.width * q, r.top + off], [r.left + r.width * q, r.bottom - off], [r.left + off, r.top + r.height * q], [r.right - off, r.top + r.height * q]] as const) if (is(x, y)) n++;
+        return n;
+      }, png);
+      expect(seen, `ring on ${await page.evaluate(() => document.activeElement!.getAttribute('aria-label'))}`).toBeGreaterThanOrEqual(30);
+    }
+  });
+}
