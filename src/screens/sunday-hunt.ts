@@ -33,12 +33,12 @@ function describe(c: HuntCell): string {
   return `open, ${c.n} ${c.n === 1 ? 'attacks' : 'attack'}${c.red ? ', does not fit' : ''}`;
 }
 
-// The large figure stands on the board at the right, as large as it can be without touching the words or the top.
-// Whole if that is at least MIN of full size. Otherwise a piece may run off the right edge a little, like the weekday
-// figure. It is decoration, so where even the smallest size does not fit (200% zoom) it is left out.
+// The large figure stands on the board, whole, its visible part ending 18 px from the side, and as large as it can be
+// without touching the words or the top. It is decoration, so where even the smallest size does not fit (200% zoom) it
+// is left out.
 // The longest lines, for the layout held sideways.
 const LONGEST: Longest = { title: ['the bishop', 'the knight', 'the queen', 'to place'], note: ['Red numbers don’t fit.', 'Every number fits.', 'Tap a closed square.', 'You woke the bishop.', 'Twenty-seven looks,'] };
-const NATURAL_TOP = 34, MIN = 0.7, SMALLEST = 0.4, CROP = 0.2;
+const NATURAL_TOP = 34, SMALLEST = 0.4, SIDE = 18;
 function fitFigure(top: HTMLElement, words: HTMLElement[], svg: SVGSVGElement, m: Mark) {
   const box = top.getBoundingClientRect();
   if (!box.width) return;
@@ -51,22 +51,14 @@ function fitFigure(top: HTMLElement, words: HTMLElement[], svg: SVGSVGElement, m
     range.selectNodeContents(w);
     return { top: line.top - box.top, bottom: line.bottom - box.top, end: range.getBoundingClientRect().right - box.left + 10 };
   });
-  const left = inkLeft(m), right = inkRight(m);
-  // Where the figure's left edge goes at size k. In the pictures the frame ends 5 units past the screen edge.
-  const at = (k: number) => {
+  const at = (k: number) => box.width - SIDE - inkRight(m) * k; // where the figure's frame begins at size k
+  const clear = (k: number) => {
     const y0 = box.height + 2 - 200 * k; // it stands 2 px below the edge
-    return Math.max(box.width - 195 * k, ...rows.map((r) => r.end - k * inkLeft(m, (r.top - y0) / k, (r.bottom - y0) / k)));
+    return rows.every((r) => r.end <= at(k) + k * inkLeft(m, (r.top - y0) / k, (r.bottom - y0) / k));
   };
-  // Whole: with most of its usual margin on the right. Cropped: no more than CROP of its width past the edge.
-  const isWhole = (k: number) => at(k) + (right + 0.7 * (195 - right)) * k <= box.width;
-  const isCropped = (k: number) => 'piece' in m && at(k) + (right - CROP * (right - left)) * k <= box.width;
-  const most = Math.min(1, (box.height - NATURAL_TOP) / 198);
-  const largest = (from: number, fits: (k: number) => boolean) => {
-    for (let k = from; k >= SMALLEST; k -= 0.01) if (fits(k)) return k;
-    return 0;
-  };
-  const enough = Math.min(MIN, most), whole = largest(most, isWhole);
-  const k = whole >= enough ? whole : Math.max(whole, largest(enough, isCropped));
+  let k = Math.min(1, (box.height - NATURAL_TOP) / 198);
+  while (k >= SMALLEST && !clear(k)) k -= 0.01;
+  if (k < SMALLEST) k = 0;
   svg.style.display = k ? '' : 'none';
   svg.style.left = `${at(k).toFixed(2)}px`;
   svg.style.width = svg.style.height = `${(200 * k).toFixed(2)}px`;

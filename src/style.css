@@ -29,7 +29,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .poster-art.low { --gap: 0px; }
 
 /* Daily, Beat and Run in the 17 px line, then the wall and help. Each target is at least 44 px. */
-.mode-row { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; align-items: center; height: 52px; padding: 0 6px 0 10px; font-size: 17px; }
+.mode-row { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; align-items: center; height: 52px; padding: 0 2px 0 8px; font-size: 17px; }
 .mode { min-height: 44px; min-width: 44px; padding: 0 10px; position: relative; }
 .mode[aria-current="page"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 8.5px; height: 2.5px; background: var(--ink); }
 .mode-gap { flex: 1; }
@@ -42,7 +42,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* In front of the poster, which reaches 20 px down behind them. */
 .armies { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; padding: 1px 18px 0; }  /* 24 px below the art comes from .poster-art */
 .army-head { display: flex; justify-content: space-between; font-size: 16px; line-height: 18px; }
-.army-pieces { display: grid; grid-template-columns: repeat(8, minmax(0, 20.6px)); justify-items: center; row-gap: 2.4px; margin: 6.3px -1px 0 0; line-height: 0; }
+.army-pieces { display: grid; grid-template-columns: repeat(8, minmax(0, 20.6px)); justify-items: start; row-gap: 2.4px; margin: 6.3px -1px 0 -3px; line-height: 0; }
 .icon { display: block; width: min(18.6px, 100%); height: auto; aspect-ratio: 1; }
 
 /* Buttons, 58 px tall. Main on the right, about twice as wide; secondary outlined in the text colour. */
@@ -80,9 +80,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .play-title { position: relative; z-index: 1; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 56px; line-height: 1.18; }
 .play-title span { display: block; white-space: nowrap; }
 .play-title:focus { outline: none; }
-.play-note { position: relative; z-index: 1; margin-top: auto; font-size: 17px; line-height: 21px; padding-left: 2px; }
-/* The silhouette: 272 px, as measured from the pictures, so at 390 x 844 it stands exactly on the board. It is cropped by the right edge, never under the headline (whose longest line ends near x 200). */
-.play-art { position: absolute; top: 40px; left: max(calc(100% - 214px), 164px); width: 272px; height: 272px; color: var(--stripe); }
+.play-note { position: relative; z-index: 1; margin-top: auto; font-size: 17px; line-height: 21px; }
+/* The silhouette stands on the board, whole, 18 px from the side: --ink-end is where its visible part ends. One size for
+   every piece: the last limit keeps the knight's nose 16 px from "to move", whatever the width. */
+.play-art { --size: min(224px, var(--top) - 28px, 100vw * 4 / 3 - 309px + max(0px, (var(--top) - 254px) * 0.23)); position: absolute; bottom: 0; right: calc(18px - (1 - var(--ink-end)) * var(--size)); width: var(--size); height: var(--size); color: var(--stripe); }
 
 .board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, max(calc(var(--win) - 311px), 352px)); margin: 0 auto; flex: none; }
 .sq { position: relative; aspect-ratio: 1; min-width: 0; }
@@ -123,7 +124,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-width: 299px) { .play-top { padding-left: 10px; padding-right: 10px; } }
 
 /* ---- Result poster ---------------------------------------------------------------------------- */
-.date-row { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; flex-wrap: wrap; column-gap: 12px; justify-content: space-between; align-items: center; min-height: 52px; white-space: nowrap; padding: 3px 20.5px 0 20px; font-size: 17px; }
+.date-row { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; flex-wrap: wrap; column-gap: 12px; justify-content: space-between; align-items: center; min-height: 52px; white-space: nowrap; padding: 3px 18px 0; font-size: 17px; }
 /* The poster fills what the note and buttons leave, up to its natural 664 (at 390 wide). Its art is fitted by the
    screen, so it shrinks evenly rather than being cropped. It never goes below the headline plus a little art. */
 .solved-title { position: relative; flex: 1 1 0; display: block;
@@ -132,15 +133,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .solved-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* Two equal buttons, so "Your posters" stays on one line, down to 320 wide. Below 300 px they stack. */
 @media (min-width: 300px) { .solved:not(.deal) > .actions .btn { flex: 0 0 calc(50% - 5px); padding: 0 6px; white-space: nowrap; } }
-.result-note { padding: 12.5px 18px 0 20px; font-size: 19px; line-height: 1.3; }
+.result-note { padding: 10.5px 18px 0; font-size: 19px; line-height: 25px; }
 
 /* ---- Beat my deal ------------------------------------------------------------------------------
    Posters and results are those of the Daily; the buttons are 133 and 211 px wide at 390, as in the pictures. */
 .deal .actions .btn { min-width: 0; padding: 0 4px; white-space: nowrap; }
 .deal .actions .btn-second:not(:last-child) { flex: 0 0 calc((100% - 10px) * 133 / 344); }
 /* A long name gives way to the words on both sides of it. */
-.deal .date-row { flex-wrap: nowrap; padding-right: 20px; }
-.deal .result-note { padding-top: 10.5px; line-height: 25px; }
+.deal .date-row { flex-wrap: nowrap; }
 .deal .date-row > * { line-height: 24px; } /* set, so letters from another font do not move the line */
 .deal .date-row > :first-child { min-width: 0; white-space: pre; }
 .date-row.is-small { font-size: 16px; }
@@ -246,10 +246,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* It gives up to 12 px where that lets three whole rows show (each is 184/130 as high as a third of the width). */
 .wall-top { flex: none; min-height: clamp(172px, calc(var(--win) - min(100vw, 430px) * 1.4154 - 108px), 184px); padding: 50px 0 5px; }
 /* --left-ink and --wide: the month's own ink, for each px of its size. */
-.wall-title { --size: min(80px, calc((min(100vw, 430px) - 38px) / var(--wide, 4.4))); font-family: Anton, Impact, sans-serif; font-weight: 400; white-space: nowrap;
-  font-size: var(--size); line-height: 96px; height: 96px; margin-left: calc(20px - var(--left-ink, 0) * var(--size)); }
+.wall-title { --size: min(80px, calc((min(100vw, 430px) - 36px) / var(--wide, 4.4))); font-family: Anton, Impact, sans-serif; font-weight: 400; white-space: nowrap;
+  font-size: var(--size); line-height: 96px; height: 96px; margin-left: calc(18px - var(--left-ink, 0) * var(--size)); }
 .wall-title:focus { outline: none; }
-.wall-streak { margin-top: -1px; padding: 0 18px 0 20px; font-size: 17px; line-height: 22px; }
+.wall-streak { margin-top: -1px; padding: 0 18px; font-size: 17px; line-height: 22px; }
 .wall-days { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; }
 /* With a mouse a scroll bar would take its width from the tiles. Touch screens show theirs over them. */
 @media (hover: hover) and (pointer: fine) { .wall-days { scrollbar-width: none; } }
@@ -283,7 +283,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-width: 299px) {
   .wall-top { min-height: 0; padding: 0 0 14px; }
   .wall-title { line-height: 1.3; height: auto; }
-  .wall-streak { padding: 0 8px 0 20px; }
+  .wall-streak { padding: 0 8px 0 18px; }
   .wall-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wall-list:not(.snapped) > li { aspect-ratio: auto; height: calc(50vw * 146 / 130 + 46px); }
   .wall-list > :first-child { grid-column-start: var(--from-2); }
@@ -334,7 +334,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---- Help ------------------------------------------------------------------------------------- */
 .help-head { display: block; width: 100%; height: auto; aspect-ratio: 390 / 266; }
-.help-text { padding: 14px 18px 0 20px; font-size: 17px; line-height: 1.35; }
+.help-text { padding: 14px 18px 0; font-size: 17px; line-height: 1.35; }
 .help-text > * + * { margin-top: 12px; }
 .help-text h2 { font-size: 19px; font-weight: 800; }
 .help .actions .btn-main { flex: 1 1 auto; }
@@ -358,25 +358,25 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     --col: clamp(286px, calc(100vw - var(--art) - var(--outer)), 536px);
     --head: clamp(100px, calc(var(--tall) - 170px - var(--foot)), min(212px, calc((var(--col) - 36px) * 212 / 354)));
     --spare: clamp(0px, calc(var(--tall) - 170px - var(--foot) - var(--head)), 40px);
-    padding: 45px 0 var(--foot) var(--x); }
-  :is(.poster, .solved).side.flip { --outer: var(--right); --x: min(var(--art), calc(100vw - var(--right) - var(--col))); }
+    --clear: max(18px, calc(var(--safe-r) + 4px)); padding: 45px var(--clear) var(--foot) var(--x); } /* --clear: beside the art, see sideMargin */
+  :is(.poster, .solved).side.flip { --clear: max(18px, calc(var(--safe-l) + 4px)); --outer: var(--right); --x: min(var(--art), calc(100vw - var(--right) - var(--col))); }
   :is(.poster, .solved).side > * { width: var(--col); }
   .side .poster-title { flex: none; height: var(--head); }
   .side :is(.poster-art, .solved-art) { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; margin: 0; overflow: hidden; clip-path: inset(0); }
-  .side > .mode-row, .side > .date-row { top: -1px; left: calc(var(--x) - 2px); right: auto; width: calc(var(--col) + 2px); height: 44px; min-height: 44px; }
-  .side > .date-row { flex-wrap: nowrap; padding-right: 18px; }
+  .side > .mode-row, .side > .date-row { top: -1px; left: var(--x); right: auto; width: var(--col); height: 44px; min-height: 44px; }
+  .side > .date-row { flex-wrap: nowrap; }
   .rules.side > .date-row { font-size: 16px; }
   .side .hiding-pieces { --icon: clamp(26px, calc((var(--col) - 190px) / 4), 44px); }
   .side .hiding { min-height: 63px; padding-top: calc(3px + var(--spare) * 0.4); line-height: 21px; }
   .side .armies { padding-top: calc(6px + var(--spare) * 0.4); }
-  .side .army-pieces { grid-template-columns: repeat(8, minmax(0, 18.6px)); justify-content: space-between; margin: 2px -1px 0; }
+  .side .army-pieces { grid-template-columns: repeat(8, minmax(0, 18.6px)); justify-content: space-between; margin: 2px -1px 0 -3px; }
   .poster.side .actions { padding-top: 7px; }
   /* On the narrowest, the longest date still stands beside "See result". */
   .poster.side .note { font-size: clamp(16px, calc(var(--col) - 286px), 17px); line-height: 21px; }
   .poster.side .note + .btn-main { flex-basis: max(104px, min(45%, calc(100% - 158px))); padding: 0; white-space: nowrap; }
   /* Results. The headline takes what the buttons and --note leave: room for two lines, or three in a narrow column. It is
      the same for every result, so they all have one size. A sheet covers the words, so the art stays in view. */
-  .solved.side { --note: clamp(46px, calc((400px - var(--col)) * 9999), 69px); padding-right: max(18px, calc(var(--safe-r) + 4px)); }
+  .solved.side { --note: clamp(46px, calc((400px - var(--col)) * 9999), 69px); }
   .side .solved-title { position: static; flex: 0 1 min(212px, calc((var(--col) - 36px) * 212 / 354), calc(var(--tall) - 115px - var(--foot) - var(--note))); min-height: 90px; max-height: none; }
   .solved.side .result-note { padding: 8px 18px 0; font-size: clamp(16px, calc((var(--col) - 36px) / 15), 19px); line-height: 23px; text-wrap: balance; }
   .solved.side .actions { padding-top: 10px; }
@@ -428,7 +428,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     --head: min(212px, calc((var(--col) - 36px) * 212 / 354), calc(var(--tall) - 118px - var(--foot))); }
   .rules.side { --col: clamp(244px, 40vw, 390px); }
   :is(.rules, .help).side > :is(.mode-row, .date-row, .poster-title, .actions) { grid-area: 1 / 1; align-self: start; position: sticky; left: auto; }
-  :is(.rules, .help).side > :is(.mode-row, .date-row) { margin-left: -2px; }
   :is(.rules, .help).side > .poster-title { top: 45px; margin-top: 45px; }
   :is(.rules, .help).side > .actions { align-self: end; bottom: 0; margin: 0; padding: 0 18px var(--foot); }
   .side .help-head { width: 100%; height: 100%; margin: 0; overflow: visible; }
@@ -443,8 +442,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     --days: min(calc(var(--tile) * 3), max(calc(var(--tile) * 2), calc((var(--free) - var(--tile) * 3) * 9999))); --col: min(536px, calc(100vw - var(--left) - var(--safe-r) - var(--days)));
     display: grid; grid-template: auto 1fr / minmax(0, 1fr) var(--days); height: var(--tall); overflow: hidden; padding: 0 var(--safe-r) 0 var(--x); }
   .side .wall-top { width: var(--col); min-height: 0; padding: 45px 0 0; }
-  .side .wall-title { --size: min(80px, calc((var(--col) - 36px) / var(--wide, 4.4))); margin-left: calc(18px - var(--left-ink, 0) * var(--size)); }
-  .side .wall-streak { padding: 0 18px; white-space: normal; }
+  .side .wall-title { --size: min(80px, calc((var(--col) - 36px) / var(--wide, 4.4))); }
+  .side .wall-streak { white-space: normal; }
   .side .wall-days { grid-area: 1 / 2 / 3 / 3; height: var(--tall); overflow-y: auto; }
   .side .wall-list { grid-template-columns: repeat(auto-fill, minmax(calc(var(--tile) * 0.99), 1fr)); }
   .side .wall-list > :first-child { grid-column-start: auto; } /* the screen sets it */

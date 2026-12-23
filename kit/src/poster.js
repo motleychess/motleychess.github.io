@@ -44,25 +44,28 @@ function draw(t, n, I) {
   const tile = (x, y, w, h, fill) => out.push({ d: 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'z', rule, fill, tf: 'translate(0 0)' });
   if (t === 'n') {
     const step = n > 1 ? Math.min(62, 205 / (n - 1)) : 0;
-    for (let i = 0; i < n; i++) put(-42 + i * step, 268 + i * step * 0.2, 380, S[(n - 1 - i) % 3], '', i < n - 1 ? d.slice(0, d.indexOf('z') + 1) : d);
+    // The nose keeps the 18 px margin; from three knights up the front one's back runs off the side.
+    const nose = Math.max(18, (390 - 276 - step * (n - 1)) / 2);
+    for (let i = 0; i < n; i++) put(nose - 51.5 + i * step, 272 + i * step * 0.2, 368, S[(n - 1 - i) % 3], '', i < n - 1 ? d.slice(0, d.indexOf('z') + 1) : d);
   }
-  const march = (y, z, c, front, fill, back) => {
-    const step = n > 1 ? Math.min(58, 162 / (n - 1)) : 0, x0 = c - step * (n - 1) / 2;
+  // Whole and centred. room: what the 354 px between the margins leave beside one foot.
+  const march = (y, z, room, front, fill, back) => {
+    const step = n > 1 ? Math.min(52, room / (n - 1)) : 0, x0 = 195 - z / 2 - step * (n - 1) / 2;
     for (let i = 0; i < n; i++) put(x0 + i * step, y, z, i === n - 1 ? front : fill(n - 2 - i), '', i < n - 1 ? back : d);
     return x0 + step * (n - 1);
   };
   if (t === 'b') {
-    const x = march(48, 384, 0, S[0], (i) => S[1 + i % 2]);
-    put(x, 48, 384, I.bg, '', 'M127 34L98 73L111 83L142 52z');
+    const x = march(64, 368, 111, S[0], (i) => S[1 + i % 2]);
+    put(x, 64, 368, I.bg, '', 'M127 34L98 73L111 83L142 52z');
   }
-  if (t === 'p') march(44, 388, 0, S[0], (i) => S[1 + i % 2]);
+  if (t === 'p') march(64, 368, 111, S[0], (i) => S[1 + i % 2]);
   if (t === 'r') {
     const C = n < 3 ? n : n < 5 ? 2 : n < 10 ? 3 : 4, T = Array.from({ length: C }, (_, i) => Math.floor((n + i) / C));
     if (n === 6) { T[0] = 1; T[2] = 3; }
     const w = 390 / C, h = Math.floor(Math.min(w * 1.5, 372 / T[C - 1])), z = Math.min(h * 0.92, w * 1.2);
     T.forEach((m, x) => { for (let q = 0; q < m; q++) { const k = (x + q) % 3, y = 640 - (q + 1) * h; tile(x * w, y, w + 0.6, h + 0.6, S[k]); put(x * w + w / 2 - z / 2, y + h - z, z, pair(S, k)); } });
   }
-  if (t === 'q') march(270, 370, 0, S[0], (i) => S[1 + i % 2], d.replace('L142 26H164', ''));
+  if (t === 'q') march(272, 368, 104, S[0], (i) => S[1 + i % 2], d.replace('L142 26H164', ''));
   return out;
 }
 

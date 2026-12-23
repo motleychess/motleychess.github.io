@@ -53,8 +53,11 @@ const atX = (a: Shape) => Number(/translate\((\S+) \S+\) scale\([\d.]+\)$/.exec(
 
 // A tile exactly as large as its place, and a part that lies under the tiles to its right and below, which come later.
 // That part starts one unit in from the corners, so it shares no edge with the tiles that cover it.
-function tile(a: Shape, x: number, y: number, w: number, h: number): Shape {
-  const last = x + w > 389.9, right = x + w, foot = y + h;
+// bleed: at the sides of the poster it goes on past them, for the wall, whose tiles are cut off there.
+function tile(a: Shape, x: number, y: number, w: number, h: number, bleed: boolean): Shape {
+  const foot = y + h;
+  const last = x + w > 389.9, right = x + w + (last && bleed ? UNDER : 0);
+  if (bleed && x < 0.1) x -= UNDER;
   return { ...a, d: `M${x} ${y}H${right}V${y + 1}` + (last ? `V${foot}H${right - 1}` : `H${right + UNDER}`) + `V${foot + UNDER}H${x + 1}V${foot}H${x}z` };
 }
 
@@ -64,7 +67,7 @@ const shape = (a: { d: string; fill: string; rule?: string; tf?: string }): Shap
   ({ d: a.d, fill: a.fill, rule: a.rule === 'evenodd' ? 'evenodd' : 'nonzero', tf: a.tf ?? '' });
 
 // Weekdays and deals. pieces: in the order they are drawn, each over the ones before.
-export function posterPieces(piece: string, n: number, style: Style): Art {
+export function posterPieces(piece: string, n: number, style: Style, bleed = false): Art {
   const all = compose(piece, n, style).map(shape), foot = cover(style.low ? 432 : 640, style.palette.bg);
   if (piece !== 'r') {
     const step = n > 1 ? (atX(all[1]!) - atX(all[0]!)) / sizeOf(all[0]!) : 0; // from one piece to the next, in its own units
@@ -76,7 +79,7 @@ export function posterPieces(piece: string, n: number, style: Style): Art {
   // Rooks: a tile and a rook each, column by column. Within a column the kit goes up; here it goes down.
   const rooks = Array.from({ length: n }, (_, nth) => {
     const [x, y, w, h] = /^M(\S+) (\S+)h([\d.]+)v([\d.]+)/.exec(all[2 * nth]!.d)!.slice(1).map(Number) as [number, number, number, number];
-    return { x, y, piece: { nth, shapes: [tile(all[2 * nth]!, x, y, w - 0.6, h - 0.6), deeper(all[2 * nth + 1]!)] } };
+    return { x, y, piece: { nth, shapes: [tile(all[2 * nth]!, x, y, w - 0.6, h - 0.6, bleed), deeper(all[2 * nth + 1]!)] } };
   });
   rooks.sort((a, b) => a.x - b.x || a.y - b.y);
   return { pieces: rooks.map((r) => r.piece), cover: foot };
@@ -84,12 +87,12 @@ export function posterPieces(piece: string, n: number, style: Style): Art {
 
 export const GRID_H = 372;
 // Sundays: the 3 x 3 grid with true numbers, 390 wide and 372 high from poster y `top`. lit: solved. Always in Black.
-export function sundayPieces(pieces: string, artDay: number, lit: boolean, top: number): Art {
+export function sundayPieces(pieces: string, artDay: number, lit: boolean, top: number, bleed = false): Art {
   const art = sundayArt({ pieces }, artDay, lit, top), out: Piece[] = [];
   for (const p of art.paths) { // a tile has no transform; the piece hiding on it follows
     const a = shape({ ...p, fill: p.fill ?? BLACK.bg }), nth = out.length;
     if (a.tf) out[nth - 1]!.shapes.push(deeper(a));
-    else out.push({ nth, shapes: [tile(a, (nth % 3) * 130, top + Math.floor(nth / 3) * 124, 130, 124)] });
+    else out.push({ nth, shapes: [tile(a, (nth % 3) * 130, top + Math.floor(nth / 3) * 124, 130, 124, bleed)] });
   }
   const open = out.filter((p) => p.shapes.length === 1);
   art.numbers.forEach((n, i) => { open[i]!.digit = { x: n.x, y: n.y, size: n.size, text: n.text ?? 0, fill: n.fill }; });

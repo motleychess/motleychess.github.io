@@ -44,7 +44,16 @@ const HEAD_H = 218; // from the top of a low headline to the bottom of its frame
 const GAP = 14; // between the art and a low headline
 const ROW = 48; // px: the words and icons of the mode row end at 40, and the row itself at 52
 // Highest point of each piece in the low layout; 208 lower in the high one. (Rooks stack to at most 372.)
-const TOP: Record<string, number> = { n: 63, b: 55, p: 55, q: 62, r: 60 };
+const TOP: Record<string, number> = { n: 68, b: 71, p: 75, q: 64, r: 60 };
+
+const SIDE = 18; // the margin at the sides, in poster units
+const KNIGHT = 276; // from a knight's nose to its back
+const knightStep = (n: number) => (n > 1 ? Math.min(62, 205 / (n - 1)) : 0);
+const noseOf = (n: number) => Math.max(SIDE, (390 - KNIGHT - knightStep(n) * (n - 1)) / 2);
+
+// Tiles go from edge to edge, or else keep the margins too: a narrower strip beside them would look like a mistake.
+// u: px per poster unit.
+export const tileScale = (k: number, u: number) => (k > 0.9995 ? 1 : Math.min(k, 1 - (2 * SIDE) / (390 * u)));
 
 // The art and the headline. Its one text label is the headline.
 export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
@@ -79,15 +88,14 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
     const row = document.querySelector('.mode-row, .date-row')?.getBoundingClientRect();
     const over = row && row.bottom > box.top + 1; // below 300 px wide the row stands above the poster instead
     const from = style.low ? 432 : 640, to = style.low ? y - GAP : H; // the line the art stands on
-    // Full size at 390 x 844, where the frame is 640 high: under a low headline the tallest pieces rise into the mode row.
-    const full = H > 639.5 && (!style.low || u > 0.999);
-    const room = style.low ? to - (over ? Math.max(ROW, row.bottom - box.top - 4) : 8) / u : to - 270;
-    const k = full ? 1 : Math.min(1, room / (from - TOP[piece]! - (style.low ? 0 : 208)));
+    const room = style.low ? to - (over ? Math.max(ROW, row.bottom - box.top - 4) : 8) / u : to - 268;
+    const high = room / (from - TOP[piece]! - (style.low ? 0 : 208)), wide = (390 * u - 2 * SIDE) / (354 * u); // wide: as the headline
+    const k = piece === 'r' ? tileScale(high, u) : Math.min(1, high, wide);
     const same = k === 1 && Math.abs(to - from) < 0.5;
     fitted.forEach((g, at) => {
       const i = art.pieces[at]!.nth;
       if (same) return g.removeAttribute('transform');
-      const x = shift(piece, n, i, k);
+      const x = shift(piece, n, i, k, SIDE / u);
       g.setAttribute('transform', `translate(${(style.flip ? 390 - 390 * k - x : x).toFixed(2)} ${(to - from * k).toFixed(2)}) scale(${k.toFixed(4)})`);
     });
     cover.setAttribute('transform', same ? '' : `translate(0 ${(to - from).toFixed(2)})`);
@@ -107,18 +115,18 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
 // ---- Held sideways: the art on one side of the window, the words on the other. style.css places the words.
 
 const BAND = 372; // the height of the art, which fills the window
-const OVER = 13; // how far the front piece's foot runs off the side, as with four or more upright
 const CLEAR = 12; // px between the art and the words, at least
-// The left and right ends of the first piece, in poster units, before flipping. The front piece is on the right.
-const ENDS: Record<string, [number, number]> = { n: [11, 296], b: [65, 319], p: [66, 322], q: [59, 311] }; // rooks: see tilesBeside
-// In a narrow window more of its foot runs off, but never its head or collar, which end a little before this. (A knight's back may.)
-const HEAD_END: Record<string, number> = { b: 309, p: 285, q: 313 };
+// The left and right ends of the first piece when it stands in the middle, and the room for the others beside it, in
+// poster units. (Rooks: see tilesBeside. Knights: see noseOf.)
+const ENDS: Record<string, [number, number, number]> = { b: [73.6, 316.4, 111], p: [73.6, 316.4, 111], q: [69.9, 320.1, 104] };
 
 // The room for the art, in px, from the words to the side of the window.
 export function roomBeside(svg: SVGElement, box: DOMRect, flip: boolean): number {
   const words = svg.parentElement!.getBoundingClientRect();
   return (flip ? words.left + 18 - box.left : box.right - words.right + 18) - CLEAR;
 }
+// What whole art keeps clear at the side of the window, in px: style.css gives it as the frame's padding.
+export const sideMargin = (svg: SVGElement) => parseFloat(getComputedStyle(svg.closest('.frame')!).paddingRight);
 // How far the art reaches from the side of the window. A sheet over the words comes just up to it, so no strip of
 // background is left between them.
 const sheetMeets = (svg: SVGElement, px: number) => svg.closest<HTMLElement>('.frame')?.style.setProperty('--art-wide', `${px.toFixed(2)}px`);
@@ -133,14 +141,19 @@ export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, flip = 
 function artBeside(svg: SVGElement, box: DOMRect, piece: string, n: number, style: Style): string {
   const { flip } = style, foot = style.low ? 432 : 640, W = box.width, H = box.height;
   if (piece === 'r') return tilesBeside(svg, box, foot, flip).tf;
-  const room = roomBeside(svg, box, flip);
-  const [left, right] = ENDS[piece]!, spread = n > 1 ? (piece === 'n' ? Math.min(62 * (n - 1), 205) : Math.min(58 * (n - 1), 162)) : 0;
-  const before = piece === 'n' ? 0 : spread / 2; // a march spreads both ways, knights only to the right
-  let k = H / Math.max(BAND, 432 - TOP[piece]!);
-  if (HEAD_END[piece]) k = Math.min(k, room / (HEAD_END[piece] + spread - left));
+  const room = roomBeside(svg, box, flip), margin = sideMargin(svg);
+  let left: number, right: number; // of all the pieces together
+  if (piece === 'n') [left, right] = [noseOf(n), noseOf(n) + knightStep(n) * (n - 1) + KNIGHT];
+  else {
+    const [from, to, beside] = ENDS[piece]!, spread = n > 1 ? Math.min(52 * (n - 1), beside) / 2 : 0;
+    [left, right] = [from - spread, to + spread];
+  }
+  // Whole, with the margin at the side of the window, and smaller in a narrow one. From three knights up the back runs
+  // off instead, a little more in a narrow window.
+  const whole = right < 390, k = whole ? Math.min(H / BAND, (room - margin) / (right - left)) : H / BAND;
   // How far the art moves towards the side, in poster units.
-  const out = Math.max(0, 390 + OVER - (right + spread - before), 390 - (left - before) - room / k);
-  sheetMeets(svg, (390 - left + before - out) * k);
+  const out = whole ? 390 - margin / k - right : Math.max(0, 390 - left - room / k);
+  sheetMeets(svg, (390 - left - out) * k);
   const x = flip ? -out * k : W - 390 * k + out * k;
   return `translate(${x.toFixed(2)} ${(H - foot * k).toFixed(2)}) scale(${k.toFixed(5)})`;
 }
@@ -151,17 +164,16 @@ export function headBeside(svg: SVGElement, box: DOMRect, head: SVGElement) {
   head.setAttribute('transform', `translate(${(at.left - box.left + 18 - 18 * k).toFixed(2)} ${(at.top - box.top).toFixed(2)}) scale(${k.toFixed(4)})`);
 }
 
-// How far piece i moves right when the art is k times its size, before flipping.
-function shift(piece: string, n: number, i: number, k: number): number {
+// How far piece i moves right when the art is k times its size, before flipping. side: the margin.
+function shift(piece: string, n: number, i: number, k: number, side: number): number {
   // Whole silhouettes and tiles: the group shrinks about the middle of the poster.
-  if (piece !== 'n') return 195 - 195 * k;
-  // A knight ends in a straight edge behind, which runs off the side. It must stay there, so the front knight keeps to
-  // that side, and the others step further apart, up to half a knight, to fill the width again.
-  const step = n > 1 ? Math.min(62, 205 / (n - 1)) : 0, left = 11, wide = 285; // of the first knight, in poster units
-  const end = left + step * (n - 1) + wide; // the front knight's back
-  const last = end >= 390 ? 390 + (end - 390) * k - wide * k : end - wide * k;
-  const apart = n > 1 ? Math.min(Math.max(step * k, (last - left) / (n - 1)), 0.5 * wide * k) : 0;
-  return last - (n - 1 - i) * apart - k * (left + i * step);
+  if (piece !== 'n' || n < 3) return 195 - 195 * k;
+  // A knight's back runs off the side, and must stay there. So the front knight keeps to that side, and the others step
+  // further apart, up to half a knight, to fill the width again.
+  const step = knightStep(n), nose = noseOf(n), end = nose + step * (n - 1) + KNIGHT; // end: the front knight's back
+  const last = 390 + (end - 390 - KNIGHT) * k; // the front knight's nose
+  const apart = Math.min((last - side) / (n - 1), 0.5 * KNIGHT * k);
+  return last - (n - 1 - i) * apart - k * (nose + i * step);
 }
 
 // The empty poster SVG. In a short window it loses height, so the armies and button stay on screen.

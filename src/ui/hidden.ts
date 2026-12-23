@@ -44,18 +44,26 @@ function profile(t: string): number[] {
   }
   return p;
 }
+// How far the ink of a number reaches from its middle, at 125: to the left, and to the right.
+function numberInk(n: number): [number, number] {
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  ctx.font = '400 210px Anton, Impact, sans-serif';
+  ctx.textAlign = 'center';
+  const m = ctx.measureText(String(n));
+  return [m.actualBoundingBoxLeft, m.actualBoundingBoxRight];
+}
 // Left edge of the ink between two heights. A number counts as a box.
 export function inkLeft(m: Mark, from = 0, to = 200): number {
-  if (!('piece' in m)) return 74;
+  if (!('piece' in m)) return 125 - numberInk(m.number)[0];
   return Math.min(200, ...profile(m.piece).filter((_, i) => (i + 1) * STEP > from && i * STEP < to));
 }
-export const inkRight = (m: Mark): number => ('piece' in m ? ({ n: 178, r: 170, b: 166 } as Record<string, number>)[m.piece] ?? 168 : 175);
+export const inkRight = (m: Mark): number => ('piece' in m ? ({ n: 178, r: 170, b: 166 } as Record<string, number>)[m.piece] ?? 168 : 125 + numberInk(m.number)[1]);
 
 // The 3 x 3 grid from poster y `top`: one <g class="grid-tile"> for each of the nine tiles, in reading order.
-// cover: false when something else covers what reaches below the grid.
-export function gridArt(pieces: string, artDay: number, lit: boolean, top: number, cover = true): SVGGElement {
-  const art = sundayPieces(pieces, artDay, lit, top);
+// onWall: the tile of the wall cuts it off at the sides and the foot, so it goes on past them and needs no cover.
+export function gridArt(pieces: string, artDay: number, lit: boolean, top: number, onWall = false): SVGGElement {
+  const art = sundayPieces(pieces, artDay, lit, top, onWall);
   return s('g', { 'aria-hidden': 'true' },
     ...art.pieces.map((p) => s('g', { class: 'grid-tile' }, ...p.shapes.map(drawShape), ...(p.digit ? [numeral(p.digit.text, p.digit.x, p.digit.y, p.digit.size, p.digit.fill)] : []))),
-    ...(cover ? [drawShape(art.cover)] : [])) as SVGGElement;
+    ...(onWall ? [] : [drawShape(art.cover)])) as SVGGElement;
 }

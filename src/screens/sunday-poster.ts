@@ -3,7 +3,7 @@
 import { WORDS } from '../../kit/src/poster.js';
 import { dateLine } from '../game/daily';
 import { armyInWords, foundParams, rulesSeen, SAMPLE_ART_DAY, SAMPLE_FOUND, SAMPLE_PUZZLE, SAMPLE_SUNDAY, start } from '../game/hunt';
-import { headBeside, headline, HEADLINE_TOP, placeHeadline, posterFrame, tilesBeside } from '../ui/poster';
+import { headBeside, headline, HEADLINE_TOP, placeHeadline, posterFrame, tileScale, tilesBeside } from '../ui/poster';
 import { onResize, sideways } from '../ui/sideways';
 import { button, buttonRow, modeRow, shortDate } from '../ui/controls';
 import { GRID_H } from '../ui/art';
@@ -34,7 +34,7 @@ function fitGrid(svg: SVGElement, grid: SVGGElement, head: SVGElement) {
       headBeside(svg, box, head);
       return k;
     }
-    const H = (box.height * 390) / box.width, k = Math.min(1, Math.max(0.05, (H - TOP) / GRID_H));
+    const H = (box.height * 390) / box.width, k = tileScale(Math.max(0.05, (H - TOP) / GRID_H), box.width / 390);
     svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
     grid.setAttribute('transform', `translate(195 ${TOP}) scale(${k.toFixed(4)}) translate(-195 ${-TOP})`);
     placeHeadline(head, box.width / 390, HEADLINE_TOP.high);

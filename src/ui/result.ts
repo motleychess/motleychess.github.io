@@ -1,5 +1,5 @@
 // Result posters, shared by all modes: the art, a low headline, a note and the buttons.
-import { drawPiece, headBeside, headline, HEADLINE_TOP, placeHeadline, roomBeside, tilesBeside } from './poster';
+import { drawPiece, headBeside, headline, HEADLINE_TOP, placeHeadline, roomBeside, sideMargin, tileScale, tilesBeside } from './poster';
 import { onResize, sideways } from './sideways';
 import { button, buttonRow } from './controls';
 import { shareButton } from './share-button';
@@ -49,9 +49,8 @@ const ROW = 52;
 const GAP = 8; // between the date row and the art, when the art keeps fully below it
 
 // The top of the art, and the span (x0 to x1) of whatever rises above the date row's bottom.
-// near: how close it may come under the words, in px.
 // tiles: a Sunday's grid.
-export interface ArtBox { top: number; rise: [number, number] | null; near?: number; tiles?: true }
+export interface ArtBox { top: number; rise: [number, number] | null; tiles?: true }
 
 // Fits the poster to its box. The headline keeps its measured size (scaled only with the column, as every poster)
 // and sits at the bottom. The art scales evenly into the space above it, never cropped. Only the part named in
@@ -74,11 +73,12 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
     const y0 = (yH - (HEAD - P.top) * a) * u, y1 = (yH - (HEAD - ROW) * a) * u;
     for (const w of row.children) {
       const r = w.getBoundingClientRect();
-      const L = r.left - box.left - 8, R = r.right - box.left + 8, T = r.top - box.top - 4, B = r.bottom - box.top + (P.near ?? 6);
+      const L = r.left - box.left - 8, R = r.right - box.left + 8, T = r.top - box.top - 4, B = r.bottom - box.top + 6;
       if (x1 > L && x0 < R && y1 > T && y0 < B) rises = false;
     }
   }
   if (!rises) a = placed(P.top, D + GAP);
+  if (P.tiles) a = tileScale(a, u);
   svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
   art.setAttribute('transform', `translate(195 ${yH.toFixed(2)}) scale(${a.toFixed(4)}) translate(-195 ${-HEAD})`);
   placeHeadline(head, u, yH);
@@ -90,7 +90,7 @@ function fitSideways(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, bo
   headBeside(svg, box, head);
   if (P.tiles) return art.setAttribute('transform', tilesBeside(svg, box, 432).tf);
   const { x, y, width, height } = art.getBBox(); // without its own transform
-  const room = roomBeside(svg, box, false), margin = parseFloat(getComputedStyle(svg.closest('.frame')!).paddingRight); // clear of the notch
+  const room = roomBeside(svg, box, false), margin = sideMargin(svg);
   const k = Math.min((box.height - 11) / height, (room - margin) / width);
   art.setAttribute('transform', `translate(${(box.width - margin - (room - margin + width * k) / 2 - x * k).toFixed(2)} ${(box.height - (y + height) * k).toFixed(2)}) scale(${k.toFixed(4)})`);
 }
@@ -103,13 +103,11 @@ const PIECES: Record<string, ArtBox & { tf: string }> = {
   n: { tf: LARGE, top: 16.2, rise: [190.6, 241.8] },
   q: { tf: LARGE, top: 12, rise: [165.6, 224.4] },
   b: { tf: LARGE, top: 20.4, rise: [170, 221] },
-  p: { tf: LARGE, top: 24.6, rise: [131, 259] },
+  p: { tf: 'translate(3.2 48.4) scale(1.918)', top: 60, rise: null }, // its wide head would touch a long date
   k: { tf: LARGE, top: 12, rise: [138, 252] },
-  // On the Daily the rook is a little smaller, so its battlements stay clear of the date row.
+  // A little smaller too, so its battlements stay clear of the date row.
   r: { tf: 'translate(-5 32) scale(2)', top: 60, rise: null },
 };
-// In Beat my deal it is as large as the others, as in beat-lost.png: just below the words of the row.
-const TALL_ROOK: ArtBox & { tf: string } = { tf: LARGE, top: 41.4, rise: [56.4, 333.6], near: 1 };
 
 // A fallen king. x and y: the top left corner of his base; k: his size. He is 200 k long and 136 k wide.
 export const fallenKing = (fill: string, x: number, y: number, k: number) =>
@@ -118,9 +116,9 @@ export const fallenKing = (fill: string, x: number, y: number, k: number) =>
 export interface Picture { art: SVGElement; box: ArtBox } // a <g> in poster coordinates, from box.top down to HEAD
 export const picture = (box: ArtBox, ...shapes: SVGElement[]): Picture => ({ art: s('g', { 'aria-hidden': 'true', class: 'solved-pieces' }, ...shapes), box });
 
-export function matePicture(piece: string, fill: string, king: string, tallRook = false): Picture {
-  const p = piece === 'r' && tallRook ? TALL_ROOK : PIECES[piece] ?? PIECES.q!;
-  return picture(p, drawPiece(piece in PIECES ? piece : 'q', fill, p.tf), fallenKing(king, 244, 330, 0.69));
+export function matePicture(piece: string, fill: string, king: string): Picture {
+  const p = PIECES[piece] ?? PIECES.q!;
+  return picture(p, drawPiece(piece in PIECES ? piece : 'q', fill, p.tf), fallenKing(king, 234, 338.2, 0.69));
 }
 
 export interface ResultOpts {

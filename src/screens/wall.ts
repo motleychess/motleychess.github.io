@@ -17,20 +17,12 @@ import type { Nav, Screen } from '../router';
 
 type Palette = (typeof PALETTES)[number];
 
-// A tile shows the poster's art zone at 0.381 of its size, standing on the tile's foot and cropped at the sides. For some
-// counts a sliver of background, 1 or 2 px wide, would be left beside a piece that ends almost at the side. Rooks and
-// Sundays are shown a little nearer or further away for that, and others moved a little sideways: px in a 130 px tile.
-const SCALE: Record<string, number> = { r5: 0.37, r6: 0.39, r7: 0.39, r8: 0.39, r9: 0.39, r10: 0.385, r11: 0.385, r12: 0.385 };
-const NUDGE: Record<string, number> = { b3: 0.75, b5: -0.25, b8: 0.75, b9: 2.25, b10: -2, b12: -1.75, p5: -0.5, p9: -0.5, p12: 0.5 };
+// A tile shows the poster's art at one third of its size, from side to side, standing on the tile's foot.
 function tileArt(d: WallDay): SVGElement {
-  const key = d.kind === 'daily' ? d.piece + d.n : '', scale = d.kind === 'sunday' ? 0.39 : SCALE[key] ?? 0.381;
-  const WIDE = 130 / scale, HIGH = 146 / scale; // the picture's 130 px, and a little above the art
   const foot = d.kind === 'daily' && d.style.low ? 432 : 640;
-  const left = 195 - WIDE / 2 - ((NUDGE[key] ?? 0) / scale) * (d.kind === 'daily' && d.style.flip ? -1 : 1);
-  // What reaches below the foot goes under the next row of tiles, so it needs no cover.
-  const art = d.kind === 'sunday' ? [gridArt(d.pieces, d.artDay, d.lit, 268, false)]
-    : posterPieces(d.piece, d.n, d.style).pieces.flatMap((p) => p.shapes).map(drawShape);
-  return s('svg', { viewBox: `${left.toFixed(2)} ${(foot - HIGH).toFixed(2)} ${WIDE.toFixed(2)} ${HIGH.toFixed(2)}`, class: 'tile-art', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMax slice' }, ...art);
+  const art = d.kind === 'sunday' ? [gridArt(d.pieces, d.artDay, d.lit, 268, true)]
+    : posterPieces(d.piece, d.n, d.style, true).pieces.flatMap((p) => p.shapes).map(drawShape);
+  return s('svg', { viewBox: `0 ${foot - 438} 390 438`, class: 'tile-art', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMax slice' }, ...art);
 }
 
 function tile(d: WallDay, open: () => void): HTMLElement {
@@ -164,7 +156,8 @@ export const wall: Screen<WallParams | null> = {
       if (scrolls()) {
         const room = area.clientHeight, high = row * Math.max(1, Math.floor((room + 1) / row));
         above = Math.max(0, (room - high) / 2);
-        area.style.flex = `0 0 ${high}px`;
+        // Scrolling stops on whole CSS px only. Where rows do not, 1 px less keeps out the foot of the row above.
+        area.style.flex = `0 0 ${Number.isInteger(ratio) ? high : high - 1}px`;
       }
       area.style.marginTop = `${Math.ceil((top + above) * px - 0.1) / px - top}px`;
       list.classList.add('snapped');

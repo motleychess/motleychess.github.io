@@ -29,10 +29,17 @@ function inks(bg: string, front: string, from: string[]): string[] {
 }
 
 // SPEC "Loss screens", also for a dare that is lost and a broken link: the opponent's colour behind white text, and the
-// art in the original background colour, or the front piece's in Black. inks[1] is the fallen king.
+// art in the original background colour, or the front piece's in Black. The fallen king: see lostKing.
 export function lostPalette(P: Palette): Palette {
   const bg = P.them, art = P.bg === bg ? P.inks[0]! : P.bg;
   return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art) };
+}
+
+// Your king when you have lost. He lies in front of the piece that beat him, so of white and the set's own colours he
+// takes the one that stands out most from both that piece and the background. P: the set itself, not its lostPalette.
+export function lostKing(P: Palette): string {
+  const { bg, inks: [piece] } = lostPalette(P), least = (c: string) => Math.min(contrast(c, bg), contrast(c, piece!));
+  return [WHITE, ...P.inks].reduce((a, b) => (least(b) > least(a) ? b : a));
 }
 
 // SPEC: "A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white

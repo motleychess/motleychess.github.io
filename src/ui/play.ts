@@ -19,7 +19,7 @@ export function playTop() {
   // Held sideways, the silhouette stands above the buttons. Upright, style.css places it.
   function fit() {
     if (!art) return;
-    if (!sideways(el)) return art.removeAttribute('style');
+    if (!sideways(el)) return art.setAttribute('style', `--ink-end: ${RIGHT[kind]! / 200}`);
     fitBeside(el, title, note, LONGEST, art, { right: RIGHT[kind]!, bottom: 200 });
   }
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(el);

@@ -21,7 +21,7 @@ const twoKings = (yours: string, theirs: string): Picture => picture({ top: 32, 
 
 function pictureOf(v: ResultView, name: ResultName, { deal }: Result) {
   const { inks } = v.style.palette;
-  if (v.art) return matePicture(v.art.piece, v.art.fill, v.art.king, true);
+  if (v.art) return matePicture(v.art.piece, v.art.fill, v.art.king);
   if (name === 'beat-draw') return twoKings(lighter(inks), inks[0]!);
   const art = posterArt({ piece: deal.piece, n: deal.n, style: v.style, lines: v.lines });
   if (v.style.flip) art.classList.add('flip');
@@ -66,7 +66,7 @@ export const dareBroken: Screen<Broken> = {
     applyTheme(P);
     const frame = resultFrame({
       row: dateRow(v.left), lines: v.lines, ink: P.ink,
-      picture: picture({ top: 157, rise: null }, fallenKing(P.inks[0]!, 22, 157, 1.9)),
+      picture: picture({ top: 191.3, rise: null }, fallenKing(P.inks[0]!, 18, 191.3, 1.77)),
       note: v.note.map((line) => [line]), actions: buttonRow(button(v.main, 'main', () => go(nav, todaysRoute()))),
     });
     frame.classList.add('deal');

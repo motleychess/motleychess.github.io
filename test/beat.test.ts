@@ -10,7 +10,7 @@ import {
 import { FIRST_DAY } from '../src/game/daily';
 import { newGame, play, type End, type Game } from '../src/game/game';
 import { createMatch, type Happened, type Match } from '../src/game/match';
-import { contrast, lostPalette, wonPalette } from '../src/game/palettes';
+import { contrast, lostKing, lostPalette, wonPalette } from '../src/game/palettes';
 import type { Cell, Move } from '../src/game/puzzle';
 import type { Opponent } from '../src/opponent/client';
 import { choose, OPPONENT_VERSION } from '../src/opponent/opponent';
@@ -301,6 +301,14 @@ describe('colours of results', () => {
       expect(contrast(D.on, D.btn), `${P.name} ${kind} button`).toBeGreaterThanOrEqual(4.5);
       expect(D.inks, `${P.name} ${kind}`).toHaveLength(3);
     }
+  });
+  test('the fallen king of a lost game stands out from the piece that won and from the background', () => {
+    expect(PALETTES.map(lostKing)).toEqual(['#ffffff', '#e2431f', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#b3123a', '#ff5a36', '#e2231a']);
+    PALETTES.forEach((P, paletteIndex) => {
+      const { style, art } = resultView('beat-lost', { ...SAMPLES['beat-lost'], deal: { ...SAMPLES['beat-lost'].deal, look: { paletteIndex, flip: false, low: false } } });
+      expect(art!.king, P.name).toBe(lostKing(P));
+      for (const c of [style.palette.bg, art!.fill]) expect(contrast(art!.king, c), P.name).toBeGreaterThan(1.9);
+    });
   });
   test('a won dare never has the background of a lost one', () => {
     for (const P of PALETTES) expect(wonPalette(P).bg, P.name).not.toBe(lostPalette(P).bg);

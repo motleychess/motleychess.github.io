@@ -12,7 +12,7 @@ import {
   answer, checkOn, lastMove, lastPiece, multiplier, newGame, play, points, reroll, restore, save, ticket,
   type Game, type SavedGame,
 } from './game';
-import { lostPalette, wonPalette } from './palettes';
+import { lostKing, lostPalette, wonPalette } from './palettes';
 import { cap, inWords, NAMES, type Cell, type Move } from './puzzle';
 import { siteUrl } from './share';
 
@@ -263,7 +263,7 @@ export function resultView(name: ResultName, { deal, dare, moves, piece }: Resul
       return { ...base, lines: ['Won in', String(moves)], art, note: ['Think someone can do it faster? Send them the same armies.'], main: { text: 'Dare a friend', does: 'send' }, second: next };
     }
     case 'beat-lost':
-      return { ...base, lines: ['Lost to', 'a ' + NAMES[piece ?? 'q']], art: { piece: piece ?? 'q', fill: L.inks[0]!, king: L.inks[1]! }, note: [`You lasted ${count(moves)}. Same armies, another try?`] };
+      return { ...base, lines: ['Lost to', 'a ' + NAMES[piece ?? 'q']], art: { piece: piece ?? 'q', fill: L.inks[0]!, king: lostKing(P) }, note: [`You lasted ${count(moves)}. Same armies, another try?`] };
     case 'beat-draw':
       return { ...base, lines: ['Nobody', 'wins'], note: [`A draw after ${count(moves)}. ${dare ? 'Same armies, another try?' : 'Only wins can be sent as a dare.'}`] };
     case 'dare-won':
