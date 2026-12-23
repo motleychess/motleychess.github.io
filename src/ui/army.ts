@@ -6,8 +6,8 @@ import { h, s } from './dom';
 const ORDER = 'kqrbnp';
 const NAMES: Record<string, [string, string]> = { k: ['king', 'kings'], q: ['queen', 'queens'], r: ['rook', 'rooks'], b: ['bishop', 'bishops'], n: ['knight', 'knights'], p: ['pawn', 'pawns'] };
 
-export function pieceIcon(t: string, size = 17): SVGElement {
-  return s('svg', { viewBox: '0 0 200 200', width: size, height: size, 'aria-hidden': 'true', class: 'icon' },
+export function pieceIcon(t: string): SVGElement {
+  return s('svg', { viewBox: '0 0 200 200', 'aria-hidden': 'true', class: 'icon' },
     s('path', { d: SHAPES[t as keyof typeof SHAPES], fill: 'currentColor', 'fill-rule': t === 'b' || t === 'n' ? 'evenodd' : 'nonzero' }));
 }
 
@@ -26,5 +26,5 @@ export function armyStrip(board: (string | null)[], white: boolean, label: strin
   const pts = points(board, white);
   return h('section', { class: 'army', 'aria-label': `${label}: ${pts} points. ${describe(mine)}` },
     h('p', { class: 'army-head', 'aria-hidden': 'true' }, h('span', {}, label), h('span', {}, pts)),
-    h('p', { class: 'army-pieces', 'aria-hidden': 'true' }, ...mine.map((t) => pieceIcon(t))));
+    h('p', { class: 'army-pieces', 'aria-hidden': 'true' }, ...mine.map(pieceIcon)));
 }

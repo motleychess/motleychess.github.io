@@ -16,7 +16,29 @@ export function named(text: string, name = ''): (string | Node)[] {
 }
 
 // The line at the very top of results, dares and the Sunday rules.
-export const dateRow = (left: string, right = '', name = '') => h('p', { class: 'date-row' }, h('span', {}, ...named(left, name)), h('span', {}, right));
+export function dateRow(left: string, right = '', name = ''): HTMLElement {
+  const words = h('span', {}, ...named(left, name)), row = h('p', { class: 'date-row' }, words, h('span', {}, right));
+  const bdi = words.querySelector('bdi');
+  if (bdi && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => fitName(row, words, bdi, name)).observe(row);
+  return row;
+}
+
+// A name too long for the row: first the row goes from 17 to 16 px, then the name loses its end. (The browser's own "…"
+// would leave a gap before the next word.) Screen readers still get all of it.
+function fitName(row: HTMLElement, words: HTMLElement, bdi: HTMLElement, name: string) {
+  const over = () => words.scrollWidth > words.clientWidth;
+  row.classList.remove('is-small');
+  bdi.replaceChildren(name);
+  if (!over()) return;
+  row.classList.add('is-small');
+  if (!over()) return;
+  const seen = h('span', { 'aria-hidden': 'true' });
+  bdi.replaceChildren(seen, h('span', { class: 'visually-hidden' }, name));
+  for (let n = [...name].length - 1; n > 0; n--) {
+    seen.textContent = [...name].slice(0, n).join('').trimEnd() + '…';
+    if (!over()) return;
+  }
+}
 
 // Poster coordinates, as the pictures at 390 x 844: the headline block starts at y 446 (low layout),
 // the date row ends at y 52.

@@ -46,6 +46,7 @@ test('only Latin font files are requested, and only from the site itself', async
   expect(foreign).toEqual([]);
 });
 
+// The opponent's worker file comes from the site itself when a board first opens; nothing else may be fetched.
 test('no requests after load, even after tapping everything, and no cookies', async ({ page, context }) => {
   await page.clock.setFixedTime(new Date('2027-01-04T12:00:00'));
   await page.goto('/', { waitUntil: 'load' });
@@ -53,7 +54,14 @@ test('no requests after load, even after tapping everything, and no cookies', as
   const later: string[] = [];
   // Saving the picture reads a blob: address, which is the page's own memory.
   page.on('request', (r) => { if (!r.url().startsWith('blob:')) later.push(r.url()); });
-  for (const name of ['Daily', 'Beat', 'Run']) await page.getByRole('button', { name, exact: true }).dblclick();
+  for (const name of ['Daily', 'Run']) await page.getByRole('button', { name, exact: true }).dblclick();
+  await page.getByRole('button', { name: 'Beat', exact: true }).dblclick();
+  await expectScreen(page, 'beat-poster');
+  await page.getByRole('button', { name: /^Play for/ }).click();
+  await expectScreen(page, 'beat-board');
+  await page.goBack();
+  await page.goBack();
+  await expectScreen(page, 'daily-poster');
   for (const [name, screen] of [['Poster wall', 'wall'], ['Help', 'help']] as const) {
     await page.getByRole('button', { name, exact: true }).dblclick();
     await expectScreen(page, screen);
@@ -68,7 +76,8 @@ test('no requests after load, even after tapping everything, and no cookies', as
   await page.getByRole('button', { name: 'Your posters', exact: true }).dblclick();
   await expectScreen(page, 'wall');
   await page.waitForTimeout(2000);
-  expect(later).toEqual([]);
+  expect(later.filter((u) => !/^http:\/\/localhost:4173\/assets\/worker-[\w-]+\.js$/.test(u))).toEqual([]);
+  expect(later.length, 'the worker is fetched once').toBeLessThanOrEqual(1);
   expect(await context.cookies()).toEqual([]);
   expect(await page.evaluate(() => document.cookie)).toBe('');
 });

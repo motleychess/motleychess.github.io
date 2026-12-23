@@ -132,7 +132,22 @@ export function nextDeal(t: Table, s: Store = store(), day = today()): Route {
 
 // --- Dare links ----------------------------------------------------------------------------
 
-export const cleanName = (name: string): string => [...name.trim()].slice(0, 12).join('').trim();
+// As much of a name as a link holds: 12 characters, counted as the kit does (an emoji is one or more), none cut in half.
+export function shortName(name: string): string {
+  const whole = typeof Intl.Segmenter === 'function' ? Array.from(new Intl.Segmenter().segment(name), (s) => s.segment) : [...name];
+  let out = '', room = 12;
+  for (const c of whole) {
+    room -= [...c].length;
+    if (room < 0) break;
+    out += c;
+  }
+  return out;
+}
+// Line breaks and other control characters become a space. A name with nothing to see in it is no name.
+export function cleanName(name: string): string {
+  const out = shortName(name.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim()).trim();
+  return /[^\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u.test(out) ? out : '';
+}
 
 // The message and the address, for the dare sheet. href: location.href
 export function dareMessage({ deal, moves, name, href }: { deal: Deal; moves: number; name: string; href: string }): { text: string; url: string } {
@@ -224,6 +239,8 @@ export interface ResultView {
   art: { piece: Piece | 'k'; fill: string; king: string } | null; // beat-won and beat-lost: the mating piece and the fallen king
   main: Choice; second: Choice;
 }
+// "Beat by fifteen", then "Beat by 16": longer words would make the headline small.
+const gapWords = (n: number) => (n > 15 ? String(n) : inWords(n));
 const GOT_THERE: Lines = ['Got', 'there'];
 
 export function resultView(name: ResultName, { deal, dare, moves, piece }: Result): ResultView {
@@ -249,11 +266,11 @@ export function resultView(name: ResultName, { deal, dare, moves, piece }: Resul
     case 'beat-draw':
       return { ...base, lines: ['Nobody', 'wins'], note: [`A draw after ${count(moves)}. ${dare ? 'Same armies, another try?' : 'Only wins can be sent as a dare.'}`] };
     case 'dare-won':
-      return { ...base, lines: ['Beat by', inWords(gap)], right: 'Dare won', note: took, main: { text: 'Send it back', does: 'send' } };
+      return { ...base, lines: ['Beat by', gapWords(gap)], right: 'Dare won', note: took, main: { text: 'Send it back', does: 'send' } };
     case 'dare-even':
       return { ...base, lines: ['Dead', 'even'], right: 'A tie', note: [`You both took ${count(moves)}.`] };
     case 'dare-lost':
-      return { ...base, lines: gap > 98 ? GOT_THERE : ['Missed', 'by ' + inWords(gap)], right: 'Dare lost', note: took };
+      return { ...base, lines: gap > 98 ? GOT_THERE : ['Missed', 'by ' + gapWords(gap)], right: 'Dare lost', note: took };
   }
 }
 

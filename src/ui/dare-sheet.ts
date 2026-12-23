@@ -1,5 +1,5 @@
 // "Dare a friend": an optional name, then the link, copied or handed to the phone's share sheet. The name is not kept.
-import { dareMessage, sheetView, type Deal } from '../game/beat';
+import { dareMessage, sheetView, shortName, type Deal } from '../game/beat';
 import { button, buttonRow } from './controls';
 import { h } from './dom';
 import { copyLink, openSheet, type Sheet } from './sheet';
@@ -16,8 +16,10 @@ export function openDareSheet(screen: HTMLElement, { deal, moves, from, cover, s
   const view = sheetView(moves);
   const canSend = typeof navigator.share === 'function' || sample !== undefined;
   const name = h('input', {
-    type: 'text', id: 'dare-name', class: 'sheet-field', maxlength: 12, value: sample, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: canSend ? 'send' : 'done',
-    oninput: () => copy.reset(),
+    type: 'text', id: 'dare-name', class: 'sheet-field', value: sample, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: canSend ? 'send' : 'done',
+    // While the keyboard is still composing a word, it is left alone.
+    oninput: (e) => { if (!(e as InputEvent).isComposing) shorten(); copy.reset(); },
+    oncompositionend: () => shorten(),
     onkeydown: (e) => {
       const { key, repeat, isComposing } = e as KeyboardEvent;
       if (key !== 'Enter' || isComposing) return;
@@ -25,6 +27,12 @@ export function openDareSheet(screen: HTMLElement, { deal, moves, from, cover, s
       if (!repeat) main.click();
     },
   });
+  const shorten = () => {
+    const short = shortName(name.value), at = name.selectionStart ?? short.length;
+    if (short === name.value) return;
+    name.value = short;
+    name.setSelectionRange(at, at);
+  };
   const message = () => dareMessage({ deal, moves, name: name.value, href: location.href });
   const copy = copyLink(canSend ? 'second' : 'main', message, () => sheet);
 

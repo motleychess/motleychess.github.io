@@ -6,7 +6,7 @@ import { createMatch, REPLY_WAIT, type Happened } from '../game/match';
 import { cap, NAMES, square, type Move } from '../game/puzzle';
 import { applyTheme } from '../ui/theme';
 import { button, buttonRow } from '../ui/controls';
-import { createBoard, SLIDE } from '../ui/board';
+import { createBoard, SLIDE, TIP } from '../ui/board';
 import { h } from '../ui/dom';
 import { liveRegion } from '../ui/live';
 import { reducedMotion } from '../ui/motion';
@@ -15,7 +15,6 @@ import { ignoreRepeats, ignoreRepeatTap } from '../ui/taps';
 import type { Nav, Screen } from '../router';
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const TIP = 600; // SPEC Motion: the king tips over, then the result cuts in
 
 // "Knight takes rook on e4", "Pawn to e8, now a queen". game: after the move.
 function moveWords(game: Game, [from, to]: Move): string {
@@ -98,7 +97,7 @@ function render(t: Table, nav: Nav): HTMLElement {
     const mate = game.end!.reason === 'mate';
     say(`${said}. ${mate ? `Checkmate. ${game.end!.result === 'won' ? 'You win' : 'You lose'}` : 'A draw. Nobody wins'}.`);
     if (mate) await board.tip(game.board.indexOf(game.end!.result === 'won' ? 'k' : 'K'));
-    else if (!reducedMotion()) await wait(TIP);
+    else await wait(TIP);
     if (frame.isConnected) nav.replace(result.name, result.params);
   }
 

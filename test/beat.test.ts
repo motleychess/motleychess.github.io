@@ -204,6 +204,11 @@ describe('dare links', () => {
       expect(cleanName(sent)).toBe(got);
       expect(linkRoute(hash(link(deal, sent).url))).toMatchObject({ name: 'dare-open', params: { dare: { name: got, moves: 24 } } });
     }
+    const family = '\u{1f468}\u200d\u{1f469}\u200d\u{1f467}'; // one emoji, five characters
+    for (const [sent, got] of [['a\nb', 'a b'], ['a\r\n\tb\u2028c', 'a b c'], ['\u200b', ''], ['\u200b\u3164\ufe0f \u2800', ''], ['\u202eSam', '\u202eSam'], [family.repeat(3), family.repeat(2)]] as const) {
+      expect(cleanName(sent)).toBe(got);
+      expect(cleanName(got)).toBe(got);
+    }
     // A chat app may leave the last full stop out of the address.
     expect(linkRoute(hash(link(deal, '').url).slice(0, -1))).toMatchObject({ name: 'dare-open', params: { dare: { name: '' } } });
   });
@@ -268,6 +273,10 @@ describe('words', () => {
     expect(result(over(104, 'won'))).toMatchObject({ name: 'beat-won', lines: ['Got', 'there'], note: ['You won in 104 moves. Dares stop at 99.'], main: { does: 'next' }, second: { does: 'again' } });
     expect(result(over(104, 'won'), { name: '', moves: 5 })).toMatchObject({ name: 'dare-lost', lines: ['Got', 'there'], left: 'A friend’s dare', note: ['You took 104 moves.', 'Your friend took 5.'] });
   });
+  test('a gap is in words up to fifteen, then in digits', () => {
+    const line = (moves: number, target: number) => result(over(moves, 'won'), { name: '', moves: target }).lines.join(' ');
+    expect([line(5, 20), line(5, 21), line(20, 5), line(21, 5)]).toEqual(['Beat by fifteen', 'Beat by 16', 'Missed by fifteen', 'Missed by 16']);
+  });
   test('every result headline has been measured', () => {
     const keys = new Set(Object.keys(headlines));
     for (let moves = 1; moves <= 120; moves++) {
@@ -291,6 +300,11 @@ describe('colours of results', () => {
       expect(contrast(D.on, D.btn), `${P.name} ${kind} button`).toBeGreaterThanOrEqual(4.5);
       expect(D.inks, `${P.name} ${kind}`).toHaveLength(3);
     }
+  });
+  test('a won dare never has the background of a lost one', () => {
+    for (const P of PALETTES) expect(wonPalette(P).bg, P.name).not.toBe(lostPalette(P).bg);
+    expect(wonPalette(PALETTES[1]!)).toMatchObject({ bg: '#ffffff', ink: '#0e1145' });
+    expect(wonPalette(PALETTES[8]!)).toMatchObject({ bg: '#f7b500', ink: '#141414' });
   });
   test('Cobalt, as in the pictures', () => {
     expect(lostPalette(PALETTES[0]!)).toMatchObject({ bg: '#0e1145', ink: '#ffffff', inks: ['#2f3ce0', '#ffffff', '#ffc53d'], btn: '#2f3ce0', on: '#ffffff' });

@@ -36,8 +36,9 @@ export function lostPalette(P: Palette): Palette {
 }
 
 // SPEC: "A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white
-// reads better."
+// reads better." Where stripe 1 is the opponent colour, as in Yellow and Paper, that would look like a lost dare, so
+// there it is stripe 2.
 export function wonPalette(P: Palette): Palette {
-  const bg = P.inks[1]!, ink = readable(P, bg);
+  const bg = P.inks[1] === P.them ? P.inks[2]! : P.inks[1]!, ink = readable(P, bg);
   return { ...P, bg, ink, inks: inks(bg, P.bg, [P.them, WHITE, P.inks[2]!, P.inks[0]!]), btn: ink, on: bg };
 }

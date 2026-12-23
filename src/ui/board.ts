@@ -8,7 +8,8 @@ import { ignoreRepeats } from './taps';
 import { h, s } from './dom';
 
 export type Cell = string | null;
-export const SLIDE = 160; // ms, SPEC Motion
+const WIDE = 0.8; // a piece's share of its square, as .piece in style.css
+export const SLIDE = 160, TIP = 600; // ms, SPEC Motion
 export type Move = [from: number, to: number];
 
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -108,15 +109,18 @@ export function createBoard(onPress: (i: number) => void, name = 'Board'): Board
     draw,
     slideIn(from, to) {
       const [dx, dy] = offset(from, to);
-      return run(to, [{ transform: `translate(${dx * 100 / 0.82}%, ${dy * 100 / 0.82}%)` }, { transform: 'none' }], SLIDE);
+      return run(to, [{ transform: `translate(${dx * 100 / WIDE}%, ${dy * 100 / WIDE}%)` }, { transform: 'none' }], SLIDE);
     },
     slideOutAndBack(from, to) {
-      const [dx, dy] = offset(to, from), there = `translate(${dx * 100 / 0.82}%, ${dy * 100 / 0.82}%)`;
+      const [dx, dy] = offset(to, from), there = `translate(${dx * 100 / WIDE}%, ${dy * 100 / WIDE}%)`;
       return run(from, [{ transform: 'none' }, { transform: there, offset: 0.4 }, { transform: there, offset: 0.55 }, { transform: 'none' }], 420);
     },
     tip(at) {
-      return run(at, [{ transform: 'none' }, { transform: 'rotate(90deg)' }], 600, '85% 100%').then(() => {
+      // With reduced motion the king lies there at once, and the position stays just as long, to be seen and read out.
+      const hold = reducedMotion() ? new Promise<void>((done) => setTimeout(done, TIP)) : null;
+      return run(at, [{ transform: 'none' }, { transform: 'rotate(90deg)' }], TIP, '85% 100%').then(() => {
         cells[at]?.querySelector('.piece')?.classList.add('piece-fallen');
+        return hold ?? undefined;
       });
     },
     focus: grid.focus,

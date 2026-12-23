@@ -29,7 +29,11 @@ const setups: Record<string, () => void> = {
 };
 
 async function useEverything(page: Page) {
-  for (const name of ['Daily', 'Beat', 'Run']) await page.getByRole('button', { name, exact: true }).click();
+  for (const name of ['Daily', 'Run']) await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: 'Beat', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-screen', 'beat-poster');
+  await page.goBack();
+  await expect(headline(page)).toHaveAccessibleName('Five bishops');
   for (const [name, title] of [['Poster wall', 'January'], ['Help', 'How it works']] as const) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(headline(page)).toHaveAccessibleName(title);

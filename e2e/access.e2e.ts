@@ -126,14 +126,14 @@ test('on a wide screen the poster sits in a centred column of 390 to 480 px', as
 });
 
 // Point 6: the unbuilt screens' buttons do nothing yet, but must not break anything.
-// Poster wall, Help, Solve it and Find them are built: they must open their screen, however often
+// Beat, Poster wall, Help, Solve it and Find them are built: they must open their screen, however often
 // they are pressed, and one Back must return to the very same poster.
 // The first drawing writes "0" where a later one writes "0.00", and may leave out a
 // transform that moves nothing (scale 1, there and back); the picture is the same.
 const plain = (html: string) => html
   .replace(/-?\d+\.\d+/g, (n) => String(Number(n)))
   .replace(/ transform="translate\((\S+) (\S+)\) scale\(1\) translate\(-\1 -\2\)"/g, '');
-const UNBUILT = CONTROLS.filter((c) => c !== 'Help' && c !== 'Poster wall');
+const UNBUILT = CONTROLS.filter((c) => c !== 'Help' && c !== 'Poster wall' && c !== 'Beat');
 for (const [kind, iso] of Object.entries(DAYS)) {
   const main = kind === 'sunday' ? 'Find them' : 'Solve it';
   test(`${kind}: tapping, double tapping and pressing every button leaves the page intact`, async ({ page }) => {
@@ -155,7 +155,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
     expect(page.url()).toBe(url);
     expect(await page.locator('main').innerHTML()).toBe(before);
 
-    const opens: [string, string][] = [['Poster wall', 'wall'], ['Help', 'help'], [main, kind === 'sunday' ? 'sunday-rules' : 'daily-board']];
+    const opens: [string, string][] = [['Beat', 'beat-poster'], ['Poster wall', 'wall'], ['Help', 'help'], [main, kind === 'sunday' ? 'sunday-rules' : 'daily-board']];
     for (const [name, screen] of opens) {
       const b = page.getByRole('button', { name, exact: true });
       const presses: (() => Promise<void>)[] = [
@@ -184,7 +184,7 @@ test('Back after tapping around leaves the site rather than looping', async ({ p
   await expect(headline(page)).toBeVisible();
   for (const name of UNBUILT) await page.getByRole('button', { name, exact: true }).click();
   // Each built screen costs exactly one Back.
-  for (const name of ['Poster wall', 'Help', 'Solve it']) {
+  for (const name of ['Beat', 'Poster wall', 'Help', 'Solve it']) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('html')).not.toHaveAttribute('data-screen', 'daily-poster');
     await page.goBack();

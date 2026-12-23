@@ -26,13 +26,14 @@ export function copyLink(kind: 'main' | 'second', message: () => { text: string;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const refused = h('div', { class: 'sheet-refused', hidden: true });
   const el = button('Copy link', kind, () => copy());
+  const show = (on: boolean) => { refused.hidden = !on; sheet().el.classList.toggle('is-refused', on); };
   async function copy() {
     const { text, url } = message();
     let done = true;
     try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { done = false; }
     sheet().say(done ? 'Copied' : 'Could not copy. The address is shown above the buttons.');
     if (!done) refused.replaceChildren(h('p', {}, 'Could not\u00a0copy. The\u00a0address\u00a0is:'), h('p', { class: 'sheet-address' }, ...url.split(/(?<=[/.-])(?=[^/])/).flatMap((part) => [part, h('wbr', {})])));
-    refused.hidden = done;
+    show(!done);
     sheet().fit();
     clearTimeout(timer);
     el.textContent = done ? 'Copied' : 'Copy link';
@@ -42,7 +43,7 @@ export function copyLink(kind: 'main' | 'second', message: () => { text: string;
   const reset = () => {
     clearTimeout(timer);
     el.textContent = 'Copy link';
-    if (!refused.hidden) { refused.hidden = true; sheet().fit(); }
+    if (!refused.hidden) { show(false); sheet().fit(); }
   };
   return { el, refused, copy, reset };
 }
@@ -98,6 +99,7 @@ export function openSheet(screen: HTMLElement, { title, body, actions, from, cov
   // An on-screen keyboard covers the foot of the page without changing its size. The sheet then stands on the keyboard,
   // with less around the field and buttons if it must. (Zoomed in, the player moves the view himself.) Returns its foot.
   const field = sheet.querySelector('input');
+  if (field) sheet.classList.add('has-field');
   const aboveKeyboard = (foot: number): number => {
     const view = window.visualViewport;
     sheet.style.marginBottom = sheet.style.maxHeight = '';
