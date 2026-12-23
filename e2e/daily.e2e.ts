@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { allMoves, parse } from '../kit/src/chess.js';
-import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, solveIt, solvePuzzle, square,
+import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, seeResult, solveIt, solvePuzzle, square,
   squareName, tapMove, watchErrors } from './helpers';
 
 // Step 2, Daily. "Done when": Monday to Saturday can be solved, wrong moves slide
@@ -141,10 +141,10 @@ test('the result names the number of tries, "Got there" from six', async ({ page
 
 test('a reload keeps progress at every stage', async ({ page }) => {
   await openOn(page, MONDAY);
-  const again = async () => {
+  const again = async (main = solveIt) => {
     await page.reload();
     await expectScreen(page, 'daily-poster');
-    await solveIt(page).tap();
+    await main(page).tap();
   };
   await solveIt(page).tap();
   await again();
@@ -160,7 +160,7 @@ test('a reload keeps progress at every stage', async ({ page }) => {
   expect(await readBoard(page)).toBe(waiting);
   const [from, to] = (await matesOnScreen(page))[0]!;
   await tapMove(page, from, to); // reload while the king falls
-  await again();
+  await again(seeResult);
   await expectScreen(page, 'daily-solved');
   await expect(headline(page)).toHaveAccessibleName('Second try');
   await expect(page.getByText('Streak: one day.')).toBeVisible();
@@ -223,13 +223,13 @@ test('double taps on squares never count twice', async ({ page }) => {
   await expect(headline(page)).toHaveAccessibleName('Second try');
 });
 
-test('after mate, Back goes to the poster and Solve it shows the result again', async ({ page }) => {
+test('after mate, Back goes to the poster and See result shows the result again', async ({ page }) => {
   await openOn(page, MONDAY);
   await solveIt(page).tap();
   await solvePuzzle(page, 2027, 1, 4);
   await page.goBack();
   await expectScreen(page, 'daily-poster');
-  await solveIt(page).tap();
+  await seeResult(page).tap();
   await expectScreen(page, 'daily-solved');
 });
 
@@ -269,7 +269,7 @@ for (const [label, setup] of Object.entries({
     await solvePuzzle(page, 2027, 1, 4);
     await expect(headline(page)).toHaveAccessibleName('Second try');
     await page.goBack();
-    await solveIt(page).tap();
+    await seeResult(page).tap();
     await expectScreen(page, 'daily-solved');
     expect(errors).toEqual([]);
   });
@@ -305,7 +305,7 @@ test('a solved day with an impossible mate saved still shows a result', async ({
   const errors = watchErrors(page);
   await page.addInitScript((v) => localStorage.setItem('motley', v), record({ 20822: { tries: 2, solved: true, mate: [99, 'x'] } }));
   await openOn(page, MONDAY);
-  await solveIt(page).tap();
+  await seeResult(page).tap();
   await expectScreen(page, 'daily-solved');
   await expect(headline(page)).toHaveAccessibleName('Second try');
   expect(errors).toEqual([]);
@@ -426,7 +426,7 @@ test('a second tab cannot wipe a solved day and the streak, and an open board sh
   await expectScreen(page, 'daily-poster');
   for (const tab of [page, other]) {
     await tab.reload();
-    await solveIt(tab).tap();
+    await seeResult(tab).tap();
     await expectScreen(tab, 'daily-solved');
     await expect(headline(tab)).toHaveAccessibleName('Second try');
     await expect(tab.getByText('Streak: one day.')).toBeVisible();
@@ -458,7 +458,7 @@ test('a day solved in another tab during a move stays solved, whatever this tab 
   }
   expect(await savedDay(page)).toEqual({ solved: true, tries: 1, streak: 1 });
   await page.reload();
-  await solveIt(page).tap();
+  await seeResult(page).tap();
   await expectScreen(page, 'daily-solved');
   await expect(headline(page)).toHaveAccessibleName('First try');
   await expect(page.getByText('Streak: one day.')).toBeVisible();
@@ -605,7 +605,7 @@ test('storage that fills up halfway still remembers the solve until the page clo
   await solvePuzzle(page, 2027, 1, 4);
   await page.goBack();
   await expectScreen(page, 'daily-poster');
-  await solveIt(page).tap();
+  await seeResult(page).tap();
   await expectScreen(page, 'daily-solved');
   await expect(headline(page)).toHaveAccessibleName('Second try');
   expect(errors).toEqual([]);

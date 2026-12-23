@@ -1,6 +1,7 @@
 // Drawing for the Sunday special, Hidden army: the poster grid, and the numbers and pieces in its squares.
 import { PALETTES, SHAPES } from '../../kit/src/poster.js';
-import { sundayArt } from '../../kit/src/hidden.js';
+import { sundayPieces } from './art';
+import { drawShape } from './poster';
 import { applyTheme } from './theme';
 import { s } from './dom';
 
@@ -50,17 +51,11 @@ export function inkLeft(m: Mark, from = 0, to = 200): number {
 }
 export const inkRight = (m: Mark): number => ('piece' in m ? ({ n: 178, r: 170, b: 166 } as Record<string, number>)[m.piece] ?? 168 : 175);
 
-// The 3 x 3 grid with true numbers, 390 wide and 372 high from poster y `top`. lit: solved.
-export const GRID_H = 372;
-// One <g> for each of the nine tiles, in reading order.
-export function gridArt(pieces: string, artDay: number, lit: boolean, top: number): SVGGElement {
-  const art = sundayArt({ pieces }, artDay, lit, top);
-  const g = s('g', { 'aria-hidden': 'true' }) as SVGGElement;
-  for (const a of art.paths) { // a tile has no transform; the piece hiding on it follows
-    if (!a.tf) g.append(s('g'));
-    g.lastElementChild!.append(s('path', { d: a.d, fill: a.fill ?? BLACK.bg, transform: a.tf ?? '' }));
-  }
-  const open = [...g.children].filter((t) => t.childElementCount === 1);
-  art.numbers.forEach((n, i) => open[i]!.append(numeral(n.text ?? 0, n.x, n.y, n.size, n.fill)));
-  return g;
+// The 3 x 3 grid from poster y `top`: one <g class="grid-tile"> for each of the nine tiles, in reading order.
+// cover: false when something else covers what reaches below the grid.
+export function gridArt(pieces: string, artDay: number, lit: boolean, top: number, cover = true): SVGGElement {
+  const art = sundayPieces(pieces, artDay, lit, top);
+  return s('g', { 'aria-hidden': 'true' },
+    ...art.pieces.map((p) => s('g', { class: 'grid-tile' }, ...p.shapes.map(drawShape), ...(p.digit ? [numeral(p.digit.text, p.digit.x, p.digit.y, p.digit.size, p.digit.fill)] : []))),
+    ...(cover ? [drawShape(art.cover)] : [])) as SVGGElement;
 }

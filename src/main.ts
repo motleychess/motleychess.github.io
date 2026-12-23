@@ -1,5 +1,6 @@
 import './style.css';
 import { fontsReady } from './fonts';
+import { startOffline } from './offline';
 import { createRouter, register } from './router';
 import { homeRoute } from './ui/home';
 import { dailyPoster } from './screens/daily-poster';
@@ -10,6 +11,7 @@ import { sundayFound } from './screens/sunday-found';
 import { dailyBoard } from './screens/daily-board';
 import { dailySolved } from './screens/daily-solved';
 import { help } from './screens/help';
+import { wall } from './screens/wall';
 
 register('daily-poster', dailyPoster);
 for (const name of ['sunday-poster', 'sunday-back'] as const) register(name, sundayPoster(name));
@@ -19,6 +21,7 @@ for (const name of ['sunday-found', 'sunday-over-par'] as const) register(name, 
 for (const name of ['daily-board', 'daily-selected', 'daily-wrong', 'daily-finish'] as const) register(name, dailyBoard(name));
 register('daily-solved', dailySolved);
 register('help', help);
+register('wall', wall);
 
 // The app opens straight on today's poster.
 const router = createRouter(document.querySelector<HTMLElement>('#app')!, homeRoute);
@@ -34,3 +37,5 @@ function atMidnight() {
   setTimeout(() => { refresh(); atMidnight(); }, Math.min(next.getTime() - now.getTime(), 36e5));
 }
 atMidnight();
+
+startOffline();

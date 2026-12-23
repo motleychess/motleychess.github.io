@@ -2,8 +2,10 @@
 import { SHAPES } from '../../kit/src/poster.js';
 import { puzzleOf, type DailyPuzzle } from '../game/daily';
 import { resultHeadline, SAMPLE_SOLVED, solvedNote, streakNote, type SolvedParams } from '../game/puzzle';
+import { dailyCard } from '../game/share';
 import { applyTheme } from '../ui/theme';
 import { resultPoster } from '../ui/result';
+import { ignoreRepeatTap } from '../ui/taps';
 import { s } from '../ui/dom';
 import type { Screen } from '../router';
 
@@ -38,10 +40,11 @@ export const dailySolved: Screen<SolvedParams> = {
     const P = (puzzleOf(p.day) as DailyPuzzle).style.palette;
     applyTheme(P);
     const piece = p.matePiece in PIECES ? p.matePiece : 'q';
-    return resultPoster({
+    return ignoreRepeatTap(resultPoster({
       label: 'Daily', day: p.day, lines: resultHeadline(p.tries), ink: P.ink,
       art: art(piece, P.inks), box: PIECES[piece]!,
       note: [solvedNote(p.firstPiece, p.firstTo, p.matePiece), streakNote(p.streak)].filter(Boolean),
-    }, nav);
+      card: dailyCard(p, location.href),
+    }, nav));
   },
 };

@@ -27,10 +27,15 @@ export function puzzleOf(day: number): DailyPuzzle | SundayPuzzle {
 }
 
 const WEEKDAYS = ['Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+// "9 January"
+export function dayMonth(day: number): string {
+  const d = new Date(day * 864e5);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
 
 // "Saturday 9 January". Day 0 (1 January 1970) was a Thursday.
 export function dateLine(day: number): string {
-  const d = new Date(day * 864e5);
-  return `${WEEKDAYS[((day % 7) + 7) % 7]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return `${WEEKDAYS[((day % 7) + 7) % 7]} ${dayMonth(day)}`;
 }

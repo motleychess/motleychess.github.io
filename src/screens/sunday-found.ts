@@ -1,5 +1,6 @@
 // The Sunday result: "Found in nine". The poster lit up, the looks against par, and the streak.
 import { foundHeadline, foundNote, SAMPLE_FOUND, SAMPLE_OVER_PAR, type FoundParams } from '../game/hunt';
+import { sundayCard } from '../game/share';
 import { BLACK, gridArt, sundayTheme } from '../ui/hidden';
 import { resultPoster } from '../ui/result';
 import { ignoreRepeatTap } from '../ui/taps';
@@ -18,6 +19,7 @@ export const sundayFound = (name: Name): Screen<FoundParams> => ({
     return ignoreRepeatTap(resultPoster({
       label: 'Sunday special', day: p.day, lines: foundHeadline(p.looks), ink: BLACK.ink,
       art: gridArt(p.pieces, p.artDay, true, TOP), box: { top: TOP, rise: null }, note: foundNote(p),
+      card: sundayCard(p, location.href),
     }, nav));
   },
 });

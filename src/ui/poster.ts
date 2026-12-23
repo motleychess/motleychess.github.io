@@ -1,7 +1,7 @@
 // Poster art and headline, drawn only with the kit. The SVG covers the top 640 px of the 390 x 844 frame,
 // or 664 with a low headline, whose block ends at 658. The armies then follow at 664.
-import { compose } from '../../kit/src/poster.js';
 import table from '../../kit/data/headlines.json';
+import { posterPieces, type Shape } from './art';
 import { slideIn, isNew } from './arrive';
 import { s } from './dom';
 import type { Style } from '../game/daily';
@@ -9,6 +9,8 @@ import type { Style } from '../game/daily';
 const TABLE = table as unknown as Record<string, [number, number, number, number, number]>;
 
 export const hasHeadline = (lines: [string, string]) => lines.join('|') in TABLE;
+
+export const drawShape = (a: Shape) => s('path', { d: a.d, fill: a.fill, 'fill-rule': a.rule, transform: a.tf });
 
 // Two lines at one shared size, from the measured table. y0 is the top of the headline block.
 export function headline(lines: [string, string], y0: number, fill: string): SVGElement {
@@ -42,15 +44,14 @@ const TOP: Record<string, number> = { n: 63, b: 55, p: 55, q: 65, r: 60 };
 export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
   const P = style.palette;
   const svg = posterFrame(lines, style.low);
-  const paths = compose(piece, n, style).map((p) => s('path', { d: p.d, fill: p.fill, 'fill-rule': p.rule, transform: p.tf }));
-  // One group for each piece, back to front: a rook has its tile, the front bishop its notch.
+  const art = posterPieces(piece, n, style);
+  // One group for each piece: a rook has its tile, the front bishop its notch.
   // The inner group is fitted to the window; the outer one is free to slide in.
-  const fitted = Array.from({ length: n }, (_, i) => s('g', {}, ...paths.splice(0, piece === 'r' ? 2 : piece === 'b' && i === n - 1 ? 2 : 1)));
+  const fitted = art.pieces.map((p) => s('g', {}, ...p.shapes.map(drawShape)));
   const pieces = fitted.map((g) => s('g', {}, g));
-  const strip = paths[0]; // covers the knights' feet; it stays still, on top
+  const cover = drawShape(art.cover); // below the line the art stands on; it stays still, on top
   const head = headline(lines, style.low ? HEADLINE_TOP.low : HEADLINE_TOP.high, P.ink);
-  svg.append(s('g', { 'aria-hidden': 'true' }, ...pieces, ...paths), head);
-  const stripTf = strip?.getAttribute('transform');
+  svg.append(s('g', { 'aria-hidden': 'true' }, ...pieces, cover), head);
 
   // In a short window the art shrinks evenly into the space it has, standing on the same line as before: just above a
   // low headline, or at the foot of the poster under a high one. The headline keeps its size.
@@ -69,17 +70,20 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
     const room = style.low ? to - (over ? ROW : 8) / u : to - 270;
     const k = full ? 1 : Math.min(1, room / (from - TOP[piece]! - (style.low ? 0 : 208)));
     const same = k === 1 && Math.abs(to - from) < 0.5;
-    fitted.forEach((g, i) => {
+    fitted.forEach((g, at) => {
+      const i = art.pieces[at]!.nth;
       if (same) return g.removeAttribute('transform');
       const x = shift(piece, n, i, k);
       g.setAttribute('transform', `translate(${(style.flip ? 390 - 390 * k - x : x).toFixed(2)} ${(to - from * k).toFixed(2)}) scale(${k.toFixed(4)})`);
     });
-    strip?.setAttribute('transform', (same ? '' : `translate(0 ${(to - from).toFixed(2)}) `) + stripTf);
+    cover.setAttribute('transform', same ? '' : `translate(0 ${(to - from).toFixed(2)})`);
   };
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(svg);
 
   // Each piece stands in front of the one before and further along, so it comes from that side and crosses nothing.
-  if (isNew(key)) queueMicrotask(() => slideIn(pieces, style.flip ? -460 : 460));
+  // Rooks arrive from the bottom of each column, as they are stacked.
+  const arriving = pieces.map((g, at) => ({ g, nth: art.pieces[at]!.nth })).sort((a, b) => a.nth - b.nth).map((p) => p.g);
+  if (isNew(key)) queueMicrotask(() => slideIn(arriving, style.flip ? -460 : 460));
   return svg;
 }
 

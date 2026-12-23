@@ -70,8 +70,13 @@ export function createRouter(root: HTMLElement, home: () => Route) {
 
   window.addEventListener('popstate', (e) => {
     const r = e.state as Route | null;
-    show(r && screens.has(r.name) ? r : initialRoute(location.search, home));
-    focusHeadline();
+    // The same screen when a sheet on it was closed: it stays as it is.
+    if (!(r && current && r.name === current.name && JSON.stringify(r.params) === JSON.stringify(current.params))) {
+      show(r && screens.has(r.name) ? r : initialRoute(location.search, home));
+      focusHeadline();
+    }
+    // Forward to the step of a sheet that has closed: nothing is there, so back to the screen's own step.
+    if ((r as { sheet?: boolean } | null)?.sheet && !document.querySelector('dialog[open]')) history.back();
   });
 
   return {

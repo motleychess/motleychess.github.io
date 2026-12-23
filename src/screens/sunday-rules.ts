@@ -1,8 +1,8 @@
 // "How to hunt": three short rules with small examples. Shown before the first hunt ever, and from help.
-import { puzzleOf, type SundayPuzzle } from '../game/daily';
+import { dayMonth, puzzleOf, type SundayPuzzle } from '../game/daily';
 import { markRulesSeen, SAMPLE_PUZZLE, SAMPLE_SUNDAY } from '../game/hunt';
 import { inWords } from '../game/puzzle';
-import { dateRow, dayMonth } from '../ui/result';
+import { dateRow } from '../ui/result';
 import { headline, HEADLINE_TOP, keepMargin } from '../ui/poster';
 import { button, buttonRow } from '../ui/controls';
 import { BLACK, squareMark, sundayTheme } from '../ui/hidden';
