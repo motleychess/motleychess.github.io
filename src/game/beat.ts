@@ -47,7 +47,7 @@ export function featured(yours: string): { piece: Piece; n: number } {
 
 export const boardOf = ({ armies }: Pick<Deal, 'armies'>): Cell[] =>
   [...armies.slice(0, 16), ...Array<Cell>(32).fill(null), ...armies.slice(16).toUpperCase()];
-export const styleOf = ({ look }: Deal): Style => ({ palette: PALETTES[look.paletteIndex]!, flip: look.flip, low: look.low });
+export const styleOf = ({ look }: { look: Look }): Style => ({ palette: PALETTES[look.paletteIndex]!, flip: look.flip, low: look.low });
 
 const MOST = 12; // SPEC: a poster shows 1 to 12 pieces
 const KINGS = /^[pnbrq]{4}k[pnbrq]{23}k[pnbrq]{3}$/;
@@ -191,24 +191,30 @@ export function posterView(t: Table, s: Store = store()): PosterView {
     : { lines: headline(deal.piece, deal.n) as Lines, main: going ? 'Carry on' : `Play for ${timesOf(deal)}`, left: '', right: '' };
 }
 
-export interface BoardView {
-  screen: BoardSample; // for data-screen
+// The top of a board, the same in Beat my deal and The Run.
+export interface BoardLook {
   lines: Lines;
-  note: Lines;
   art: { piece: Piece | 'k'; fill: string }; // the large piece at the top right
 }
-export function boardView(g: Game, selected: number | null, { deal, dare }: Table): BoardView {
-  const P = styleOf(deal).palette, p = points(g.board), check = checkOn(g) === 'you';
+// first: the piece to show before any move
+export function boardLook(g: Game, selected: number | null, P: Style['palette'], first: Piece): BoardLook {
   const picked = selected === null ? null : (g.board[selected]?.toLowerCase() as Piece | 'k' | undefined) ?? null;
   const lines: Lines = g.end ? (g.end.reason === 'mate' ? ['Check', 'mate'] : ['Nobody', 'wins'])
-    : picked ? [cap(NAMES[picked]!), 'to move'] : check ? ['Check', 'on you'] : g.turn === 'you' ? ['Your', 'move'] : ['Their', 'turn'];
-  const move = `Move ${g.moves + (g.turn === 'you' && !g.end ? 1 : 0)}`;
+    : picked ? [cap(NAMES[picked]!), 'to move'] : checkOn(g) === 'you' ? ['Check', 'on you'] : g.turn === 'you' ? ['Your', 'move'] : ['Their', 'turn'];
   const theirs = !picked && !!lastMove(g) && g.line.length % 2 === 0;
+  // In Black the opponent's colour is the background, so their piece takes the front piece's, as on loss screens.
+  return { lines, art: { piece: picked ?? lastPiece(g) ?? first, fill: !theirs ? P.inks[1]! : P.them === P.bg ? P.inks[0]! : P.them } };
+}
+
+export interface BoardView extends BoardLook {
+  screen: BoardSample; // for data-screen
+  note: Lines;
+}
+export function boardView(g: Game, selected: number | null, { deal, dare }: Table): BoardView {
+  const p = points(g.board), move = `Move ${g.moves + (g.turn === 'you' && !g.end ? 1 : 0)}`;
   return {
-    screen: check ? 'beat-check' : 'beat-board', lines,
+    screen: checkOn(g) === 'you' ? 'beat-check' : 'beat-board', ...boardLook(g, selected, styleOf(deal).palette, deal.piece),
     note: [`${p.you} to ${p.them}`, dare ? `${move}. Beat ${dare.moves}.` : move],
-    // In Black the opponent's colour is the background, so their piece takes the front piece's, as on loss screens.
-    art: { piece: picked ?? lastPiece(g) ?? deal.piece, fill: !theirs ? P.inks[1]! : P.them === P.bg ? P.inks[0]! : P.them },
   };
 }
 

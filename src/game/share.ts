@@ -2,11 +2,14 @@
 import { headline } from '../../kit/src/poster.js';
 import { dayMonth, puzzleOf, type DailyPuzzle, type Piece, type Style } from './daily';
 import { foundHeadline, type FoundParams } from './hunt';
+import type { Palette } from './palettes';
 import { resultHeadline, type SolvedParams } from './puzzle';
+import type { EndView } from './run';
 
 export type ShareArt =
   | { kind: 'daily'; piece: Piece; n: number; style: Style }
-  | { kind: 'sunday'; pieces: string; artDay: number }; // sundayArt({ pieces }, artDay, true), in Black
+  | { kind: 'sunday'; pieces: string; artDay: number } // sundayArt({ pieces }, artDay, true), in Black
+  | { kind: 'run'; palette: Palette } & Pick<EndView, 'art' | 'draw'>; // as run-end: matePicture(piece, fill, king) or drawPicture(...draw)
 
 export interface ShareCard {
   lines: [string, string]; // the headline; always in kit/data/headlines.json
@@ -47,4 +50,17 @@ export function dailyCard(p: SolvedParams, href: string): ShareCard {
 export function sundayCard(p: FoundParams, href: string): ShareCard {
   const lines = foundHeadline(p.looks);
   return card(p.day, href, lines.join(' '), lines, { kind: 'sunday', pieces: p.pieces, artDay: p.artDay }, `Sunday special. Par ${p.par}.`);
+}
+
+// end: endView of the run
+export function runCard({ lines, style, art, draw, round, score, right }: EndView, href: string): ShareCard {
+  const measured = lines[0] === 'Fell at';
+  return {
+    lines, art: { kind: 'run', palette: style.palette, art, draw },
+    // "Got there" does not name the round, so the foot does.
+    foot: { left: `The Run${measured ? '' : ', ' + round}. Score ${score}.`, right, below: `Motley Chess, ${siteAddress(href)}` },
+    text: `Motley Chess, The Run: fell at ${round}. Score ${score}.`,
+    url: siteUrl(href),
+    file: `motley-chess-${round.replace(' ', '-')}.png`,
+  };
 }

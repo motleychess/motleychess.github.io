@@ -46,6 +46,7 @@ function cut(ctx: CanvasRenderingContext2D, text: string, room: number): string 
 
 export function drawCard(ctx: CanvasRenderingContext2D, card: ShareCard) {
   const { art, lines, foot } = card;
+  if (art.kind === 'run') throw new Error('Not built yet');
   const P = art.kind === 'daily' ? art.style.palette : PALETTES.find((x) => x.name === 'Black')!;
   const low = art.kind === 'daily' && art.style.low, up = low ? LOW_UP : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0);

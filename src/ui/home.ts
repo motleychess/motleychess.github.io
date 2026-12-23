@@ -1,6 +1,7 @@
 // Home: today's poster, a Daily or a Sunday. `home: true` lets it change at midnight.
 import { beatHome, type Deal } from '../game/beat';
 import { isSunday, today } from '../game/daily';
+import { runHome, type RunAt } from '../game/run';
 import type { Nav } from '../router';
 import type { Mode } from './controls';
 
@@ -21,9 +22,17 @@ export function goBeat(nav: Nav, deal?: Deal) {
   if (deal?.armies !== (to.params as { deal: Deal }).deal.armies) nav.go(to.name, to.params);
 }
 
-// Where each button of the mode row leads. on: the day or the deal of the poster it stands on.
-export function goMode(nav: Nav, to: Mode | 'wall' | 'help', on: { day?: number; deal?: Deal } = {}) {
+// The Run tab: where the run stands; with no run, a new one. On that very poster it does nothing.
+export function goRun(nav: Nav, at?: RunAt) {
+  const to = runHome(), now = to.params as RunAt;
+  if (to.name !== 'run-start' || at?.seed !== now.seed || at.sample) nav.go(to.name, to.params);
+}
+
+// Where each button of the mode row leads. on: the day, the deal or the run of the poster it stands on. (Of The Run's
+// screens only run-start has a mode row.)
+export function goMode(nav: Nav, to: Mode | 'wall' | 'help', on: { day?: number; deal?: Deal; run?: RunAt } = {}) {
   if (to === 'daily') goDaily(nav, on.day);
   else if (to === 'beat') goBeat(nav, on.deal);
-  else nav.go({ run: 'run-start', wall: 'wall', help: 'help' }[to]);
+  else if (to === 'run') goRun(nav, on.run);
+  else nav.go(to);
 }
