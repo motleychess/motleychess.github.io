@@ -40,10 +40,8 @@ for (const [iso, want] of [['2027-01-03T12:00:00', 'Three hidden'], ['2027-01-24
   });
 }
 
-// SPEC says the Sunday poster lists which pieces are hiding ("A queen, a rook
-// and two knights"). That is step 3 (Sunday special) of the build plan; the step 1
-// poster is a first version. Turn this back on in step 3.
-test.fixme('the Sunday poster says which pieces are hiding', async ({ page }) => {
+// SPEC: the Sunday poster lists which pieces are hiding.
+test('the Sunday poster says which pieces are hiding', async ({ page }) => {
   await openAt(page, '2027-01-03T12:00:00'); // pieces "qrn"
   const text = (await page.locator('main').innerText()) + (await page.locator('main').ariaSnapshot());
   expect(text).toMatch(/queen/i);

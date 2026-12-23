@@ -7,11 +7,13 @@ import {
   answer, canSelect, NAMES, pieceOf, play, restart, sample, solvedParams, square, start, targets, triesSoFar,
   type BoardSample, type Move, type PuzzleState,
 } from '../game/puzzle';
-import { dateLine, isSunday, today } from '../game/daily';
+import { dateLine } from '../game/daily';
 import { createStore, store as savedStore, type Store } from '../store';
 import { applyTheme } from '../ui/theme';
 import { button, buttonRow } from '../ui/controls';
 import { createBoard } from '../ui/board';
+import { homeRoute } from '../ui/home';
+import { liveRegion } from '../ui/live';
 import { h, s } from '../ui/dom';
 import type { Nav, Screen } from '../router';
 import { dailySolved } from './daily-solved';
@@ -74,16 +76,14 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
   const title = h('h1', { class: 'play-title', tabindex: -1, 'data-focus': true });
   const note = h('p', { class: 'play-note' });
   const top = h('header', { class: 'play-top' }, title, note);
-  const live = h('p', { class: 'visually-hidden', 'aria-live': 'polite' });
+  const { el: live, say } = liveRegion();
   const board = createBoard(press, 'Board. White to play');
   const frame = h('div', { class: 'frame play' },
     top, board.el, live,
     buttonRow(
       button('Poster', 'second', () => {
-        if ('day' in params && params.home) {
-          const d = today();
-          nav.go(isSunday(d) ? 'sunday-poster' : 'daily-poster', { day: d, home: true });
-        } else nav.go('daily-poster', { day: st.day });
+        const to = 'day' in params && params.home ? homeRoute() : { name: 'daily-poster', params: { day: st.day } };
+        nav.go(to.name, to.params);
       }),
       startAgain,
     ));
@@ -114,12 +114,6 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
       last: ghost ? st.wrong : st.last, ghost,
     });
     if (frame.isConnected) document.documentElement.dataset.screen = w.screen;
-  }
-
-  function say(text: string) {
-    live.textContent = '';
-    // A fresh node each time, so the same words twice are still read out.
-    requestAnimationFrame(() => { live.textContent = text; });
   }
 
   const moveWords = (m: Move, piece: string) => `${cap(NAMES[piece.toLowerCase()]!)} to ${square(m[1])}`;

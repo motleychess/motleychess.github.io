@@ -1,26 +1,27 @@
 import './style.css';
 import { fontsReady } from './fonts';
 import { createRouter, register } from './router';
-import { isSunday, today } from './game/daily';
+import { homeRoute } from './ui/home';
 import { dailyPoster } from './screens/daily-poster';
 import { sundayPoster } from './screens/sunday-poster';
+import { sundayRules } from './screens/sunday-rules';
+import { sundayHunt } from './screens/sunday-hunt';
+import { sundayFound } from './screens/sunday-found';
 import { dailyBoard } from './screens/daily-board';
 import { dailySolved } from './screens/daily-solved';
 import { help } from './screens/help';
 
 register('daily-poster', dailyPoster);
-register('sunday-poster', sundayPoster);
+for (const name of ['sunday-poster', 'sunday-back'] as const) register(name, sundayPoster(name));
+register('sunday-rules', sundayRules);
+for (const name of ['sunday-start', 'sunday-open', 'sunday-pick', 'sunday-place', 'sunday-woke', 'sunday-all', 'sunday-wrong'] as const) register(name, sundayHunt(name));
+for (const name of ['sunday-found', 'sunday-over-par'] as const) register(name, sundayFound(name));
 for (const name of ['daily-board', 'daily-selected', 'daily-wrong', 'daily-finish'] as const) register(name, dailyBoard(name));
 register('daily-solved', dailySolved);
 register('help', help);
 
-// The app opens straight on today's Daily poster.
-const home = () => {
-  const day = today();
-  return { name: isSunday(day) ? 'sunday-poster' : 'daily-poster', params: { day, home: true } };
-};
-
-const router = createRouter(document.querySelector<HTMLElement>('#app')!, home);
+// The app opens straight on today's poster.
+const router = createRouter(document.querySelector<HTMLElement>('#app')!, homeRoute);
 fontsReady().then(() => router.start());
 
 // The day changes at local midnight, also in a tab left open or brought back later.

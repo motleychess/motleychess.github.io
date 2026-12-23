@@ -27,7 +27,7 @@ export const dailyPoster: Screen<DailyPosterParams> = {
     };
     return h('div', { class: 'frame poster' },
       modeRow({ current: 'daily', go: goMode }),
-      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: p.piece, n: p.n, style: p.style, lines })),
+      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: p.piece, n: p.n, style: p.style, lines, key: `daily ${day}` })),
       h('div', { class: 'armies' }, armyStrip(board, true, 'You'), armyStrip(board, false, 'Them')),
       buttonRow(
         h('p', { class: 'note' }, dateLine(day), h('br'), 'Mate in two'),

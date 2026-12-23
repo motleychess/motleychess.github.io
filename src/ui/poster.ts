@@ -2,6 +2,7 @@
 // or 664 with a low headline, whose block ends at 658. The armies then follow at 664.
 import { compose } from '../../kit/src/poster.js';
 import table from '../../kit/data/headlines.json';
+import { slideIn, isNew } from './arrive';
 import { s } from './dom';
 import type { Style } from '../game/daily';
 
@@ -20,15 +21,27 @@ export function headline(lines: [string, string], y0: number, fill: string): SVG
 
 export const HEADLINE_TOP = { high: 54, low: 446 } as const;
 
-export interface PosterOpts { piece: string; n: number; style: Style; lines: [string, string] }
+// Puts a headline block at poster height y with its visible left edge 18 px from the screen edge. u: px per poster unit.
+// Narrower than 390 px it also shrinks a little, so a full-width line keeps the same margin on the right.
+export function placeHeadline(g: SVGElement, u: number, y: number) {
+  const k = Math.min(1, (390 * u - 36) / (354 * u));
+  g.setAttribute('transform', `translate(${(18 / u - 18 * k).toFixed(2)} ${y.toFixed(2)})` + (k < 1 ? ` scale(${k.toFixed(4)})` : ''));
+}
+
+// key: names this poster. The first time it is shown, its pieces slide in.
+export interface PosterOpts { piece: string; n: number; style: Style; lines: [string, string]; key: string }
 
 // The art and the headline. Its one text label is the headline.
-export function posterArt({ piece, n, style, lines }: PosterOpts): SVGElement {
+export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
   const P = style.palette;
   const svg = posterFrame(lines, style.low);
-  const art = s('g', { 'aria-hidden': 'true' });
-  for (const p of compose(piece, n, style)) art.append(s('path', { d: p.d, fill: p.fill, 'fill-rule': p.rule, transform: p.tf }));
-  svg.append(art, headline(lines, style.low ? HEADLINE_TOP.low : HEADLINE_TOP.high, P.ink));
+  const paths = compose(piece, n, style).map((p) => s('path', { d: p.d, fill: p.fill, 'fill-rule': p.rule, transform: p.tf }));
+  // One group for each piece, back to front: a rook has its tile, the front bishop its notch.
+  // What is left over, the strip that covers the knights' feet, stays still on top.
+  const pieces = Array.from({ length: n }, (_, i) => s('g', {}, ...paths.splice(0, piece === 'r' ? 2 : piece === 'b' && i === n - 1 ? 2 : 1)));
+  svg.append(s('g', { 'aria-hidden': 'true' }, ...pieces, ...paths), headline(lines, style.low ? HEADLINE_TOP.low : HEADLINE_TOP.high, P.ink));
+  // Each piece stands in front of the one before and further along, so it comes from that side and crosses nothing.
+  if (isNew(key)) queueMicrotask(() => slideIn(pieces, style.flip ? -460 : 460));
   return keepMargin(svg);
 }
 
@@ -41,9 +54,8 @@ export function posterFrame(lines: [string, string], low: boolean): SVGElement {
 // The art scales with the column, but the headline's left edge stays 18 px from the screen edge.
 export function keepMargin(svg: SVGElement): SVGElement {
   const fit = () => {
-    const k = svg.getBoundingClientRect().width / 390;
-    if (!k) return;
-    svg.querySelectorAll<SVGGElement>('.headline').forEach((g) => g.setAttribute('transform', `translate(${(18 / k - 18).toFixed(2)} ${g.dataset.y})`));
+    const u = svg.getBoundingClientRect().width / 390;
+    if (u) svg.querySelectorAll<SVGGElement>('.headline').forEach((g) => placeHeadline(g, u, Number(g.dataset.y)));
   };
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(svg);
   return svg;

@@ -5,7 +5,11 @@ export const KEY = 'motley';
 export const VERSION = 1;
 
 // found: the right first move was played. mate: the move that gave mate, so a solved day shows the same poster.
-export interface DayResult { tries: number; solved: boolean; found?: boolean; mate?: [number, number] }
+// On a Sunday, tries holds the total looks and hunt holds the board.
+export interface DayResult { tries: number; solved: boolean; found?: boolean; mate?: [number, number]; hunt?: SavedHunt }
+// Squares are 0 to 35. placed: [square, place in the army], oldest first. woken: which of those squares were woken.
+// checked: this army was checked and is wrong, and nothing has changed since. Left out otherwise.
+export interface SavedHunt { open: number[]; placed: [number, number][]; woken: number[]; wrong: number; checked?: true }
 export interface Saved {
   v: typeof VERSION;
   daily: Record<string, DayResult>; // keyed by day number
@@ -28,6 +32,23 @@ type Backend = Pick<Storage, 'getItem' | 'setItem'>;
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
+// A hunt is kept whole or not at all. Whether it fits that day's puzzle is checked in src/game/hunt.ts.
+function savedHunt(x: unknown): SavedHunt | null {
+  if (!isObj(x)) return null;
+  const { open, placed, woken, wrong } = x;
+  const below = (n: number) => (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n;
+  const distinct = (l: unknown[]) => new Set(l).size === l.length;
+  if (!Array.isArray(open) || !open.every(below(36))) return null;
+  if (!Array.isArray(placed) || !placed.every((q) => Array.isArray(q) && q.length === 2 && below(36)(q[0]) && below(16)(q[1]))) return null;
+  const at = placed.map((q) => q[0]);
+  if (!Array.isArray(woken) || !distinct(woken) || !woken.every((w) => at.includes(w))) return null;
+  if (!distinct([...open, ...at]) || !distinct(placed.map((q) => q[1]))) return null;
+  if (!Number.isSafeInteger(wrong) || (wrong as number) < 0) return null;
+  const hunt: SavedHunt = { open: [...open], placed: placed.map((q) => [q[0], q[1]]), woken: [...woken], wrong: wrong as number };
+  if (x.checked === true) hunt.checked = true;
+  return hunt;
+}
+
 // Keeps whatever parts of an older or damaged record still have the right shape.
 export function upgrade(raw: unknown): Saved {
   const out = empty();
@@ -39,6 +60,8 @@ export function upgrade(raw: unknown): Saved {
         if (d.found === true) r.found = true;
         const sq = (x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < 64;
         if (Array.isArray(d.mate) && d.mate.length === 2 && d.mate.every(sq)) r.mate = [d.mate[0], d.mate[1]];
+        const hunt = savedHunt(d.hunt);
+        if (hunt) r.hunt = hunt;
         out.daily[k] = r;
       }
     }

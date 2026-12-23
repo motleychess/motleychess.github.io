@@ -126,10 +126,13 @@ test('on a wide screen the poster sits in a centred column of 390 to 480 px', as
 });
 
 // Point 6: the unbuilt screens' buttons do nothing yet, but must not break anything.
-// Help and Solve it are built (step 2): they must open their screen, however often
+// Help, Solve it and Find them are built: they must open their screen, however often
 // they are pressed, and one Back must return to the very same poster.
-// The first drawing writes "0" where a later one writes "0.00"; the picture is the same.
-const plain = (html: string) => html.replace(/-?\d+\.\d+/g, (n) => String(Number(n)));
+// The first drawing writes "0" where a later one writes "0.00", and may leave out a
+// transform that moves nothing (scale 1, there and back); the picture is the same.
+const plain = (html: string) => html
+  .replace(/-?\d+\.\d+/g, (n) => String(Number(n)))
+  .replace(/ transform="translate\((\S+) (\S+)\) scale\(1\) translate\(-\1 -\2\)"/g, '');
 const UNBUILT = CONTROLS.filter((c) => c !== 'Help');
 for (const [kind, iso] of Object.entries(DAYS)) {
   const main = kind === 'sunday' ? 'Find them' : 'Solve it';
@@ -138,7 +141,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
     await openAt(page, iso);
     const before = await page.locator('main').innerHTML();
     const url = page.url();
-    for (const name of kind === 'sunday' ? [...UNBUILT, main] : UNBUILT) {
+    for (const name of UNBUILT) {
       const b = page.getByRole('button', { name, exact: true });
       await b.tap();
       await b.dblclick();
@@ -152,7 +155,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
     expect(page.url()).toBe(url);
     expect(await page.locator('main').innerHTML()).toBe(before);
 
-    const opens: [string, string][] = kind === 'sunday' ? [['Help', 'help']] : [['Help', 'help'], [main, 'daily-board']];
+    const opens: [string, string][] = [['Help', 'help'], [main, kind === 'sunday' ? 'sunday-rules' : 'daily-board']];
     for (const [name, screen] of opens) {
       const b = page.getByRole('button', { name, exact: true });
       const presses: (() => Promise<void>)[] = [
@@ -161,6 +164,8 @@ for (const [kind, iso] of Object.entries(DAYS)) {
         async () => { await b.focus(); await page.keyboard.press('Space'); },
       ];
       for (const press of presses) {
+        // The Sunday poster ignores a tap on the same spot for 400 ms after it opens.
+        if (kind === 'sunday') await page.waitForTimeout(420);
         await press();
         await expect(page.locator('html')).toHaveAttribute('data-screen', screen);
         expect(page.url()).toBe(url);

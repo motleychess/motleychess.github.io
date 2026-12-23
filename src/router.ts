@@ -61,13 +61,17 @@ export function createRouter(root: HTMLElement, home: () => Route) {
     const r = { name, params: params ?? null };
     try { history[how](r, ''); } catch { /* params that cannot be cloned still show */ }
     show(r);
-    // Send focus to the new screen's headline, so screen readers start at the top.
-    root.querySelector<HTMLElement>('[data-focus]')?.focus();
+    focusHeadline();
   }
+
+  // After every move between screens, Back and Forward too, so screen readers start at the top.
+  // Not on a first load or when home changes at midnight. (A page restored whole by the browser fires no popstate.)
+  const focusHeadline = () => root.querySelector<HTMLElement>('[data-focus]')?.focus();
 
   window.addEventListener('popstate', (e) => {
     const r = e.state as Route | null;
     show(r && screens.has(r.name) ? r : initialRoute(location.search, home));
+    focusHeadline();
   });
 
   return {

@@ -12,6 +12,7 @@ export function applyTheme(P: Palette) {
   r.setProperty('--them', P.them);
   r.setProperty('--front', P.inks[0]!);
   r.setProperty('--stripe', P.inks[1]!);
+  r.setProperty('--stripe-2', P.inks[2]!);
   r.setProperty('--light', P.light);
   r.setProperty('--dark', P.dark);
   // Wide screens: the column sits on the opponent colour, or white in Black (where them equals bg).

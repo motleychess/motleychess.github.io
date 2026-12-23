@@ -2,6 +2,9 @@
 // Arrow keys move focus (one square is in the Tab order at a time); Enter or Space presses the square.
 // Pieces are the kit's silhouettes, never redrawn.
 import { SHAPES } from '../../kit/src/poster.js';
+import { arrowGrid } from './grid';
+import { reducedMotion } from './motion';
+import { ignoreRepeats } from './taps';
 import { h, s } from './dom';
 
 export type Cell = string | null;
@@ -32,8 +35,6 @@ export interface BoardView {
   focus(i: number): void;
 }
 
-export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 function pieceSvg(p: string): SVGElement {
   const t = p.toLowerCase();
   return s('svg', { viewBox: '0 0 200 200', class: 'piece ' + (mine(p) ? 'piece-you' : 'piece-them'), 'aria-hidden': 'true' },
@@ -51,37 +52,16 @@ export function label(i: number, p: Cell, extra: string[] = []): string {
 export function createBoard(onPress: (i: number) => void, name = 'Board'): BoardView {
   const cells: HTMLButtonElement[] = [];
   const shown: string[] = Array(64).fill('');
-  let rover = 0;
 
-  const el = h('div', { class: 'board', role: 'group', 'aria-label': name });
+  const el = ignoreRepeats(h('div', { class: 'board', role: 'group', 'aria-label': name }));
   for (let i = 0; i < 64; i++) {
     const light = (Math.floor(i / 8) + (i % 8)) % 2 === 0;
-    const b = h('button', { type: 'button', class: 'sq ' + (light ? 'sq-light' : 'sq-dark'), tabindex: -1, onclick: () => { setRover(i); onPress(i); } });
+    const b = h('button', { type: 'button', class: 'sq ' + (light ? 'sq-light' : 'sq-dark'), tabindex: -1, onclick: () => { grid.rove(i); onPress(i); } });
     cells.push(b);
     el.append(b);
   }
 
-  function setRover(i: number) {
-    cells[rover]!.tabIndex = -1;
-    rover = i;
-    cells[rover]!.tabIndex = 0;
-  }
-  setRover(0);
-
-  el.addEventListener('keydown', (e) => {
-    const i = cells.indexOf(e.target as HTMLButtonElement);
-    if (i < 0) return;
-    const r = Math.floor(i / 8), c = i % 8;
-    const to = ({
-      ArrowLeft: c > 0 ? i - 1 : i, ArrowRight: c < 7 ? i + 1 : i,
-      ArrowUp: r > 0 ? i - 8 : i, ArrowDown: r < 7 ? i + 8 : i,
-      Home: r * 8, End: r * 8 + 7,
-    } as Record<string, number>)[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    setRover(to);
-    cells[to]!.focus();
-  });
+  const grid = arrowGrid(el, cells, 8);
 
   function draw(d: BoardDraw) {
     const tset = new Set(d.targets);
@@ -107,8 +87,7 @@ export function createBoard(onPress: (i: number) => void, name = 'Board'): Board
       b.setAttribute('aria-label', label(i, p, extra));
       if (sel) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed');
     }
-    if (d.selected !== null) setRover(d.selected);
-    else if (!cells[rover]) setRover(0);
+    if (d.selected !== null) grid.rove(d.selected);
   }
 
   // Offset of square `a` from square `b`, as a share of one square.
@@ -139,6 +118,6 @@ export function createBoard(onPress: (i: number) => void, name = 'Board'): Board
         cells[at]?.querySelector('.piece')?.classList.add('piece-fallen');
       });
     },
-    focus(i) { setRover(i); cells[i]!.focus(); },
+    focus: grid.focus,
   };
 }

@@ -5,7 +5,7 @@
 // and the try counts. The tries shown on the result are the wrong moves plus the one that worked.
 import { apply, isWhite, movesFrom, parse, reply as opponentReply, ending } from '../../kit/src/chess.js';
 import { puzzleOf, today, type DailyPuzzle, type Piece } from './daily';
-import { createStore, store, type Store } from '../store';
+import { createStore, store, type Saved, type Store } from '../store';
 
 export type Cell = string | null;
 export type Move = [from: number, to: number];
@@ -143,13 +143,16 @@ function save(st: PuzzleState, s: Store, forgetFound = false) {
     d.daily[key] = { tries: Math.max(st.tries, before?.tries ?? 0), solved };
     if (found && !solved) d.daily[key]!.found = true;
     if (solved && st.mate) d.daily[key]!.mate = [st.mate[0], st.mate[1]];
-    if (solved && onItsDate) {
-      const k = d.streak;
-      if (k.lastDay !== st.day) k.current = k.lastDay === st.day - 1 ? k.current + 1 : 1;
-      k.lastDay = st.day;
-      k.best = Math.max(k.best, k.current);
-    }
+    if (solved && onItsDate) countStreak(d, st.day);
   });
+}
+
+// A day solved on its own date adds to the streak, once. Shared by weekdays and Sundays; the caller checks the date.
+export function countStreak(d: Saved, day: number) {
+  const k = d.streak;
+  if (k.lastDay !== day) k.current = k.lastDay === day - 1 ? k.current + 1 : 1;
+  k.lastDay = day;
+  k.best = Math.max(k.best, k.current);
 }
 
 // The streak as it stands on a given day: it is still alive if the last solved day was that day or the day before.
@@ -163,9 +166,11 @@ export function streakNow(day = today(), s: Store = store()): number {
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
 export const resultHeadline = (tries: number): [string, string] => (tries <= 5 ? [ORDINAL[Math.max(1, tries) - 1]!, 'try'] : ['Got', 'there']);
 
-const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+// Words up to twenty, then digits: "seventeen", "21".
 export const inWords = (n: number) => NUMBER[n] ?? String(n);
-const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
+export const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 
 // "One try so far." on the wrong-move screen.
 export const triesSoFar = (n: number) => `${cap(inWords(n))} ${n === 1 ? 'try' : 'tries'} so far.`;

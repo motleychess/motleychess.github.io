@@ -610,3 +610,49 @@ test('storage that fills up halfway still remembers the solve until the page clo
   await expect(headline(page)).toHaveAccessibleName('Second try');
   expect(errors).toEqual([]);
 });
+
+// A second tap on the same piece used to put it down again.
+test('a quick double or triple tap on a piece leaves it picked up, a slow second tap puts it down', async ({ page }) => {
+  await openOn(page, MONDAY);
+  await solveIt(page).tap();
+  await expectScreen(page, 'daily-board');
+  await page.waitForTimeout(450);
+  await square(page, monday.from).dblclick();
+  await expect(square(page, monday.from)).toHaveAccessibleName(/picked up/);
+  await page.waitForTimeout(450);
+  await square(page, monday.from).tap();
+  await expect(square(page, monday.from)).not.toHaveAccessibleName(/picked up/);
+  await page.waitForTimeout(450);
+  await square(page, monday.from).click({ clickCount: 3 });
+  await expect(square(page, monday.from)).toHaveAccessibleName(/picked up/);
+  await square(page, monday.to).dblclick();
+  await readyToFinish(page);
+  await expect(square(page, monday.to)).toHaveAccessibleName(/your/);
+});
+
+test('Back and Forward move the focus to the headline on weekday screens and help, a first load does not', async ({ page }) => {
+  const reach = async (screen: string) => {
+    await expectScreen(page, screen);
+    await expect(headline(page)).toBeFocused();
+  };
+  await openOn(page, MONDAY);
+  await expect(page.locator('body')).toBeFocused();
+  await button(page, 'Help').tap();
+  await page.goBack();
+  await reach('daily-poster');
+  await page.goForward();
+  await reach('help');
+  await page.goBack();
+  await reach('daily-poster');
+  await page.waitForTimeout(450);
+  await solveIt(page).tap();
+  await page.goBack();
+  await reach('daily-poster');
+  await page.goForward();
+  await reach('daily-board');
+  await solvePuzzle(page, 2027, 1, 4);
+  await page.goBack();
+  await reach('daily-poster');
+  await page.goForward();
+  await reach('daily-solved');
+});

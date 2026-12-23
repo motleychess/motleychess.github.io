@@ -192,6 +192,8 @@ describe('words', () => {
     expect(streakNote(6)).toBe('Streak: six days.');
     expect(streakNote(1)).toBe('Streak: one day.');
     expect(streakNote(0)).toBe('');
+    expect([triesSoFar(17), triesSoFar(21)]).toEqual(['Seventeen tries so far.', '21 tries so far.']);
+    expect([streakNote(20), streakNote(21)]).toEqual(['Streak: twenty days.', 'Streak: 21 days.']);
   });
   test('the solved note says "a" piece, except "the king"', () => {
     expect(solvedNote('q', 21, 'n')).toBe('Queen to f6, then a knight gives mate.');

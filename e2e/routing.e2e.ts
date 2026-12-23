@@ -94,11 +94,12 @@ test('works under a sub-path, as on GitHub Pages', async ({ page }) => {
 // BUG (low): the Sunday poster exists and sets data-screen="sunday-poster", but
 // /?screen=sunday-poster falls back to the Daily. the rule that: every screen
 // opens at /?screen=<name> with sample data.
-test('?screen=sunday-poster opens the Sunday 10 January 2027 sample', async ({ page }) => {
+test('?screen=sunday-poster opens the "Four hidden" sample of Sunday 10 January 2027', async ({ page }) => {
   const errors = watchErrors(page);
   await openAt(page, '2027-03-03T12:00:00', '/?screen=sunday-poster'); // a Wednesday, so the sample must win
   expect(await screenName(page)).toBe('sunday-poster');
-  await expect(headline(page)).toHaveAccessibleName(expectedFor(2027, 1, 10).headline);
+  await expect(headline(page)).toHaveAccessibleName('Four hidden'); // the pictures' made-up army
+  await expect(page.getByText('A queen, a rook and two knights')).toBeVisible();
   await expect(page.getByText('Sunday 10 January')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Find them' })).toBeVisible();
   expect(errors).toEqual([]);
