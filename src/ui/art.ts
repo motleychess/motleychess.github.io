@@ -38,7 +38,7 @@ function deeper(a: Shape): Shape {
 const COLLARS: Record<string, { right: [string, string]; left: [string, string]; end: [number, number, number, number] }> = {
   p: { right: ['H140V98H124', 'V98'], left: ['98H60V82.500H76', '98V82.5'], end: [60, 24, 82.5, 98] },
   b: { right: ['H152V141H130', 'L130 141'], left: ['141H48V126H62', '141L62 126'], end: [48, 30, 126, 141] },
-  q: { right: ['H150V109H129', 'L129 109'], left: ['109H50V92H61', '109L61 92'], end: [50, 29, 92, 109] },
+  q: { right: ['H150V109H129', 'L129 109'], left: ['109H50V92H57', '109L57 92'], end: [50, 29, 92, 109] },
 };
 function behind(piece: string, a: Shape, step: number): Shape[] {
   const c = COLLARS[piece];

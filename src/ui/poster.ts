@@ -44,7 +44,7 @@ const HEAD_H = 218; // from the top of a low headline to the bottom of its frame
 const GAP = 14; // between the art and a low headline
 const ROW = 48; // px: the words and icons of the mode row end at 40, and the row itself at 52
 // Highest point of each piece in the low layout; 208 lower in the high one. (Rooks stack to at most 372.)
-const TOP: Record<string, number> = { n: 63, b: 55, p: 55, q: 65, r: 60 };
+const TOP: Record<string, number> = { n: 63, b: 55, p: 55, q: 62, r: 60 };
 
 // The art and the headline. Its one text label is the headline.
 export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
@@ -112,7 +112,7 @@ const CLEAR = 12; // px between the art and the words, at least
 // The left and right ends of the first piece, in poster units, before flipping. The front piece is on the right.
 const ENDS: Record<string, [number, number]> = { n: [11, 296], b: [65, 319], p: [66, 322], q: [59, 311] }; // rooks: see tilesBeside
 // In a narrow window more of its foot runs off, but never its head or collar, which end a little before this. (A knight's back may.)
-const HEAD_END: Record<string, number> = { b: 309, p: 285, q: 302 };
+const HEAD_END: Record<string, number> = { b: 309, p: 285, q: 313 };
 
 // The room for the art, in px, from the words to the side of the window.
 export function roomBeside(svg: SVGElement, box: DOMRect, flip: boolean): number {

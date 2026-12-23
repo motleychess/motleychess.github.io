@@ -101,7 +101,7 @@ function fitSideways(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, bo
 const LARGE = 'translate(-15 12) scale(2.1)';
 const PIECES: Record<string, ArtBox & { tf: string }> = {
   n: { tf: LARGE, top: 16.2, rise: [190.6, 241.8] },
-  q: { tf: LARGE, top: 16.2, rise: [169.8, 220.2] },
+  q: { tf: LARGE, top: 12, rise: [165.6, 224.4] },
   b: { tf: LARGE, top: 20.4, rise: [170, 221] },
   p: { tf: LARGE, top: 24.6, rise: [131, 259] },
   k: { tf: LARGE, top: 12, rise: [138, 252] },
