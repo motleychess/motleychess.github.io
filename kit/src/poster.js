@@ -43,7 +43,7 @@ function draw(t, n, I) {
   const put = (x, y, z, fill, turn, path) => out.push({ d: path || d, rule, fill, tf: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + (z / 200).toFixed(3) + ')' + (turn || '') });
   const tile = (x, y, w, h, fill) => out.push({ d: 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'z', rule, fill, tf: 'translate(0 0)' });
   if (t === 'n') {
-    const step = n > 1 ? Math.min(62, 205 / (n - 1)) : 0;
+    const step = n > 1 ? Math.min(60, 198.5 / (n - 1)) : 0;
     // The nose keeps the 18 px margin; from three knights up the front one's back runs off the side.
     const nose = Math.max(18, (390 - 276 - step * (n - 1)) / 2);
     for (let i = 0; i < n; i++) put(nose - 51.5 + i * step, 272 + i * step * 0.2, 368, S[(n - 1 - i) % 3], '', i < n - 1 ? d.slice(0, d.indexOf('z') + 1) : d);
