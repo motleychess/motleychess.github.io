@@ -4,7 +4,7 @@ import { headline, openAt, screenName, watchErrors } from './helpers';
 // Points 5 and 6: buttons, keyboard, touch, sizes, narrow screens, zoom, motion,
 // and buttons for screens that are not built yet.
 
-const CONTROLS = ['Daily', 'Beat', 'Poster wall', 'Help'];
+const CONTROLS = ['Daily', 'Beat', 'Run', 'Poster wall', 'Help'];
 const DAYS = { weekday: '2027-01-02T12:00:00', sunday: '2027-01-03T12:00:00' };
 
 async function measure(page: Page) {
@@ -133,7 +133,7 @@ test('on a wide screen the poster sits in a centred column of 390 to 480 px', as
 const plain = (html: string) => html
   .replace(/-?\d+\.\d+/g, (n) => String(Number(n)))
   .replace(/ transform="translate\((\S+) (\S+)\) scale\(1\) translate\(-\1 -\2\)"/g, '');
-const UNBUILT = CONTROLS.filter((c) => c !== 'Help' && c !== 'Poster wall' && c !== 'Beat');
+const UNBUILT = CONTROLS.filter((c) => c !== 'Help' && c !== 'Poster wall' && c !== 'Beat' && c !== 'Run');
 for (const [kind, iso] of Object.entries(DAYS)) {
   const main = kind === 'sunday' ? 'Find them' : 'Solve it';
   test(`${kind}: tapping, double tapping and pressing every button leaves the page intact`, async ({ page }) => {
@@ -155,7 +155,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
     expect(page.url()).toBe(url);
     expect(await page.locator('main').innerHTML()).toBe(before);
 
-    const opens: [string, string][] = [['Beat', 'beat-poster'], ['Poster wall', 'wall'], ['Help', 'help'], [main, kind === 'sunday' ? 'sunday-rules' : 'daily-board']];
+    const opens: [string, string][] = [['Beat', 'beat-poster'], ['Run', 'run-start'], ['Poster wall', 'wall'], ['Help', 'help'], [main, kind === 'sunday' ? 'sunday-rules' : 'daily-board']];
     for (const [name, screen] of opens) {
       const b = page.getByRole('button', { name, exact: true });
       const presses: (() => Promise<void>)[] = [
@@ -184,7 +184,7 @@ test('Back after tapping around leaves the site rather than looping', async ({ p
   await expect(headline(page)).toBeVisible();
   for (const name of UNBUILT) await page.getByRole('button', { name, exact: true }).click();
   // Each built screen costs exactly one Back.
-  for (const name of ['Beat', 'Poster wall', 'Help', 'Solve it']) {
+  for (const name of ['Beat', 'Run', 'Poster wall', 'Help', 'Solve it']) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('html')).not.toHaveAttribute('data-screen', 'daily-poster');
     await page.goBack();
@@ -242,13 +242,12 @@ for (const [iso, short, full] of [['2027-01-09T12:00:00', 'Sat 9 January', 'Satu
   });
 }
 
-// The Run comes in step 7. Until then nothing may offer or mention it.
-test('no screen shows The Run', async ({ page }) => {
-  for (const s of ['daily-poster', 'sunday-poster', 'beat-poster', 'wall', 'help']) {
+// Hidden in the first release, back since step 7.
+test('every mode row offers The Run, and help explains it', async ({ page }) => {
+  for (const s of ['daily-poster', 'sunday-poster', 'beat-poster', 'run-start', 'wall', 'help']) {
     await page.goto(`/?screen=${s}`);
     await expect(page.locator('html')).toHaveAttribute('data-screen', s);
-    await expect(page.getByRole('button', { name: 'Beat', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /\brun\b/i })).toHaveCount(0);
-    expect(await page.locator('body').textContent(), s).not.toMatch(/\bRun\b/);
+    await expect(page.getByRole('navigation', { name: 'Modes' }).getByRole('button', { name: 'Run', exact: true }), s).toBeVisible();
   }
+  await expect(page.getByRole('heading', { name: 'The Run' })).toBeVisible();
 });

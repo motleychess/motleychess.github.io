@@ -30,7 +30,7 @@ test('?screen=daily-poster opens the Saturday 9 January "Six knights" sample', a
   expect(errors).toEqual([]);
 });
 
-const fallbacks = ['nope', 'run-start', 'run-board', 'run-end', '', '__proto__', 'constructor',
+const fallbacks = ['nope', 'run', 'run-poster', '', '__proto__', 'constructor',
   'toString', 'DAILY-POSTER', '<img src=x onerror=alert(1)>', 'a'.repeat(4000)];
 for (const name of fallbacks) {
   test(`?screen=${name.slice(0, 30)} falls back to today's poster without errors`, async ({ page }) => {
@@ -43,10 +43,11 @@ for (const name of fallbacks) {
   });
 }
 
-// Built in steps 2, 4 and 5: these used to be in the fallback list above.
+// Built in steps 2, 4, 5 and 7: these used to be in the fallback list above.
 for (const [name, title] of [['daily-board', 'Your move'], ['daily-selected', 'Queen to move'], ['daily-wrong', 'Not that one'],
   ['daily-finish', 'Now finish it'], ['daily-solved', 'Second try'], ['help', 'How it works'], ['wall', 'January'],
-  ['beat-poster', 'Eight pawns'], ['beat-board', 'Bishop to move'], ['dare-open', 'Beat 24']] as const) {
+  ['beat-poster', 'Eight pawns'], ['beat-board', 'Bishop to move'], ['dare-open', 'Beat 24'],
+  ['run-start', 'Round one'], ['run-round', 'Four left'], ['run-pick', 'Take one'], ['run-board', 'Knight to move'], ['run-end', 'Fell at seven']] as const) {
   test(`?screen=${name} opens its sample, survives a reload and saves nothing`, async ({ page }) => {
     const errors = watchErrors(page);
     await openAt(page, '2027-03-14T12:00:00', `/?screen=${name}`); // a Sunday, so the sample must win

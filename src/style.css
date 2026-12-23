@@ -44,6 +44,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .army-head { display: flex; justify-content: space-between; font-size: 16px; line-height: 18px; }
 .army-pieces { display: grid; grid-template-columns: repeat(8, minmax(0, 20.6px)); justify-items: start; row-gap: 2.4px; margin: 6.3px -1px 0 -3px; line-height: 0; }
 .icon { display: block; width: min(18.6px, 100%); height: auto; aspect-ratio: 1; }
+.icon.is-lost { opacity: 0.22; }
 
 /* Buttons, 58 px tall. Main on the right, about twice as wide; secondary outlined in the text colour. */
 .actions { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 28px 18px 0; }
@@ -135,7 +136,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (min-width: 300px) { .solved:not(.deal) > .actions .btn { flex: 0 0 calc(50% - 5px); padding: 0 6px; white-space: nowrap; } }
 .result-note { padding: 10.5px 18px 0; font-size: 19px; line-height: 25px; }
 
-/* ---- Beat my deal ------------------------------------------------------------------------------
+/* ---- Beat my deal and The Run ------------------------------------------------------------------------------
    Posters and results are those of the Daily; the buttons are 133 and 211 px wide at 390, as in the pictures. */
 .deal .actions .btn { min-width: 0; padding: 0 4px; white-space: nowrap; }
 .deal .actions .btn-second:not(:last-child) { flex: 0 0 calc((100% - 10px) * 133 / 344); }
@@ -152,6 +153,24 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .deal .actions .btn-second:not(:last-child) { flex: none; }
   .deal .actions .btn { padding: 0; }
 }
+
+/* "Take one": the headline to y 266, three panels from 268 to 640, the note and the button. --low: all that stands below
+   the panels. A short window takes a little from it, then height from the panels, and their pieces shrink evenly. */
+.pick { --w: min(100vw, 430px); --low: clamp(170px, calc(var(--win) - 586px), 204px); }
+.pick .poster-title { flex: none; }
+/* Drawn whole and then cut once, so no colour shows along an edge. As .poster-art. */
+.offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: none; margin-top: calc(var(--w) * 2 / 390); filter: opacity(1); clip-path: inset(0);
+  height: max(110px, calc(min(var(--w) * 640 / 390, var(--win) - var(--low)) - var(--w) * 268 / 390)); }
+.offer { position: relative; isolation: isolate; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; }
+/* Each panel reaches 1 px under the next one, and below the cut. */
+.offer::before { content: ''; position: absolute; z-index: -1; inset: 0 -1px -2px 0; background: var(--panel); }
+.offer:last-child::before { right: 0; }
+.offer-name { flex: none; padding: 8px 0 0 18px; margin-bottom: 18px; font-size: 19px; line-height: 24px; font-weight: 800; }
+.offer-art { flex: 0 1 auto; display: block; width: 100%; min-height: 0; aspect-ratio: 130 / 144; overflow: visible; }
+.offer:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+.pick-note { padding: calc(18px + (var(--low) - 170px) * 0.4853) 18px 0; font-size: 19px; line-height: 25px; text-wrap: balance; }
+.pick .actions { padding-top: 16px; }
+@media (max-width: 299px) { .offer-name { padding-left: 4px; font-size: 16px; } .pick .actions .btn { white-space: normal; line-height: 22px; } }
 
 /* ---- Sunday special ---------------------------------------------------------------------------
    Always the Black set. These five greys are the only colours that are not in PALETTES. --tile is the kit's own
@@ -338,6 +357,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .help-text > * + * { margin-top: 12px; }
 .help-text h2 { font-size: 19px; font-weight: 800; }
 .help .actions .btn-main { flex: 1 1 auto; }
+/* A little closer where the window is lower than the picture, so it all shows on most phones. */
+@media (max-height: 843px) { .help-text { line-height: 1.26; } .help-text > * + * { margin-top: 8px; } .help .actions { padding-top: 16px; } }
 /* A link inside a sentence: underlined, 44 px tall to touch, without moving the lines around it. */
 .text-link { display: inline-block; line-height: 1.35; padding: 10.75px 0; margin: -10.75px 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
@@ -394,6 +415,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .side .sheet .sheet-label { margin-top: 12px; }
   .side .sheet .sheet-field { height: 52px; scroll-margin: 8px; }
   .side .sheet .actions { padding-top: 12px; }
+
+  /* "Take one": the panels fill the side for the art. Their colours run on under the notch; what is on them does not. */
+  .pick.side .offers { position: absolute; inset: 0 0 auto auto; width: calc(100vw - var(--x) - var(--col) - 8px); height: var(--tall); margin: 0; padding-right: var(--safe-r); overflow: hidden; }
+  .pick.flip.side .offers { inset: 0 auto auto 0; width: calc(var(--x) - 8px); padding: 0 0 0 var(--safe-l); }
+  .pick.side:not(.flip) .offer:last-child::before { right: calc(-1 * var(--safe-r)); }
+  .pick.flip.side .offer:first-child::before { left: calc(-1 * var(--safe-l)); }
+  .pick.side .pick-note { padding: 10px 18px 0; font-size: clamp(16px, calc((var(--col) - 36px) / 15), 19px); line-height: 23px; text-wrap: balance; }
+  @media (max-width: 640px) { .offer-name { padding-left: 12px; } }
 
   .deal.side .actions .btn-second:not(:last-child) { flex-basis: max(104px, calc((100% - 10px) * 133 / 344)); }
 

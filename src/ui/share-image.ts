@@ -3,7 +3,8 @@
 import { PALETTES } from '../../kit/src/poster.js';
 import table from '../../kit/data/headlines.json';
 import { fontsReady } from '../fonts';
-import { posterPieces, sundayPieces, type Shape } from './art';
+import { posterPieces, sundayPieces, type Art, type Shape } from './art';
+import { drawArt, HEAD, mateArt, type ResultArt } from './result-art';
 import type { ShareCard } from '../game/share';
 
 export const IMAGE = { width: 1080, height: 1920 } as const;
@@ -18,10 +19,10 @@ const LOW_UP = 18;
 const TEXT = { size: 16, left: 18, right: 372, line1: 664.5, line2: 682.5 };
 
 // The kit writes transforms as SVG text, such as "translate(390 0) scale(-1 1) translate(0 208)".
-export function parseTransform(tf: string): { op: 'translate' | 'scale'; x: number; y: number }[] {
+export function parseTransform(tf: string): { op: 'translate' | 'scale' | 'rotate'; x: number; y: number }[] {
   return [...tf.matchAll(/(\w+)\(([^)]*)\)/g)].map(([, op, args]) => {
     const [x = 0, y] = args!.trim().split(/[\s,]+/).map(Number);
-    if (op !== 'translate' && op !== 'scale') throw new Error('Unknown transform ' + op);
+    if (op !== 'translate' && op !== 'scale' && op !== 'rotate') throw new Error('Unknown transform ' + op);
     return { op, x, y: y ?? (op === 'scale' ? x : 0) };
   });
 }
@@ -29,7 +30,7 @@ export function parseTransform(tf: string): { op: 'translate' | 'scale'; x: numb
 function put(ctx: CanvasRenderingContext2D, shapes: Shape[]) {
   for (const a of shapes) {
     ctx.save();
-    for (const t of parseTransform(a.tf)) ctx[t.op](t.x, t.y);
+    for (const t of parseTransform(a.tf)) { if (t.op === 'rotate') ctx.rotate(t.x * Math.PI / 180); else ctx[t.op](t.x, t.y); }
     ctx.fillStyle = a.fill;
     ctx.fill(new Path2D(a.d), a.rule);
     ctx.restore();
@@ -44,34 +45,46 @@ function cut(ctx: CanvasRenderingContext2D, text: string, room: number): string 
   return t.replace(/[\s.,/-]+$/, '') + '…';
 }
 
-export function drawCard(ctx: CanvasRenderingContext2D, card: ShareCard) {
-  const { art, lines, foot } = card;
-  if (art.kind === 'run') throw new Error('Not built yet');
-  const P = art.kind === 'daily' ? art.style.palette : PALETTES.find((x) => x.name === 'Black')!;
-  const low = art.kind === 'daily' && art.style.low, up = low ? LOW_UP : 0;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = P.bg;
-  ctx.fillRect(0, 0, IMAGE.width, IMAGE.height);
-  ctx.setTransform(U, 0, 0, U, 0, 0);
-  ctx.textBaseline = 'alphabetic';
-
-  const picture = art.kind === 'daily' ? posterPieces(art.piece, art.n, art.style) : sundayPieces(art.pieces, art.artDay, true, 262);
-  ctx.save();
-  ctx.translate(0, -up);
-  ctx.textAlign = 'center';
-  for (const p of picture.pieces) {
+function putPoster(ctx: CanvasRenderingContext2D, { pieces, cover }: Art) {
+  for (const p of pieces) {
     put(ctx, p.shapes);
     if (!p.digit) continue;
     ctx.fillStyle = p.digit.fill;
     ctx.font = `400 ${p.digit.size}px ${ANTON}`;
     ctx.fillText(String(p.digit.text), p.digit.x, p.digit.y);
   }
-  put(ctx, [picture.cover]);
+  put(ctx, [cover]);
+}
+
+// On the screen the tallest pieces rise between the words at the top. Here they shrink a little, evenly, to keep the
+// margin at the top edge.
+function putResult(ctx: CanvasRenderingContext2D, { shapes, box }: ResultArt) {
+  const k = Math.min(1, (HEAD - LOW_UP - TEXT.left) / (HEAD - box.top));
+  ctx.translate(195 - 195 * k, HEAD - HEAD * k);
+  ctx.scale(k, k);
+  put(ctx, shapes);
+}
+
+export function drawCard(ctx: CanvasRenderingContext2D, card: ShareCard) {
+  const { art, lines, foot } = card;
+  const P = art.kind === 'daily' ? art.style.palette : art.kind === 'run' ? art.palette : PALETTES.find((x) => x.name === 'Black')!;
+  const low = art.kind === 'run' || (art.kind === 'daily' && art.style.low), up = low ? LOW_UP : 0;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = P.bg;
+  ctx.fillRect(0, 0, IMAGE.width, IMAGE.height);
+  ctx.setTransform(U, 0, 0, U, 0, 0);
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.save();
+  ctx.translate(0, -up);
+  ctx.textAlign = 'center';
+  if (art.kind === 'run') putResult(ctx, art.art ? mateArt(art.art.piece, art.art.fill, art.art.king) : drawArt(...art.draw!));
+  else putPoster(ctx, art.kind === 'daily' ? posterPieces(art.piece, art.n, art.style) : sundayPieces(art.pieces, art.artDay, true, 262));
   ctx.restore();
 
   const m = TABLE[lines.join('|')];
   if (!m) throw new Error('No measured headline for "' + lines.join(' ') + '"');
-  const [size, x1, y1, x2, y2] = m, top = low ? 446 - up : art.kind === 'sunday' ? 32 : 40;
+  const [size, x1, y1, x2, y2] = m, top = low ? HEAD - up : art.kind === 'sunday' ? 32 : 40;
   ctx.fillStyle = P.ink;
   ctx.textAlign = 'left';
   ctx.font = `400 ${size}px ${ANTON}`;

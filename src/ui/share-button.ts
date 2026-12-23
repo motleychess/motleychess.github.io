@@ -13,11 +13,11 @@ export interface ShareButton {
   prepare(screen: HTMLElement): void; // call once, with the screen the button is on
 }
 
-export function shareButton(card: ShareCard): ShareButton {
+export function shareButton(card: ShareCard, kind: 'main' | 'second' = 'main'): ShareButton {
   let image: Promise<Blob | null> | null = null, ready: Blob | null = null, screen: HTMLElement | null = null, busy = false;
   const get = () => (image ??= shareImage(card).then((b) => (ready = b)));
 
-  const el = button('Share', 'main', async () => {
+  const el = button('Share', kind, async () => {
     if (busy || !screen) return;
     const own = () => openShareSheet(screen!, { title: 'Share your poster', card, image: get(), from: el, cover: screen!.querySelector<SVGGraphicsElement>('.headline') });
     if (!canSend([new File([''], card.file, { type: 'image/png' })])) { own(); return; }

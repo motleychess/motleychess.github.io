@@ -20,11 +20,16 @@ export function describe(pieces: string[]): string {
 }
 
 // board: 64 entries, capitals are the player. Pieces sorted king first, pawns last.
-export function armyStrip(board: (string | null)[], white: boolean, label: string): HTMLElement {
+// lost: pieces that are gone for good, faded, after the others.
+export function armyStrip(board: (string | null)[], white: boolean, label: string, lost: string[] = []): HTMLElement {
   const mine = board.filter((p): p is string => !!p && (p === p.toUpperCase()) === white).map((p) => p.toLowerCase());
   mine.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const pts = points(board, white);
-  return h('section', { class: 'army', 'aria-label': `${label}: ${pts} points. ${describe(mine)}` },
+  return h('section', { class: 'army', 'aria-label': `${label}: ${pts} points. ${describe(mine)}${lost.length ? `. Lost: ${describe(lost)}` : ''}` },
     h('p', { class: 'army-head', 'aria-hidden': 'true' }, h('span', {}, label), h('span', {}, pts)),
-    h('p', { class: 'army-pieces', 'aria-hidden': 'true' }, ...mine.map(pieceIcon)));
+    h('p', { class: 'army-pieces', 'aria-hidden': 'true' }, ...mine.map(pieceIcon), ...lost.map((t) => {
+      const icon = pieceIcon(t);
+      icon.classList.add('is-lost');
+      return icon;
+    })));
 }

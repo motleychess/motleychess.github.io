@@ -25,7 +25,8 @@ const FEET: [string, (y: string) => string][] = [
   ['V200z', (y) => `V${y}H44z`], // knight
 ];
 const sizeOf = (a: Shape) => Number(/scale\((\.?\d[\d.]*)\)[^(]*$/.exec(a.tf)?.[1]);
-function deeper(a: Shape): Shape {
+// The same piece, reaching a little way below the line it stands on.
+export function deeper(a: Shape): Shape {
   const size = sizeOf(a), foot = FEET.find(([f]) => a.d.includes(f));
   if (!foot || !size) return a;
   return { ...a, d: a.d.replace(foot[0], foot[1]((200 + UNDER / size).toFixed(1))) };

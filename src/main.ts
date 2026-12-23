@@ -13,6 +13,10 @@ import { dailySolved } from './screens/daily-solved';
 import { beatPoster } from './screens/beat-poster';
 import { beatBoard } from './screens/beat-board';
 import { beatResult, dareBroken } from './screens/beat-result';
+import { runPoster } from './screens/run-poster';
+import { runPick } from './screens/run-pick';
+import { runBoard } from './screens/run-board';
+import { runEnd } from './screens/run-end';
 import { help } from './screens/help';
 import { wall } from './screens/wall';
 
@@ -27,6 +31,10 @@ for (const name of ['beat-poster', 'dare-open'] as const) register(name, beatPos
 for (const name of ['beat-board', 'beat-check'] as const) register(name, beatBoard(name));
 for (const name of ['beat-won', 'beat-dare', 'beat-lost', 'beat-draw', 'dare-won', 'dare-even', 'dare-lost'] as const) register(name, beatResult(name));
 register('dare-broken', dareBroken);
+for (const name of ['run-start', 'run-round'] as const) register(name, runPoster(name));
+register('run-pick', runPick);
+register('run-board', runBoard);
+register('run-end', runEnd);
 register('help', help);
 register('wall', wall);
 

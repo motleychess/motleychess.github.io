@@ -1,11 +1,11 @@
 // Result posters, shared by all modes: the art, a low headline, a note and the buttons.
-import { drawPiece, headBeside, headline, HEADLINE_TOP, placeHeadline, roomBeside, sideMargin, tileScale, tilesBeside } from './poster';
+import { drawShape, headBeside, headline, placeHeadline, roomBeside, sideMargin, tileScale, tilesBeside } from './poster';
 import { onResize, sideways } from './sideways';
+import { drawArt, HEAD, mateArt, type ArtBox, type ResultArt } from './result-art';
 import { button, buttonRow } from './controls';
 import { shareButton } from './share-button';
 import { h, s } from './dom';
 import { dayMonth } from '../game/daily';
-import { drawLook } from '../game/game';
 import type { ShareCard } from '../game/share';
 import { monthOf } from '../game/wall';
 import type { Nav } from '../router';
@@ -44,14 +44,9 @@ function fitName(row: HTMLElement, words: HTMLElement, bdi: HTMLElement, name: s
 
 // Poster coordinates, as the pictures at 390 x 844: the headline block starts at y 446 (low layout),
 // the date row ends at y 52.
-export const HEAD = HEADLINE_TOP.low; // 446
 const HEAD_H = 218; // to the bottom of the 664 frame
 const ROW = 52;
 const GAP = 8; // between the date row and the art, when the art keeps fully below it
-
-// The top of the art, and the span (x0 to x1) of whatever rises above the date row's bottom.
-// tiles: it runs from side to side.
-export interface ArtBox { top: number; rise: [number, number] | null; tiles?: true }
 
 // Fits the poster to its box. The headline keeps its measured size (scaled only with the column, as every poster)
 // and sits at the bottom. The art scales evenly into the space above it, never cropped. Only the part named in
@@ -96,48 +91,10 @@ function fitSideways(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, bo
   art.setAttribute('transform', `translate(${(box.width - margin - (room - margin + width * k) / 2 - x * k).toFixed(2)} ${(box.height - (y + height) * k).toFixed(2)}) scale(${k.toFixed(4)})`);
 }
 
-// The mating piece, large, with the king of the other side lying at its foot, base to the left.
-// The piece stands on y 432 of the poster, above the headline.
-// Each piece: its transform, its top, and the span (x0 to x1) of whatever rises above the date row's bottom.
-const LARGE = 'translate(-15 12) scale(2.1)';
-const PIECES: Record<string, ArtBox & { tf: string }> = {
-  n: { tf: LARGE, top: 16.2, rise: [190.6, 241.8] },
-  q: { tf: LARGE, top: 12, rise: [165.6, 224.4] },
-  b: { tf: LARGE, top: 20.4, rise: [170, 221] },
-  p: { tf: 'translate(3.2 48.4) scale(1.918)', top: 60, rise: null }, // its wide head would touch a long date
-  k: { tf: LARGE, top: 12, rise: [138, 252] },
-  // A little smaller too, so its battlements stay clear of the date row.
-  r: { tf: 'translate(-5 32) scale(2)', top: 60, rise: null },
-};
-
-// A fallen king, his base to the left. x and y: the top left corner of his base; k: his size. He is 200 k long and
-// 136 k wide. turned: his base to the right instead, and x and y its bottom right corner.
-export const fallenKing = (fill: string, x: number, y: number, k: number, turned = false) =>
-  drawPiece('k', fill, turned ? `translate(${x - 200 * k} ${y + 32 * k}) scale(${k}) rotate(-90)` : `translate(${x + 200 * k} ${y - 32 * k}) scale(${k}) rotate(90)`);
-
 export interface Picture { art: SVGElement; box: ArtBox } // a <g> in poster coordinates, from box.top down to HEAD
-export const picture = (box: ArtBox, ...shapes: SVGElement[]): Picture => ({ art: s('g', { 'aria-hidden': 'true', class: 'solved-pieces' }, ...shapes), box });
-
-export function matePicture(piece: string, fill: string, king: string): Picture {
-  const p = PIECES[piece] ?? PIECES.q!;
-  return picture(p, drawPiece(piece in PIECES ? piece : 'q', fill, p.tf), fallenKing(king, 234, 338.2, 0.69));
-}
-
-// A draw: two kings of the same size, in one of three pictures (drawLook). For the colours see drawColours.
-export function drawPicture(yours: string, theirs: string, moves: number): Picture {
-  const block = (d: string, fill: string) => s('path', { d, fill });
-  const look = drawLook(moves), box: ArtBox = { top: 60, rise: null, tiles: true };
-  // Both have fallen.
-  if (look === 0) return picture({ top: 60, rise: null }, fallenKing(yours, 18, 60, 1.34), fallenKing(theirs, 372, 432, 1.34, true));
-  // Two tiles. The first reaches a little way under the second, starting 1 unit in from the corners, and where a foot
-  // stands on a tile's edge, the tile leaves that edge to the foot: so no colour shows through as a thin line.
-  if (look === 1) return picture(box, // side by side, one king upside down
-    block('M0 60H195V61H203V431H195V432H184.9V428H10.1V432H0z', theirs), block('M195 60H205.1V64H379.9V60H390V432H195z', yours),
-    drawPiece('k', yours, 'translate(-32.5 172) scale(1.3)'), drawPiece('k', theirs, 'translate(422.5 320) scale(1.3) rotate(180)'));
-  return picture(box, // one above the other, both fallen, with 18 on three sides
-    block('M0 60H390V246H389V254H1V246H0z', theirs), block('M0 246H390V432H0z', yours),
-    fallenKing(yours, 18, 78, 150 / 136), fallenKing(theirs, 372, 414, 150 / 136, true));
-}
+export const picture = ({ shapes, box }: ResultArt): Picture => ({ art: s('g', { 'aria-hidden': 'true', class: 'solved-pieces' }, ...shapes.map(drawShape)), box });
+export const matePicture = (piece: string, fill: string, king: string) => picture(mateArt(piece, fill, king));
+export const drawPicture = (yours: string, theirs: string, moves: number) => picture(drawArt(yours, theirs, moves));
 
 export interface ResultOpts {
   row: HTMLElement; // a dateRow

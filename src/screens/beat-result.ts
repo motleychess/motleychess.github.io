@@ -9,7 +9,8 @@ import { applyTheme } from '../ui/theme';
 import { button, buttonRow } from '../ui/controls';
 import { openDareSheet } from '../ui/dare-sheet';
 import { posterArt } from '../ui/poster';
-import { dateRow, drawPicture, fallenKing, matePicture, named, picture, resultFrame } from '../ui/result';
+import { dateRow, drawPicture, matePicture, named, picture, resultFrame } from '../ui/result';
+import { fallenKing } from '../ui/result-art';
 import { ignoreRepeatTap } from '../ui/taps';
 import type { Route, Nav, Screen } from '../router';
 
@@ -59,7 +60,7 @@ export const dareBroken: Screen<Broken> = {
     applyTheme(P);
     const frame = resultFrame({
       row: dateRow(v.left), lines: v.lines, ink: P.ink,
-      picture: picture({ top: 191.3, rise: null }, fallenKing(P.inks[0]!, 18, 191.3, 1.77)),
+      picture: picture({ box: { top: 191.3, rise: null }, shapes: [fallenKing(P.inks[0]!, 18, 191.3, 1.77)] }),
       note: v.note.map((line) => [line]), actions: buttonRow(button(v.main, 'main', () => go(nav, todaysRoute()))),
     });
     frame.classList.add('deal');

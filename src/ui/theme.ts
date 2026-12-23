@@ -1,4 +1,5 @@
 import type { PALETTES } from '../../kit/src/poster.js';
+import { contrast } from '../game/palettes';
 
 export type Palette = (typeof PALETTES)[number];
 
@@ -23,4 +24,13 @@ export function applyTheme(P: Palette) {
   // Wide screens: the column sits on the opponent colour, or white in Black (where them equals bg).
   r.setProperty('--outside', P.them === P.bg ? '#ffffff' : P.them);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', P.bg);
+}
+
+// The colour of the name and the piece on panel k of "Take one", which has the set's colour inks[k]: the one that reads
+// best. But a panel in the button's colour looks like the button, as in run-pick.png, unless the piece would then be the
+// colour of the ground it stands on.
+export function panelInk(P: Palette, k: number): string {
+  const panel = P.inks[k]!;
+  if (panel === P.btn && P.on !== P.bg) return P.on;
+  return [P.ink, P.them, ...P.inks, P.on].reduce((a, b) => (contrast(b, panel) > contrast(a, panel) ? b : a));
 }
