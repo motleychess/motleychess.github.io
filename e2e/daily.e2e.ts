@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { allMoves, parse } from '../kit/src/chess.js';
 import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, seeResult, solveIt, solvePuzzle, square,
   squareName, tapMove, watchErrors } from './helpers';
+import { lastBoardFor, listen, said, showsLastBoard } from './beat';
 
 // Step 2, Daily. "Done when": Monday to Saturday can be solved, wrong moves slide
 // back, and a reload keeps progress.
@@ -655,4 +656,21 @@ test('Back and Forward move the focus to the headline on weekday screens and hel
   await reach('daily-poster');
   await page.goForward();
   await reach('daily-solved');
+});
+
+// Was a bug, found on the Beat board: with reduced motion the result cut in before the mate was announced or seen.
+test('with reduced motion the mate that ends the puzzle is announced, and stays on screen for a moment', async ({ page }) => {
+  await listen(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openOn(page, '2027-01-04T12:00:00');
+  await solveIt(page).tap();
+  const p = puzzleFor(2027, 1, 4);
+  await tapMove(page, p.from, p.to);
+  await readyToFinish(page);
+  const [from, to] = (await matesOnScreen(page))[0]!;
+  await showsLastBoard(page);
+  await tapMove(page, from, to);
+  await expectScreen(page, 'daily-solved');
+  expect(await lastBoardFor(page)).toBeGreaterThan(400);
+  expect(await said(page)).toMatch(/mate/i);
 });

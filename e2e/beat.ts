@@ -46,6 +46,13 @@ export const listen = (page: Page) => page.addInitScript(() => {
     for (const e of document.querySelectorAll('[aria-live]')) if (e.textContent && w.said.at(-1) !== e.textContent) w.said.push(e.textContent);
   }).observe(document, { childList: true, subtree: true, characterData: true });
 });
+/** Times how long the final position stays on screen: from the last change on the board until the board goes. */
+export const showsLastBoard = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { last: number; gone: number }, board = document.querySelector('.board')!;
+  new MutationObserver(() => { w.last = performance.now(); }).observe(board, { attributes: true, subtree: true, attributeFilter: ['aria-label'] });
+  new MutationObserver((_, o) => { if (!board.isConnected) { w.gone = performance.now(); o.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
+});
+export const lastBoardFor = (page: Page) => page.evaluate(() => { const w = window as unknown as { last: number; gone: number }; return w.gone - w.last; });
 export const said = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said.join(' | '));
 export const btn = (page: Page, name: string | RegExp) => page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
 export const expectScreen2 = (page: Page, name: RegExp) => expect(page.locator('html')).toHaveAttribute('data-screen', name);

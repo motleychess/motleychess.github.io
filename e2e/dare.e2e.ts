@@ -71,7 +71,7 @@ for (const [kind, raw, shown] of names) {
   });
 }
 
-// BUG (low): a line break in an edited name splits the top row over two lines, and a name of invisible characters
+// Were bugs: a line break in an edited name split the top row over two lines, and a name of invisible characters
 // reads " dares you".
 test('an edited name with a line break keeps the top row on one line', async ({ page }) => {
   await calm(page);
@@ -88,6 +88,32 @@ test('a name of invisible characters only counts as no name', async ({ page }) =
   await page.goto(linkOf(WIN, 24, '%E2%80%8B'));
   await expect(page.getByText('A friend dares you')).toBeVisible();
 });
+
+for (const [kind, raw, shown] of [
+  ['a zero-width joiner and spaces', ' \u200D \uFEFF ', 'A friend'], ['Hangul filler', '\u3164\u3164', 'A friend'], ['blank Braille', '\u2800', 'A friend'], ['tag characters', '\u{E0041}\u{E0042}', 'A friend'],
+  ['only text-direction marks', '\u202E\u2066', 'A friend'], ['only control characters', '\0\x07\t\r\n', 'A friend'], ['a tab and a bell inside', 'a\t\x07b', 'a b'], ['line separators', 'a\u2028\u2029b', 'a b'],
+  ['a right-to-left override', '\u202Elive', '\u202Elive'], ['an open isolate', 'Sam\u2067', 'Sam\u2067'],
+] as const) {
+  test(`a name from a link with ${kind}`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await calm(page);
+    await page.goto(linkOf(WIN, 5, encodeURIComponent(raw)));
+    await expectScreen(page, 'dare-open');
+    const left = page.locator('.date-row > span').first();
+    expect(await left.evaluate((e) => e.textContent)).toBe(`${shown} dares you`);
+    // The words after the name stay to the right of it, on the same line.
+    const [row, after] = await left.evaluate((e) => {
+      const range = document.createRange(), last = e.lastChild!;
+      range.selectNodeContents(last);
+      return [e.getBoundingClientRect(), range.getBoundingClientRect()].map((r) => [r.top, r.right, r.height]);
+    });
+    expect(Math.abs(after![1]! - row![1]!)).toBeLessThan(2);
+    expect(row![2]!).toBeLessThan(30);
+    await winDare(page);
+    await expect(page.locator('main')).toContainText(`${shown === 'A friend' ? 'Your friend' : shown} took 5.`);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('a link without its last full stop still works', async ({ page }) => {
   await calm(page);
@@ -160,7 +186,7 @@ test('a dare works with storage blocked', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-for (const [target, screen, title] of [[5, 'dare-won', 'Beat by three'], [2, 'dare-even', 'Dead even'], [1, 'dare-lost', 'Missed by one'], [23, 'dare-won', 'Beat by 21'], [99, 'dare-won', 'Beat by 97']] as const) {
+for (const [target, screen, title] of [[5, 'dare-won', 'Beat by three'], [2, 'dare-even', 'Dead even'], [1, 'dare-lost', 'Missed by one'], [17, 'dare-won', 'Beat by fifteen'], [18, 'dare-won', 'Beat by 16'], [22, 'dare-won', 'Beat by 20'], [23, 'dare-won', 'Beat by 21'], [99, 'dare-won', 'Beat by 97']] as const) {
   test(`winning in 2 against ${target} reads "${title}"`, async ({ page }) => {
     await calm(page);
     await page.goto(linkOf(WIN, target, 'Sam'));
@@ -171,6 +197,35 @@ for (const [target, screen, title] of [[5, 'dare-won', 'Beat by three'], [2, 'da
     await btn(page, 'Try again').tap();
     await expectScreen(page, 'beat-board');
     await expect(note(page)).toContainText(`Move 1. Beat ${target}.`);
+  });
+}
+
+for (const [moves, title] of [[17, 'Missed by fifteen'], [18, 'Missed by 16'], [22, 'Missed by 20'], [100, 'Missed by 98']] as const) {
+  test(`winning in ${moves} against ${moves - (title.endsWith('fifteen') ? 15 : +title.slice(10))} reads "${title}"`, async ({ page }) => {
+    // Own moves are only recorded in the saved game, and a dare allows no undone ones, so the count is set on the way in.
+    const target = moves - (title.endsWith('fifteen') ? 15 : +title.slice(10));
+    await calm(page);
+    await page.goto('/?screen=dare-lost');
+    await page.evaluate(([m, t]) => { const s = history.state; s.params.moves = m; s.params.dare.moves = t; history.replaceState(s, '', '/'); history.pushState({ name: 'help', params: null }, ''); history.back(); }, [moves, target]);
+    await expect(headline(page)).toHaveAccessibleName(title);
+  });
+}
+
+for (const [set, paletteIndex] of [['Yellow', 1], ['Paper', 8]] as const) {
+  test(`in ${set} a won dare is not in the colours of a lost one`, async ({ page }) => {
+    await calm(page);
+    const seen: string[] = [];
+    for (const target of [5, 1]) {
+      await page.goto('about:blank');
+      await page.goto(linkOf({ ...WIN, look: { ...WIN.look, paletteIndex } }, target, 'Sam'));
+      await winDare(page);
+      await expectScreen(page, target === 5 ? 'dare-won' : 'dare-lost');
+      seen.push(await page.locator('.frame').evaluate((e) => { const c = getComputedStyle(e); return `${c.backgroundColor}|${c.color}`; }));
+    }
+    const [won, lost] = seen.map((v) => v.split('|'));
+    expect(won![0]).not.toBe(lost![0]);
+    expect(won![1]).not.toBe(lost![1]);
+    expect(won![1], 'dark text').toMatch(/^rgb\((\d\d?), (\d\d?), (\d\d?)\)$/);
   });
 }
 
@@ -264,12 +319,12 @@ test('without a share sheet only Copy link shows, Enter copies, and a refused co
   await page.evaluate(() => { (window as any).refuse = true; });
   await page.waitForTimeout(450);
   await btn(page, 'Copied').tap();
-  await expect(dialog(page)).toContainText(WIN.armies);
+  await expect(page.locator('.sheet-address')).toHaveValue(new RegExp(WIN.armies));
   await name.fill('Ann');
   await expect(page.locator('.sheet-address')).toBeHidden();
 });
 
-// BUG (low): the field counts an emoji as two characters, so only six fit, while a link holds twelve.
+// Was a bug: the field counted an emoji as two characters, so only six fitted, while a link holds twelve.
 test('12 characters that are emoji fit in the name, as in a link', async ({ page }) => {
   await openSheet(page, none);
   await page.getByLabel('Your name (optional)').focus();
@@ -277,6 +332,85 @@ test('12 characters that are emoji fit in the name, as in a link', async ({ page
   await btn(page, 'Copy link').tap();
   await expect(btn(page, 'Copied')).toBeVisible();
   expect(await copied(page)).toContain('.' + encodeURIComponent('🐎'.repeat(12)));
+});
+
+// The link must carry exactly what the field shows, however it got there.
+const family = '👩‍👩‍👧‍👦'; // one picture, seven characters in a link
+test('the name field: typing in the middle, pasting, deleting and joined emoji', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openSheet(page, none);
+  const name = page.getByLabel('Your name (optional)');
+  const linked = async () => {
+    await page.waitForTimeout(450);
+    await page.evaluate(() => { (window as any).copied = ''; });
+    await name.press('Enter');
+    await expect.poll(() => copied(page)).not.toBe('');
+    return decodeURIComponent((await copied(page)).split('.').at(-1)!);
+  };
+  const paste = async (text: string) => { await name.fill(''); await page.keyboard.insertText(text); };
+  await paste('ABCDEFGHIJKL');
+  await name.evaluate((e: HTMLInputElement) => e.setSelectionRange(3, 3));
+  await page.keyboard.type('xy');
+  expect(await name.evaluate((e: HTMLInputElement) => e.selectionStart), 'the caret stays where the typing is').toBe(5);
+  expect((await name.inputValue()).slice(0, 5)).toBe('ABCxy');
+  expect(await name.inputValue()).toHaveLength(12);
+  expect(await linked()).toBe(await name.inputValue());
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  expect(await name.inputValue()).toBe('ABCDEFGHIJ');
+  await page.keyboard.press('Delete');
+  expect(await linked()).toBe('ABCEFGHIJ');
+  await paste('Bartholomew the Third of Somewhere');
+  expect(await name.inputValue()).toBe('Bartholomew ');
+  expect(await linked()).toBe('Bartholomew');
+  for (const [text, kept] of [[family + family, family], ['Sam ' + family, 'Sam ' + family], ['Samuel' + family, 'Samuel'], ['👍🏽'.repeat(7), '👍🏽'.repeat(6)], ['🇬🇷'.repeat(7), '🇬🇷'.repeat(6)], ['e\u0301'.repeat(8), 'e\u0301'.repeat(6)], ['', '']] as const) {
+    await paste(text);
+    expect(await name.inputValue()).toBe(kept);
+    expect(await linked()).toBe(kept);
+  }
+  await paste('Ann ' + family);
+  await page.keyboard.press('Backspace');
+  expect(await linked()).toBe((await name.inputValue()).trim());
+  expect(errors).toEqual([]);
+});
+
+for (const width of [320, 390]) {
+  test(`a refused copy at ${width} px: the whole link can be reached and read with the keyboard`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await openSheet(page, none);
+    await page.evaluate(() => { (window as any).refuse = true; });
+    await page.getByLabel('Your name (optional)').fill('🐎'.repeat(12)); // the longest link
+    await page.getByLabel('Your name (optional)').press('Enter');
+    const address = page.locator('.sheet-address');
+    await expect(address).toBeInViewport({ ratio: 1 });
+    for (const b of await dialog(page).getByRole('button').all()) await expect(b).toBeInViewport({ ratio: 1 });
+    const want = `http://localhost:4173${linkOf(WIN, 2, encodeURIComponent('🐎'.repeat(12)))}`;
+    await expect(address).toHaveValue(want);
+    await page.keyboard.press('Tab');
+    await expect(address).toBeFocused();
+    const hidden = () => address.evaluate((e) => e.scrollWidth - e.clientWidth - e.scrollLeft);
+    for (let i = 0; i < 80 && (await hidden()) > 1; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(60); }
+    expect(await hidden(), 'the end of the link can be scrolled to').toBeLessThanOrEqual(1);
+  });
+}
+
+// BUG (low): the address takes focus only because Chrome lets a scrolling box have it (it has no tabindex, and Safari
+// does not), and Select all there takes every word on the sheet, so the link cannot be copied alone without a mouse.
+test('a refused copy: the link alone can be selected with the keyboard', async ({ page }) => {
+  await openSheet(page, none);
+  await page.evaluate(() => { (window as any).refuse = true; });
+  const name = page.getByLabel('Your name (optional)');
+  await name.fill('Sam');
+  await name.press('Enter');
+  await expect(page.locator('.sheet-address')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('ControlOrMeta+a');
+  // A read-only field keeps its own selection, so look there as well.
+  const picked = await page.evaluate(() => {
+    const a = document.activeElement as HTMLInputElement;
+    return typeof a.selectionStart === 'number' ? a.value.slice(a.selectionStart, a.selectionEnd!) : getSelection()!.toString();
+  });
+  expect(picked.trim()).toBe(`http://localhost:4173${linkOf(WIN, 2, 'Sam')}`);
 });
 
 test('Escape, Back and the cross each close the sheet only; Forward does not break the page', async ({ page }) => {

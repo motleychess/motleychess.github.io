@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { expectScreen, headline, readBoard, square, watchErrors } from './helpers';
-import { btn, DATE, GAMES, listen, move, said, replied, resume, savedGame, turn } from './beat';
+import { btn, DATE, GAMES, lastBoardFor, listen, move, said, showsLastBoard, replied, resume, savedGame, turn } from './beat';
 import { note } from './hunt';
 
 // Step 5, a full game on your own deal.
@@ -79,14 +79,16 @@ for (const kind of ['stalemate', 'fifty', 'repetition'] as const) {
   });
 }
 
-// BUG (low): with reduced motion the result replaces the board at once, before the page has said the last move, so
-// "They play …, checkmate" is never read out, and the position that ended the game is never seen.
+// Was a bug: with reduced motion the result replaced the board at once, before the page had said the last move, so
+// "They play …, checkmate" was never read out, and the position that ended the game was never seen.
 for (const kind of ['win', 'lose', 'stalemate'] as const) {
   test(`with reduced motion the move that ends the game is still announced: ${kind}`, async ({ page }) => {
     await listen(page);
     await resume(page, GAMES[kind]);
+    await showsLastBoard(page);
     await move(page, GAMES[kind].last);
     await expect(page.locator('html')).toHaveAttribute('data-screen', /beat-(won|lost|draw)/);
+    expect(await lastBoardFor(page)).toBeGreaterThan(400);
     expect(await said(page)).toMatch(kind === 'win' ? /Checkmate. You win/ : kind === 'lose' ? /Checkmate. You lose/ : /A draw. Nobody wins/);
   });
 }

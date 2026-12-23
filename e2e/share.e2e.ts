@@ -191,7 +191,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { wi
     await toResult(page);
     await button(page, 'Share').tap();
     await button(page, 'Copy link').tap();
-    await expect(sheet(page).getByText('http://localhost:4173/', { exact: true })).toBeVisible();
+    await expect(sheet(page).getByLabel('The address is')).toHaveValue('http://localhost:4173/');
     for (const b of await sheet(page).getByRole('button').all()) {
       const r = (await b.boundingBox())!;
       expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44);

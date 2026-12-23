@@ -143,9 +143,10 @@ export function shortName(name: string): string {
   }
   return out;
 }
-// Line breaks and other control characters become a space. A name with nothing to see in it is no name.
+// Line breaks and other control characters become a space, and half an emoji, which no link can hold, is dropped.
+// A name with nothing to see in it is no name.
 export function cleanName(name: string): string {
-  const out = shortName(name.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim()).trim();
+  const out = shortName(name.replace(/\p{Cs}/gu, '').replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim()).trim();
   return /[^\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u.test(out) ? out : '';
 }
 

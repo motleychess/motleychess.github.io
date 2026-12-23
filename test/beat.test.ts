@@ -205,9 +205,10 @@ describe('dare links', () => {
       expect(linkRoute(hash(link(deal, sent).url))).toMatchObject({ name: 'dare-open', params: { dare: { name: got, moves: 24 } } });
     }
     const family = '\u{1f468}\u200d\u{1f469}\u200d\u{1f467}'; // one emoji, five characters
-    for (const [sent, got] of [['a\nb', 'a b'], ['a\r\n\tb\u2028c', 'a b c'], ['\u200b', ''], ['\u200b\u3164\ufe0f \u2800', ''], ['\u202eSam', '\u202eSam'], [family.repeat(3), family.repeat(2)]] as const) {
+    for (const [sent, got] of [['a\nb', 'a b'], ['a\r\n\tb\u2028c', 'a b c'], ['\u200b', ''], ['\u200b\u3164\ufe0f \u2800', ''], ['\u202eSam', '\u202eSam'], ['Sam\ud83d', 'Sam'], ['\udc34🐴\ud83d', '🐴'], ['\ud83d', ''], [family.repeat(3), family.repeat(2)]] as const) {
       expect(cleanName(sent)).toBe(got);
       expect(cleanName(got)).toBe(got);
+      expect(linkRoute(hash(link(deal, sent).url))).toMatchObject({ params: { dare: { name: got } } });
     }
     // A chat app may leave the last full stop out of the address.
     expect(linkRoute(hash(link(deal, '').url).slice(0, -1))).toMatchObject({ name: 'dare-open', params: { dare: { name: '' } } });

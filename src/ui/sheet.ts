@@ -21,6 +21,12 @@ export interface Sheet {
   say(text: string): void; // to screen readers
 }
 
+// The address on one line, all of it selected as soon as it is reached, by key or by touch.
+const address = (url: string) => {
+  const all = (e: Event) => (e.target as HTMLInputElement).select();
+  return h('input', { type: 'text', id: 'sheet-address', class: 'sheet-address', readonly: true, value: url, onfocus: all, onclick: all });
+};
+
 // "Copy link", and the address to select by hand where copying is refused. message: asked for at each press.
 export function copyLink(kind: 'main' | 'second', message: () => { text: string; url: string }, sheet: () => Sheet) {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -32,7 +38,7 @@ export function copyLink(kind: 'main' | 'second', message: () => { text: string;
     let done = true;
     try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { done = false; }
     sheet().say(done ? 'Copied' : 'Could not copy. The address is shown above the buttons.');
-    if (!done) refused.replaceChildren(h('p', {}, 'Could not\u00a0copy. The\u00a0address\u00a0is:'), h('p', { class: 'sheet-address' }, ...url.split(/(?<=[/.-])(?=[^/])/).flatMap((part) => [part, h('wbr', {})])));
+    if (!done) refused.replaceChildren(h('label', { for: 'sheet-address' }, 'Could not\u00a0copy. The\u00a0address\u00a0is:'), address(url));
     show(!done);
     sheet().fit();
     clearTimeout(timer);
