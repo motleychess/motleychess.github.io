@@ -126,10 +126,12 @@ export function openSheet(screen: HTMLElement, { title, body, actions, from, cov
     const view = window.visualViewport;
     sheet.style.marginBottom = sheet.style.maxHeight = '';
     sheet.classList.remove('is-tight');
-    if (!field || !view || view.scale > 1.01 || view.offsetTop + view.height > window.innerHeight - 1) return;
-    sheet.style.marginTop = `${view.offsetTop}px`;
-    sheet.style.maxHeight = `${view.height}px`;
-    sheet.classList.toggle('is-tight', sheet.scrollHeight > view.height + 1);
+    if (!field || !view || view.scale > 1.01) return;
+    if (view.offsetTop + view.height < window.innerHeight - 1) {
+      sheet.style.marginTop = `${view.offsetTop}px`;
+      sheet.style.maxHeight = `${view.height}px`;
+    }
+    sheet.classList.toggle('is-tight', sheet.scrollHeight > sheet.clientHeight + 1);
     if (document.activeElement === field) field.scrollIntoView({ block: 'nearest' });
   };
 

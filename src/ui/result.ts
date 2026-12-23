@@ -134,10 +134,9 @@ export interface ResultOpts {
 
 // The frame of every result: the row, the poster with a low headline, the note and the buttons.
 export function resultFrame({ row, lines, ink, picture: p, note, actions }: ResultOpts): HTMLElement {
-  let svg: SVGElement, held = ''; // for the layout held sideways: flip puts the art on the left, tiled is a Sunday's grid
+  let svg: SVGElement, held = ''; // for the layout held sideways: flip puts the art on the left
   if ('art' in p) {
     svg = s('svg', { viewBox: `0 0 390 ${HEAD + HEAD_H}`, class: 'solved-art', role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: 'xMidYMax meet' });
-    if (p.box.tiles) held = ' tiled';
     const head = headline(lines, HEAD, ink) as SVGGElement;
     svg.append(p.art, head);
     onResize(svg, () => fit(svg as SVGSVGElement, p.art as SVGGElement, head, row, p.box));

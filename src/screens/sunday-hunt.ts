@@ -14,7 +14,7 @@ import { arrowGrid } from '../ui/grid';
 import { bigMark, inkLeft, inkRight, pieceMark, squareMark, sundayTheme, type Mark } from '../ui/hidden';
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
-import { fitBeside, sideways } from '../ui/sideways';
+import { fitBeside, sideways, type Longest } from '../ui/sideways';
 import { ignoreRepeatTap, ignoreRepeats } from '../ui/taps';
 import { h } from '../ui/dom';
 import type { Nav, Screen } from '../router';
@@ -36,12 +36,14 @@ function describe(c: HuntCell): string {
 // The large figure stands on the board at the right, as large as it can be without touching the words or the top.
 // Whole if that is at least MIN of full size. Otherwise a piece may run off the right edge a little, like the weekday
 // figure. It is decoration, so where even the smallest size does not fit (200% zoom) it is left out.
+// The longest lines, for the layout held sideways.
+const LONGEST: Longest = { title: ['the bishop', 'the knight', 'the queen', 'to place'], note: ['Red numbers don’t fit.', 'Every number fits.', 'Tap a closed square.', 'You woke the bishop.', 'Twenty-seven looks,'] };
 const NATURAL_TOP = 34, MIN = 0.7, SMALLEST = 0.4, CROP = 0.2;
 function fitFigure(top: HTMLElement, words: HTMLElement[], svg: SVGSVGElement, m: Mark) {
   const box = top.getBoundingClientRect();
   if (!box.width) return;
-  // Held sideways it stands above the tray instead. A number stands on 178 and rises a little out of its frame.
-  if (sideways(top)) return fitBeside(top, words, svg, { left: inkLeft(m), right: inkRight(m), ...('piece' in m ? { top: 2, bottom: 200 } : { top: -4, bottom: 178 }) });
+  // Held sideways it stands above the tray instead. A number stands on 178.
+  if (sideways(top)) return fitBeside(top, top.querySelector('h1')!, top.querySelector('p')!, LONGEST, svg, { right: inkRight(m), bottom: 'piece' in m ? 200 : 178 });
   svg.style.top = '';
   const range = document.createRange();
   const rows = words.filter((w) => w.textContent).map((w) => {

@@ -4,6 +4,9 @@ import { h, s } from './dom';
 
 export type Mode = 'daily' | 'beat' | 'run';
 
+// The Run comes in step 7. Until then its button and its part of help are hidden. True brings both back.
+export const SHOW_RUN = false;
+
 // The main button is filled and about twice as wide as the secondary one, which is outlined.
 export function button(text: string, kind: 'main' | 'second', onclick?: () => void): HTMLButtonElement {
   return h('button', { type: 'button', class: 'btn btn-' + kind, onclick }, text);
@@ -28,7 +31,7 @@ export interface ModeRowOpts { current?: Mode; go: (to: Mode | 'wall' | 'help') 
 export function modeRow({ current, go }: ModeRowOpts): HTMLElement {
   const tab = (m: Mode, label: string) => h('button', { type: 'button', class: 'mode', 'aria-current': m === current ? 'page' : undefined, onclick: () => go(m) }, label);
   return h('nav', { class: 'mode-row', 'aria-label': 'Modes' },
-    tab('daily', 'Daily'), tab('beat', 'Beat'), tab('run', 'Run'),
+    tab('daily', 'Daily'), tab('beat', 'Beat'), SHOW_RUN && tab('run', 'Run'),
     h('span', { class: 'mode-gap' }),
     h('button', { type: 'button', class: 'mode-icon', 'aria-label': 'Poster wall', onclick: () => go('wall') }, gridIcon()),
     h('button', { type: 'button', class: 'mode-icon mode-help', 'aria-label': 'Help', onclick: () => go('help') }, '?'));

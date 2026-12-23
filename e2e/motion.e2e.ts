@@ -81,7 +81,7 @@ for (const [kind, [iso, main, screen]] of Object.entries(DAYS)) {
   test(`${kind}: every poster button works while the pieces slide in`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.clock.setFixedTime(new Date(iso));
-    for (const [name, opens] of [['Daily', screen], ['Beat', 'beat-poster'], ['Run', screen], ['Poster wall', 'wall'], ['Help', 'help'],
+    for (const [name, opens] of [['Daily', screen], ['Beat', 'beat-poster'], ['Poster wall', 'wall'], ['Help', 'help'],
       [main, kind === 'Sunday' ? 'sunday-rules' : 'daily-board']] as const) {
       await page.goto('/');
       await expectScreen(page, screen);

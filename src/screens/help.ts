@@ -2,7 +2,7 @@
 import { PALETTES } from '../../kit/src/poster.js';
 import { applyTheme } from '../ui/theme';
 import { headPicture } from '../ui/poster';
-import { button, modeRow } from '../ui/controls';
+import { button, modeRow, SHOW_RUN } from '../ui/controls';
 import { goMode, homeRoute } from '../ui/home';
 import { ignoreRepeatTap } from '../ui/taps';
 import { h } from '../ui/dom';
@@ -26,9 +26,9 @@ export const help: Screen<null> = {
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, headPicture(LINES, PAPER.ink)),
       h('div', { class: 'help-text' },
         h('p', {}, 'Motley Chess is chess with random, unfair armies.'),
-        part('Daily', 'One puzzle a day, the same for everyone. Find the move that forces mate in two. On Sundays, ', rules, '.'),
+        part('Daily', 'One puzzle a day, the same for everyone. Find the move that forces mate in two. On Sundays, ', h('span', { class: 'nowrap' }, rules, '.')),
         part('Beat my deal', 'Win with an unfair army in as few moves as you can, then dare a friend to do better.'),
-        part('The Run', 'One army, round after round. Pieces you lose are gone for good.'),
+        SHOW_RUN && part('The Run', 'One army, round after round. Pieces you lose are gone for good.'),
         h('p', {}, 'Pieces move as in chess, without castling or en passant. Pawns become queens.'),
         h('p', {}, 'Your progress is saved in this browser only. Clearing browser data erases it.')),
       h('div', { class: 'actions' }, button('Play today’s puzzle', 'main', () => home(nav)))));

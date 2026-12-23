@@ -4,7 +4,7 @@ import { headline, openAt, screenName, watchErrors } from './helpers';
 // Points 5 and 6: buttons, keyboard, touch, sizes, narrow screens, zoom, motion,
 // and buttons for screens that are not built yet.
 
-const CONTROLS = ['Daily', 'Beat', 'Run', 'Poster wall', 'Help'];
+const CONTROLS = ['Daily', 'Beat', 'Poster wall', 'Help'];
 const DAYS = { weekday: '2027-01-02T12:00:00', sunday: '2027-01-03T12:00:00' };
 
 async function measure(page: Page) {

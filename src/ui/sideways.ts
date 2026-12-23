@@ -5,29 +5,35 @@ export const sideways = (el: Element) => getComputedStyle(el).getPropertyValue('
 // Calls fit when the element is first shown, and when it or the element around it changes size.
 export function onResize(el: Element, fit: () => void) {
   if (typeof ResizeObserver === 'undefined') return;
-  const watch = new ResizeObserver(() => {
-    if (el.parentElement) watch.observe(el.parentElement); // does nothing the second time
-    fit();
-  });
+  const watch = new ResizeObserver(fit);
   watch.observe(el);
+  queueMicrotask(() => { if (el.parentElement) watch.observe(el.parentElement); }); // by then it has one
 }
 
-// The visible part of a picture in its 200 x 200 box.
-export interface Ink { left: number; right: number; top: number; bottom: number }
+// The picture beside the words of a board stands at the bottom right of `top`, above the tray or buttons. It has one size
+// for each window, whatever the words and the piece are just now, so it is worked out from the longest words the board
+// can show. Where it would be too small to look meant, it is left out in every state.
+export interface Longest { title: string[]; note: string[] }
+export interface Ink { right: number; bottom: number } // where the visible part ends in the picture's 200 x 200 box
+const WIDE = 150, HIGH = 200; // the widest piece (the knight) and the tallest (the king)
 const AWAY = 14; // px between the picture and the words
-const LEAST = 130; // px: a smaller picture looks like a stray piece, so it is left out
+const LEAST = 130; // px
 
-// The large picture beside the words of a board: at the bottom right of `box`, inside its padding, as large as the words allow.
-export function fitBeside(box: HTMLElement, words: Element[], art: SVGElement, ink: Ink) {
-  const at = box.getBoundingClientRect(), style = getComputedStyle(box), wide = ink.right - ink.left, high = ink.bottom - ink.top;
-  const R = at.right - parseFloat(style.paddingRight), B = at.bottom - parseFloat(style.paddingBottom);
-  let k = Math.min((B - at.top - parseFloat(style.paddingTop)) / high, (R - at.left - parseFloat(style.paddingLeft)) / wide);
-  const range = document.createRange();
-  for (const part of words) {
-    range.selectNodeContents(part);
-    // Beside each line of words, or below it.
-    for (const r of range.getClientRects()) k = Math.min(k, Math.max((R - r.right - AWAY) / wide, (B - r.bottom - AWAY) / high));
+const pen = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+function widest(el: Element, words: string[]): number {
+  const { fontWeight, fontSize, fontFamily } = getComputedStyle(el);
+  if (pen) pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+  return pen ? Math.max(...words.map((t) => pen.measureText(t).width)) : 0;
+}
+
+export function fitBeside(top: HTMLElement, title: HTMLElement, note: HTMLElement, longest: Longest, art: SVGElement, ink: Ink) {
+  const at = top.getBoundingClientRect(), style = getComputedStyle(top);
+  const left = at.left + parseFloat(style.paddingLeft), right = at.right - parseFloat(style.paddingRight), foot = at.bottom - parseFloat(style.paddingBottom);
+  let k = Math.min((foot - at.top - parseFloat(style.paddingTop)) / HIGH, (right - left) / WIDE);
+  // Beside each block of words, or below it.
+  for (const [el, words] of [[title, longest.title], [note, longest.note]] as const) {
+    k = Math.min(k, Math.max((right - left - widest(el, words) - AWAY) / WIDE, (foot - el.getBoundingClientRect().bottom - AWAY) / HIGH));
   }
-  art.setAttribute('style', k * high < LEAST ? 'display: none'
-    : `left: ${(R - at.left - ink.right * k).toFixed(2)}px; top: ${(B - at.top - ink.bottom * k).toFixed(2)}px; width: ${(200 * k).toFixed(2)}px; height: ${(200 * k).toFixed(2)}px`);
+  art.setAttribute('style', k * HIGH < LEAST ? 'display: none'
+    : `left: ${(right - at.left - ink.right * k).toFixed(2)}px; top: ${(foot - at.top - ink.bottom * k).toFixed(2)}px; width: ${(200 * k).toFixed(2)}px; height: ${(200 * k).toFixed(2)}px`);
 }

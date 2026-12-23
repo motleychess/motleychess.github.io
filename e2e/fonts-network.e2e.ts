@@ -54,7 +54,7 @@ test('no requests after load, even after tapping everything, and no cookies', as
   const later: string[] = [];
   // Saving the picture reads a blob: address, which is the page's own memory.
   page.on('request', (r) => { if (!r.url().startsWith('blob:')) later.push(r.url()); });
-  for (const name of ['Daily', 'Run']) await page.getByRole('button', { name, exact: true }).dblclick();
+  await page.getByRole('button', { name: 'Daily', exact: true }).dblclick();
   await page.getByRole('button', { name: 'Beat', exact: true }).dblclick();
   await expectScreen(page, 'beat-poster');
   await page.getByRole('button', { name: /^Play for/ }).click();

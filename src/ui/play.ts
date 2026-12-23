@@ -1,12 +1,14 @@
 // The top of the chess board screens: a two-line headline, a two-line note and one large silhouette.
 import { h, s } from './dom';
 import { drawPiece } from './poster';
-import { fitBeside, sideways } from './sideways';
+import { fitBeside, sideways, type Longest } from './sideways';
 
 export interface PlayWords { lines: [string, string]; note: [string, string]; piece: string; fill?: string } // fill: stripe 1 if left out
 
-// The visible part of each silhouette: left, right and top. All stand on 200.
-const INK: Record<string, [number, number, number]> = { p: [34, 166, 6], r: [30, 170, 14], b: [34, 166, 4], n: [28, 178, 2], q: [32, 168, 2], k: [32, 168, 0] };
+// Where each silhouette ends at the right in its 200 x 200 box.
+const RIGHT: Record<string, number> = { p: 166, r: 170, b: 166, n: 178, q: 168, k: 168 };
+// The longest lines of the Daily and of Beat my deal.
+const LONGEST: Longest = { title: ['to move', 'finish it', 'Not that', 'Knight', 'Bishop'], note: ['One more to mate.', 'Right first move.', 'Now they answer.', 'Have another go.', 'Move 88. Beat 88.'] };
 
 export function playTop() {
   const title = h('h1', { class: 'play-title', tabindex: -1, 'data-focus': true });
@@ -18,8 +20,7 @@ export function playTop() {
   function fit() {
     if (!art) return;
     if (!sideways(el)) return art.removeAttribute('style');
-    const [left, right, top] = INK[kind]!;
-    fitBeside(el, [...title.children, note], art, { left, right, top, bottom: 200 });
+    fitBeside(el, title, note, LONGEST, art, { right: RIGHT[kind]!, bottom: 200 });
   }
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(el);
 

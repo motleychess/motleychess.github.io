@@ -29,7 +29,7 @@ const setups: Record<string, () => void> = {
 };
 
 async function useEverything(page: Page) {
-  for (const name of ['Daily', 'Run']) await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: 'Daily', exact: true }).click();
   await page.getByRole('button', { name: 'Beat', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-screen', 'beat-poster');
   await page.goBack();

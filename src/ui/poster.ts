@@ -111,17 +111,22 @@ const OVER = 13; // how far the front piece's foot runs off the side, as with fo
 const CLEAR = 12; // px between the art and the words, at least
 // The left and right ends of the first piece, in poster units, before flipping. The front piece is on the right.
 const ENDS: Record<string, [number, number]> = { n: [11, 296], b: [65, 319], p: [66, 322], q: [59, 311] }; // rooks: see tilesBeside
-// In a narrow window more of its foot runs off, but never its head or collar, which end here. (A knight's back may.)
-const HEAD_END: Record<string, number> = { b: 293, p: 273, q: 293 };
+// In a narrow window more of its foot runs off, but never its head or collar, which end a little before this. (A knight's back may.)
+const HEAD_END: Record<string, number> = { b: 309, p: 285, q: 302 };
 
 // The room for the art, in px, from the words to the side of the window.
 export function roomBeside(svg: SVGElement, box: DOMRect, flip: boolean): number {
   const words = svg.parentElement!.getBoundingClientRect();
   return (flip ? words.left + 18 - box.left : box.right - words.right + 18) - CLEAR;
 }
+// How far the art reaches from the side of the window. A sheet over the words comes just up to it, so no strip of
+// background is left between them.
+const sheetMeets = (svg: SVGElement, px: number) => svg.closest<HTMLElement>('.frame')?.style.setProperty('--art-wide', `${px.toFixed(2)}px`);
+
 // Rooks and Sundays fill the height, whole, from the outer side. foot: the poster line they stand on.
 export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, flip = false) {
   const k = Math.min(box.height / BAND, roomBeside(svg, box, flip) / 390);
+  sheetMeets(svg, 390 * k);
   return { k, tf: `translate(${(flip ? 0 : box.width - 390 * k).toFixed(2)} ${(box.height - foot * k).toFixed(2)}) scale(${k.toFixed(5)})` };
 }
 
@@ -135,6 +140,7 @@ function artBeside(svg: SVGElement, box: DOMRect, piece: string, n: number, styl
   if (HEAD_END[piece]) k = Math.min(k, room / (HEAD_END[piece] + spread - left));
   // How far the art moves towards the side, in poster units.
   const out = Math.max(0, 390 + OVER - (right + spread - before), 390 - (left - before) - room / k);
+  sheetMeets(svg, (390 - left + before - out) * k);
   const x = flip ? -out * k : W - 390 * k + out * k;
   return `translate(${x.toFixed(2)} ${(H - foot * k).toFixed(2)}) scale(${k.toFixed(5)})`;
 }
