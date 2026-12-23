@@ -15,8 +15,12 @@ type WorkerLike = Pick<Worker, 'postMessage' | 'terminate' | 'addEventListener'>
 // Vite finds the worker by this exact form, so keep it on one line.
 const start = (): WorkerLike => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
-// `limit`: how long to wait for the worker, in ms, including its first load.
-export function createOpponent({ make = start, limit = 4000 }: { make?: () => WorkerLike; limit?: number } = {}): Opponent {
+// How long to wait for the worker, in ms, including its first load. 'run' thinks for up to a few seconds on a slow phone, and
+// taking over too early would freeze the page for as long again.
+const LIMIT: Record<Level, number> = { beat: 4000, run: 20000 };
+
+// `limit` replaces the limit of every level.
+export function createOpponent({ make = start, limit }: { make?: () => WorkerLike; limit?: number } = {}): Opponent {
   interface Waiting { finish(move: Move | null): void; onPage(): void }
   const waiting = new Map<number, Waiting>();
   let lastId = 0;
@@ -66,7 +70,7 @@ export function createOpponent({ make = start, limit = 4000 }: { make?: () => Wo
         waiting.set(id, { finish, onPage });
         signal?.addEventListener('abort', cancel);
         if (!worker) return onPage();
-        timer = setTimeout(giveUp, limit);
+        timer = setTimeout(giveUp, limit ?? LIMIT[level]);
         try {
           worker.postMessage({ id, board: asked, level } satisfies Request);
         } catch {
