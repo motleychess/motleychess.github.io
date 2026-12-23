@@ -37,7 +37,7 @@ function describe(c: HuntCell): string {
 // without touching the words or the top. It is decoration, so where even the smallest size does not fit (200% zoom) it
 // is left out.
 // The longest lines, for the layout held sideways.
-const LONGEST: Longest = { title: ['the bishop', 'the knight', 'the queen', 'to place'], note: ['Red numbers don’t fit.', 'Every number fits.', 'Tap a closed square.', 'You woke the bishop.', 'Twenty-seven looks,'] };
+const LONGEST: Longest = { title: ['Woke the', 'the rook', 'Nobody', 'to place'], note: ['Red numbers don’t fit.', 'Every number fits.', 'Tap a closed square.', 'You woke the bishop.', 'Twenty-seven looks,'] };
 const NATURAL_TOP = 34, SMALLEST = 0.4, SIDE = 18;
 function fitFigure(top: HTMLElement, words: HTMLElement[], svg: SVGSVGElement, m: Mark) {
   const box = top.getBoundingClientRect();

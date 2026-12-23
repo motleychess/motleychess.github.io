@@ -4,7 +4,7 @@ import { PALETTES } from '../../kit/src/poster.js';
 import table from '../../kit/data/headlines.json';
 import { fontsReady } from '../fonts';
 import { posterPieces, sundayPieces, type Art, type Shape } from './art';
-import { drawArt, HEAD, mateArt, type ResultArt } from './result-art';
+import { drawArt, GROUND, HEAD, mateArt, type ResultArt } from './result-art';
 import type { ShareCard } from '../game/share';
 
 export const IMAGE = { width: 1080, height: 1920 } as const;
@@ -57,12 +57,15 @@ function putPoster(ctx: CanvasRenderingContext2D, { pieces, cover }: Art) {
 }
 
 // On the screen the tallest pieces rise between the words at the top. Here they shrink a little, evenly, to keep the
-// margin at the top edge.
-function putResult(ctx: CanvasRenderingContext2D, { shapes, box }: ResultArt) {
-  const k = Math.min(1, (HEAD - LOW_UP - TEXT.left) / (HEAD - box.top));
-  ctx.translate(195 - 195 * k, HEAD - HEAD * k);
+// margin at the top edge, and stand on the same line. The fallen king in front keeps his size and his place at the margin.
+function putResult(ctx: CanvasRenderingContext2D, { shapes: [first, ...others], box }: ResultArt) {
+  const k = Math.min(1, (GROUND - LOW_UP - TEXT.left) / (GROUND - box.top));
+  ctx.save();
+  ctx.translate(195 - 195 * k, GROUND - GROUND * k);
   ctx.scale(k, k);
-  put(ctx, shapes);
+  put(ctx, [first!]);
+  ctx.restore();
+  put(ctx, others);
 }
 
 export function drawCard(ctx: CanvasRenderingContext2D, card: ShareCard) {

@@ -454,7 +454,7 @@ describe('hunt words', () => {
   });
   test('"Woke a knight" when the army has more than one', () => {
     const { s, st } = fresh();
-    expect(words(open(st, s, 13))).toEqual(['Woke|a knight', 'One look, / plus three.']);
+    expect(words(open(st, s, 13))).toEqual(['Woke a|knight', 'One look, / plus three.']);
   });
   test('waking the last piece says "All four placed", who woke and the full total', () => {
     const { s, st } = fresh(), r = open(put(st, s, [0, 9], [2, 13], [3, 28]), s, 25);

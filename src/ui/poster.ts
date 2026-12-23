@@ -89,8 +89,8 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
     const over = row && row.bottom > box.top + 1; // below 300 px wide the row stands above the poster instead
     const from = style.low ? 432 : 640, to = style.low ? y - GAP : H; // the line the art stands on
     const room = style.low ? to - (over ? Math.max(ROW, row.bottom - box.top - 4) : 8) / u : to - 268;
-    const high = room / (from - TOP[piece]! - (style.low ? 0 : 208)), wide = (390 * u - 2 * SIDE) / (354 * u); // wide: as the headline
-    const k = piece === 'r' ? tileScale(high, u) : Math.min(1, high, wide);
+    const high = room / (from - TOP[piece]! - (style.low ? 0 : 208)), wide = (390 * u - 2 * SIDE) / (354 * u); // wide: with margins of 18 px, a little over 1 on a wide phone
+    const k = piece === 'r' ? tileScale(high, u) : Math.min(high, wide);
     const same = k === 1 && Math.abs(to - from) < 0.5;
     fitted.forEach((g, at) => {
       const i = art.pieces[at]!.nth;
@@ -172,7 +172,11 @@ function shift(piece: string, n: number, i: number, k: number, side: number): nu
   // further apart, up to half a knight, to fill the width again.
   const step = knightStep(n), nose = noseOf(n), end = nose + step * (n - 1) + KNIGHT; // end: the front knight's back
   const last = 390 + (end - 390 - KNIGHT) * k; // the front knight's nose
-  const apart = Math.min((last - side) / (n - 1), 0.5 * KNIGHT * k);
+  const apart = (last - side) / (n - 1), most = 0.5 * KNIGHT * k;
+  if (apart > most) { // too few to fill it: then they all stand whole, in the middle
+    const close = Math.min(most, (390 - 2 * side - KNIGHT * k) / (n - 1));
+    return (390 - KNIGHT * k - close * (n - 1)) / 2 + i * close - k * (nose + i * step);
+  }
   return last - (n - 1 - i) * apart - k * (nose + i * step);
 }
 

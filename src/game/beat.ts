@@ -285,7 +285,7 @@ export function resultView(name: ResultName, { deal, dare, moves, piece }: Resul
 export const brokenView = ({ why }: Broken) => ({
   lines: ['Broken', 'link'] as Lines, left: 'Beat my deal',
   note: [why === 'version' ? 'This dare comes from another version of the game. Ask for a new link, or play today’s deal.'
-    : 'Part of this dare is missing. Ask for the link again, or play today’s deal.'],
+    : 'Part of this dare is missing. Ask for it again, or play today’s deal.'],
   main: 'Play today’s deal', // todaysRoute
   palette: lostPalette(PALETTES[0]!), // the king is inks[0]
 });

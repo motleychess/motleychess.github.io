@@ -3,7 +3,7 @@
 //
 // The screens carry only { seed, round } as their params and look the run up when they open:
 //   const run = runAt('run-round', at);                                  // null: this stage is over
-//   if (!run) { const to = runHome(at); nav.replace(to.name, to.params); } // so show where the run stands now
+//   if (!run) { const to = runHome(at); nav.back(to.name, to.params); } // so show where the run stands now
 // Moves go through createMatch(at, ...) in match.ts, the choice after a win through takeOne. For a stage that is over,
 // both change nothing. Places marked `sample` keep their run in memory.
 import { VALUE, apply, ending, inCheck, allMoves } from '../../kit/src/chess.js';
@@ -198,7 +198,7 @@ export function saveRun(run: Run, game: Game, at: RunAt, s: Store = store()): bo
   return saved;
 }
 
-// Takes one of the three, or none (null), and deals the next round. Returns the poster to go to, with nav.replace.
+// Takes one of the three, or none (null), and deals the next round. Returns the poster to go to, with nav.back.
 // A choice for a stage that is over changes nothing, and leads to where the run stands.
 export function takeOne(at: RunAt, piece: Piece | null, s: Store = store()): Route {
   keep(at, s).update((d) => {
@@ -232,7 +232,8 @@ export function runResult(run: Run, game: Game, at: RunAt, s: Store = store()): 
 const TITLE = 'The Run';
 const some = ({ piece, n }: { piece: Piece; n: number }) => `${inWords(n)} ${NAMES[piece]}${n > 1 ? 's' : ''}`;
 // "Round fifteen", then "Round 16", as no longer words are measured for the headline.
-const roundName = (n: number) => `round ${n > 15 ? n : inWords(n)}`;
+const numberOf = (n: number) => (n > 15 ? String(n) : inWords(n));
+const roundName = (n: number) => `round ${numberOf(n)}`;
 
 export interface RoundView {
   lines: Lines; // "Round one" or "Four left"
@@ -293,8 +294,9 @@ export function endView({ look, round, score, best, piece, left, moves }: RunEnd
   const P = styleOf({ look }).palette, L = lostPalette(P), far = round > 15;
   const how = piece ? `${piece === 'k' ? 'The' : 'A'} ${NAMES[piece]} finished it` : 'A draw ended it';
   return {
-    lines: far ? ['Got', 'there'] : ['Fell at', inWords(round)], left: TITLE, right: `Best: ${roundName(best)}`,
-    note: [`${far ? `You fell at ${roundName(round)}. ` : ''}Score ${score}. ${how}, with ${left ? `${some(left)} still` : 'only your king'} standing.`],
+    lines: far ? ['Got', 'there'] : ['Fell at', inWords(round)], left: TITLE, right: `Best: ${numberOf(best)}`,
+    // "Got there" does not name the round, so the note does, and says less, to stay on two lines.
+    note: far ? [`${cap(roundName(round))}, score ${score}.`, `${how}.`] : [`Score ${score}. ${how}, with ${left ? `${some(left)} still` : 'only your king'} standing.`],
     style: { palette: L, flip: look.flip, low: true },
     art: piece && { piece, fill: L.inks[0]!, king: lostKing(P) },
     draw: piece ? null : [...drawColours(P, true), moves],

@@ -4,8 +4,8 @@ import { SHAPES } from '../../kit/src/poster.js';
 import { drawLook } from '../game/game';
 import type { Shape } from './art';
 
-// The headline block of a low poster starts here, and the art above it is scaled about this line.
-export const HEAD = 446;
+// The headline block of a low poster starts here. The art above it stands on the second line and is scaled about it.
+export const HEAD = 446, GROUND = 432;
 
 // The top of the art, and the span (x0 to x1) of whatever rises above the date row's bottom.
 // tiles: it runs from side to side.

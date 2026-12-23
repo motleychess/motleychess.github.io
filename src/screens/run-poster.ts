@@ -17,7 +17,7 @@ export const runPoster = (name: 'run-start' | 'run-round'): Screen<RunAt> => ({
   render: (at, nav) => openStage(name, at, nav, (run) => {
     const { lines, left, right, main, piece, n, style, board, lost } = roundView(run);
     applyTheme(style.palette);
-    const play = button(main, 'main', () => { const to = boardRoute(at); nav.go(to.name, to.params); });
+    const play = button(main, 'main', () => { const to = boardRoute(at); nav.goAbove(to.name, to.params); });
     const el = h('div', { class: 'frame poster deal side' + (style.flip ? ' flip' : '') },
       name === 'run-start' ? modeRow({ current: 'run', go: (to) => goMode(nav, to, { run: at }) }) : dateRow(left, right),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece, n, style, lines, key: `run ${run.seed} ${run.round}` })),

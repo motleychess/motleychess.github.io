@@ -241,7 +241,7 @@ describe('words', () => {
     expect(posterView(SAMPLES['beat-poster'], memory())).toEqual({ lines: ['Eight', 'pawns'], main: 'Play for 1.6×', left: '', right: '' });
     expect(posterView(SAMPLES['dare-open'], memory())).toEqual({ lines: ['Beat', '24'], main: 'Take the dare', left: 'Sam dares you', right: 'Same armies' });
     expect(posterView({ deal, dare: { name: '', moves: 5 } }, memory()).left).toBe('A friend dares you');
-    expect(brokenView(SAMPLES['dare-broken'])).toMatchObject({ left: 'Beat my deal', note: ['Part of this dare is missing. Ask for the link again, or play today’s deal.'], main: 'Play today’s deal', palette: { bg: '#0e1145', ink: '#ffffff', btn: '#2f3ce0', on: '#ffffff' } });
+    expect(brokenView(SAMPLES['dare-broken'])).toMatchObject({ left: 'Beat my deal', note: ['Part of this dare is missing. Ask for it again, or play today’s deal.'], main: 'Play today’s deal', palette: { bg: '#0e1145', ink: '#ffffff', btn: '#2f3ce0', on: '#ffffff' } });
     expect(sheetView(24).note).toBe('They get the same armies, the same side and 24 moves to beat.');
   });
   test('the board, as in the pictures', () => {

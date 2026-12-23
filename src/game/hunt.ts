@@ -269,7 +269,10 @@ export function huntHeadline(st: HuntState): Lines {
     case 'opened': return e.n === 0 ? ['Nobody', 'attacks'] : [cap(inWords(e.n)), e.n === 1 ? 'attacks' : 'attack'];
     case 'picked': return [cap(NAMES[e.piece]!), 'to place'];
     case 'placed': return [cap(NAMES[e.piece]!), 'placed'];
-    case 'woke': return ['Woke', named(st.puzzle.pieces, e.piece)];
+    case 'woke': { // the long names stand alone on the second line, so they never push the figure smaller
+      const [the, name] = named(st.puzzle.pieces, e.piece).split(' ') as [string, string];
+      return e.piece === 'r' ? ['Woke', `${the} ${name}`] : [`Woke ${the}`, name];
+    }
     case 'all': return [`All ${inWords(st.puzzle.pieces.length)}`, 'placed'];
     case 'wrong': return ['Not', 'quite'];
     case 'solved': return foundHeadline(st.looks);

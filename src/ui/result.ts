@@ -1,7 +1,7 @@
 // Result posters, shared by all modes: the art, a low headline, a note and the buttons.
 import { drawShape, headBeside, headline, placeHeadline, roomBeside, sideMargin, tileScale, tilesBeside } from './poster';
 import { onResize, sideways } from './sideways';
-import { drawArt, HEAD, mateArt, type ArtBox, type ResultArt } from './result-art';
+import { drawArt, GROUND, HEAD, mateArt, type ArtBox, type ResultArt } from './result-art';
 import { button, buttonRow } from './controls';
 import { shareButton } from './share-button';
 import { h, s } from './dom';
@@ -58,15 +58,17 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
   const u = box.width / 390; // px per poster unit
   const H = box.height / u;
   const yH = H - HEAD_H; // top of the headline block
+  const ground = yH - (HEAD - GROUND); // the line the art stands on, always as far above the headline
+  const wide = (390 * u - 36) / (354 * u); // the margins stay 18 px, as the headline's
   const D = Math.max(ROW, row.getBoundingClientRect().bottom - box.top) / u; // bottom of the date row
-  // Scale that fits the art from poster y `top` down to 446 into the space from `from` to the headline.
-  const placed = (top: number, from: number) => Math.min(1, Math.max(0.05, (yH - from) / (HEAD - top)));
+  // Scale that fits the art from poster y `top` down to the ground into the space below `from`.
+  const placed = (top: number, from: number) => Math.min(Math.max(1, wide), Math.max(0.05, (ground - from) / (GROUND - top)));
   let a = placed(ROW, D);
   let rises = !!P.rise;
   if (P.rise) {
     // Where the rising part would be, in px from the svg's top left, and is it clear of the words?
     const x0 = (195 + (P.rise[0] - 195) * a) * u, x1 = (195 + (P.rise[1] - 195) * a) * u;
-    const y0 = (yH - (HEAD - P.top) * a) * u, y1 = (yH - (HEAD - ROW) * a) * u;
+    const y0 = (ground - (GROUND - P.top) * a) * u, y1 = (ground - (GROUND - ROW) * a) * u;
     for (const w of row.children) {
       const r = w.getBoundingClientRect();
       const L = r.left - box.left - 8, R = r.right - box.left + 8, T = r.top - box.top - 4, B = r.bottom - box.top + 6;
@@ -74,9 +76,9 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
     }
   }
   if (!rises) a = placed(P.top, D + GAP);
-  a = P.tiles ? tileScale(a, u) : Math.min(a, (390 * u - 36) / (354 * u)); // on a narrow phone the margins stay 18 px, as the headline's
+  a = P.tiles ? tileScale(a, u) : Math.min(a, wide);
   svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
-  art.setAttribute('transform', `translate(195 ${yH.toFixed(2)}) scale(${a.toFixed(4)}) translate(-195 ${-HEAD})`);
+  art.setAttribute('transform', `translate(195 ${ground.toFixed(2)}) scale(${a.toFixed(4)}) translate(-195 ${-GROUND})`);
   placeHeadline(head, u, yH);
 }
 
@@ -84,11 +86,22 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
 function fitSideways(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, box: DOMRect, P: ArtBox) {
   svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
   headBeside(svg, box, head);
-  if (P.tiles) return art.setAttribute('transform', tilesBeside(svg, box, 432).tf);
+  if (P.tiles) return art.setAttribute('transform', tilesBeside(svg, box, GROUND).tf);
   const { x, y, width, height } = art.getBBox(); // without its own transform
   const room = roomBeside(svg, box, false), margin = sideMargin(svg);
   const k = Math.min((box.height - 11) / height, (room - margin) / width);
   art.setAttribute('transform', `translate(${(box.width - margin - (room - margin + width * k) / 2 - x * k).toFixed(2)} ${(box.height - (y + height) * k).toFixed(2)}) scale(${k.toFixed(4)})`);
+}
+
+// Every note stays on two lines where it can, so the headline stands at the same height on every result. Where its own
+// lines would make three, they run on as one text; where that is still too long, it goes from 19 to 16 px.
+function fitNote(note: HTMLElement) {
+  note.classList.remove('is-flowing', 'is-small');
+  if (sideways(note)) return;
+  const { lineHeight, paddingTop } = getComputedStyle(note);
+  const long = () => note.clientHeight - parseFloat(paddingTop) > 2.5 * parseFloat(lineHeight);
+  if (long()) note.classList.add('is-flowing');
+  if (long()) note.classList.add('is-small');
 }
 
 export interface Picture { art: SVGElement; box: ArtBox } // a <g> in poster coordinates, from box.top down to HEAD
@@ -118,11 +131,17 @@ export function resultFrame({ row, lines, ink, picture: p, note, actions }: Resu
     if (svg.classList.contains('flip')) held = ' flip';
     svg.setAttribute('class', 'solved-art');
   }
-  return h('div', { class: 'frame solved side' + held },
+  const words = h('p', { class: 'result-note' }, ...note.flatMap((line, i) => (i ? [' ', h('br'), ...line] : line)));
+  const measure = () => fitNote(words);
+  queueMicrotask(measure); // before the art is fitted to what the note leaves
+  window.addEventListener('resize', measure); // it comes before anything is drawn or fitted again
+  const frame = h('div', { class: 'frame solved side' + held },
     row,
     h('h1', { class: 'solved-title', tabindex: -1, 'data-focus': true }, svg),
-    h('p', { class: 'result-note' }, ...note.flatMap((line, i) => (i ? [h('br'), ...line] : line))),
+    words,
     actions);
+  frame.addEventListener('leave', () => window.removeEventListener('resize', measure));
+  return frame;
 }
 
 export interface DayResultOpts extends Picture {

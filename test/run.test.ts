@@ -370,7 +370,7 @@ describe('words', () => {
   });
   test('the end, as in the picture', () => {
     expect(end()).toMatchObject({
-      lines: ['Fell at', 'seven'], left: 'The Run', right: 'Best: round nine', note: ['Score 26. A rook finished it, with two knights still standing.'],
+      lines: ['Fell at', 'seven'], left: 'The Run', right: 'Best: nine', note: ['Score 26. A rook finished it, with two knights still standing.'],
       style: { palette: { bg: '#2a0a12', ink: '#ffffff', btn: '#ff5a36' }, low: true }, art: { piece: 'r', fill: '#ff5a36', king: '#ffffff' }, draw: null, main: 'New run', second: 'Share',
     });
   });
@@ -380,7 +380,8 @@ describe('words', () => {
     expect(note({ left: null, piece: 'k', score: 0 })).toBe('Score 0. The king finished it, with only your king standing.');
     expect(note({ piece: null })).toBe('Score 26. A draw ended it, with two knights still standing.');
     expect(note({ piece: null, left: null })).toBe('Score 26. A draw ended it, with only your king standing.');
-    expect(end({ round: 16, best: 16, score: 142 })).toMatchObject({ lines: ['Got', 'there'], right: 'Best: round 16', note: ['You fell at round 16. Score 142. A rook finished it, with two knights still standing.'] });
+    expect(end({ round: 16, best: 16, score: 142 })).toMatchObject({ lines: ['Got', 'there'], right: 'Best: 16', note: ['Round 16, score 142.', 'A rook finished it.'] });
+    expect(end({ round: 16, piece: null, score: 142 }).note).toEqual(['Round 16, score 142.', 'A draw ended it.']);
   });
   test('a draw has the two kings’ colours and the number of moves, and no mating piece', () => {
     const v = end({ piece: null, moves: 40 });
@@ -403,7 +404,7 @@ describe('words', () => {
     const href = 'https://motleychess.github.io/?screen=run-end', v = end();
     expect(runCard(v, href)).toEqual({
       lines: ['Fell at', 'seven'], art: { kind: 'run', palette: v.style.palette, art: v.art, draw: null },
-      foot: { left: 'The Run. Score 26.', right: 'Best: round nine', below: 'Motley Chess, motleychess.github.io' },
+      foot: { left: 'The Run. Score 26.', right: 'Best: nine', below: 'Motley Chess, motleychess.github.io' },
       text: 'Motley Chess, The Run: fell at round seven. Score 26.', url: 'https://motleychess.github.io/', file: 'motley-chess-round-seven.png',
     });
     expect(runCard(end({ round: 16, best: 16, score: 142 }), href)).toMatchObject({ lines: ['Got', 'there'], foot: { left: 'The Run, round 16. Score 142.' }, text: 'Motley Chess, The Run: fell at round 16. Score 142.', file: 'motley-chess-round-16.png' });

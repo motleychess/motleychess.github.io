@@ -7,6 +7,10 @@ export interface Nav {
   go(name: string, params?: unknown): void;
   // As go, but takes the place of the current screen in history, so Back skips it.
   replace(name: string, params?: unknown): void;
+  // As go, for a screen that belongs to the one it opens from. back(), from it or whatever replaced it, then goes down to
+  // that step and shows the next screen there, so going round and round adds no steps. Elsewhere back() is replace().
+  goAbove(name: string, params?: unknown): void;
+  back(name: string, params?: unknown): void;
   has(name: string): boolean;
 }
 
@@ -39,6 +43,7 @@ const isHomeShape = (r: Route) => (r.name === 'daily-poster' || r.name === 'sund
 
 export function createRouter(root: HTMLElement, home: () => Route) {
   let current: Route | null = null;
+  let next: Route | null = null; // what back() shows once the browser has gone down a step
 
   function show(r: Route) {
     const sc = screens.get(r.name);
@@ -56,14 +61,21 @@ export function createRouter(root: HTMLElement, home: () => Route) {
   const nav: Nav = {
     has: (name) => screens.has(name),
     go: (name, params) => move('pushState', name, params),
-    replace: (name, params) => move('replaceState', name, params),
+    replace: (name, params) => move('replaceState', name, params, isAbove()),
+    goAbove: (name, params) => move('pushState', name, params, true),
+    back(name, params) {
+      if (!isAbove()) return nav.replace(name, params);
+      if (!next) history.back(); // once, however often it is asked: popstate comes a moment later
+      next = { name, params: params ?? null };
+    },
   };
+  const isAbove = () => (history.state as { above?: boolean } | null)?.above === true;
 
-  function move(how: 'pushState' | 'replaceState', name: string, params: unknown) {
+  function move(how: 'pushState' | 'replaceState', name: string, params: unknown, above = false) {
     if (!screens.has(name)) return; // not built yet
     const r = { name, params: params ?? null };
     // Without the #, so a dare stays in the address only while its poster shows.
-    try { history[how](r, '', location.pathname + location.search); } catch { /* params that cannot be cloned still show */ }
+    try { history[how](above ? { ...r, above } : r, '', location.pathname + location.search); } catch { /* params that cannot be cloned still show */ }
     show(r);
     focusHeadline();
   }
@@ -87,6 +99,11 @@ export function createRouter(root: HTMLElement, home: () => Route) {
   });
 
   window.addEventListener('popstate', (e) => {
+    if (next) {
+      const to = next;
+      next = null;
+      return nav.replace(to.name, to.params);
+    }
     const r = e.state as Route | null;
     // The same screen when a sheet on it was closed: it stays as it is.
     if (!(r && current && r.name === current.name && JSON.stringify(r.params) === JSON.stringify(current.params))) {

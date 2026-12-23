@@ -19,7 +19,7 @@ export const runEnd: Screen<RunEnd> = {
       row: dateRow(v.left, v.right), lines: v.lines, ink: P.ink,
       picture: v.art ? matePicture(v.art.piece, v.art.fill, v.art.king) : drawPicture(...v.draw!),
       note: v.note.map((line) => [line]),
-      actions: buttonRow(share.el, button(v.main, 'main', () => { const to = runHome(); nav.go(to.name, to.params); })),
+      actions: buttonRow(share.el, button(v.main, 'main', () => { const to = runHome(); nav.back(to.name, to.params); })),
     });
     frame.classList.add('deal');
     share.prepare(frame);

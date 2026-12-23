@@ -7,7 +7,7 @@ afterEach(() => vi.useRealTimers());
 test('the Daily tab goes to today from a past day or a sample, and does nothing on today', () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2027, 0, 10, 12));
-  const go = vi.fn(), nav = { go, replace: vi.fn(), has: () => true };
+  const go = vi.fn(), nav = { go, replace: vi.fn(), goAbove: vi.fn(), back: vi.fn(), has: () => true };
   goDaily(nav, 20828);
   expect(go).not.toHaveBeenCalled();
   goDaily(nav, 20827);
@@ -16,7 +16,7 @@ test('the Daily tab goes to today from a past day or a sample, and does nothing 
 });
 
 test('the Run tab goes to where the run stands, deals one when there is none, and does nothing on that very poster', () => {
-  const go = vi.fn(), nav = { go, replace: vi.fn(), has: () => true };
+  const go = vi.fn(), nav = { go, replace: vi.fn(), goAbove: vi.fn(), back: vi.fn(), has: () => true };
   goMode(nav, 'run', { day: 20827 });
   const [name, at] = go.mock.calls[0]!;
   expect(name).toBe('run-start');

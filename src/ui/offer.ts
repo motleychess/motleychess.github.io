@@ -4,16 +4,14 @@ import { deeper } from './art';
 import { h, s } from './dom';
 import { drawShape } from './poster';
 
-const WIDE = 130, SIZE = 0.72; // the panel's width in poster units, and the piece's scale: a box of 144
-const BOX = 200 * SIZE;
-// The left and right ends of each silhouette in its 200 x 200 box. It stands in the middle of these.
-const ENDS: Record<string, [number, number]> = { n: [28, 178], b: [34, 166], r: [30, 170], q: [32, 168] };
+// Where each silhouette begins in its 200 x 200 box. It stands at the left of the picture, in line with the name. The
+// widest, the knight, is 150 wide and fills it.
+const LEFT: Record<string, number> = { n: 28, b: 34, r: 30, q: 32 };
 
 export function offerPanel(piece: string, name: string, fill: string, ink: string, take: () => void): HTMLButtonElement {
-  const [from, to] = ENDS[piece]!, x = WIDE / 2 - ((from + to) / 2) * SIZE;
   // Its foot goes on below the panel, which is cut there, so no line of the panel's colour shows under it.
-  const art = drawShape(deeper({ d: SHAPES[piece as keyof typeof SHAPES], fill: ink, rule: piece === 'b' || piece === 'n' ? 'evenodd' : 'nonzero', tf: `translate(${x.toFixed(2)} 0) scale(${SIZE})` }));
+  const art = drawShape(deeper({ d: SHAPES[piece as keyof typeof SHAPES], fill: ink, rule: piece === 'b' || piece === 'n' ? 'evenodd' : 'nonzero', tf: `translate(${-LEFT[piece]!} 0)` }));
   return h('button', { type: 'button', class: 'offer', style: `--panel: ${fill}; color: ${ink}`, 'aria-label': `Take the ${name.toLowerCase()}`, onclick: take },
     h('span', { class: 'offer-name' }, name),
-    s('svg', { viewBox: `0 0 ${WIDE} ${BOX}`, class: 'offer-art', preserveAspectRatio: 'xMidYMax meet', 'aria-hidden': 'true' }, art));
+    s('svg', { viewBox: '0 0 150 200', class: 'offer-art', preserveAspectRatio: 'xMinYMax meet', 'aria-hidden': 'true' }, art));
 }

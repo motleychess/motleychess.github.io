@@ -12,7 +12,7 @@ export interface Stage {
 }
 
 export function openStage(name: RunScreen, at: RunAt, nav: Nav, build: (run: Run, moveOn: () => void) => Stage): HTMLElement {
-  const moveOn = () => { const to = runHome(at); nav.replace(to.name, to.params); };
+  const moveOn = () => { const to = runHome(at); nav.back(to.name, to.params); };
   const run = runAt(name, at);
   if (!run) {
     const empty = h('div', { class: 'frame' });

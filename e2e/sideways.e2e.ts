@@ -54,7 +54,7 @@ const fits = (page: Page, what = '', scrolls = false) => expect.poll(() => fault
 
 const SCREENS = ['daily-poster', 'daily-board', 'daily-selected', 'daily-wrong', 'daily-finish', 'daily-solved', 'help', 'sunday-poster', 'sunday-rules', 'sunday-start',
   'sunday-pick', 'sunday-wrong', 'sunday-found', 'sunday-over-par', 'beat-poster', 'beat-board', 'beat-check', 'beat-won', 'beat-dare', 'beat-lost', 'beat-draw',
-  'dare-open', 'dare-won', 'dare-even', 'dare-lost', 'dare-broken'];
+  'dare-open', 'dare-won', 'dare-even', 'dare-lost', 'dare-broken', 'run-start', 'run-round', 'run-pick', 'run-board', 'run-end'];
 
 for (const size of [...SIZES, { width: 667, height: 340 }, { width: 932, height: 430 }, { width: 1280, height: 600 }, { width: 959, height: 639 }, { width: 360, height: 640 }]) {
   test(`every screen fits at ${at(size)}: nothing overlaps, no board is cut off`, async ({ page }) => {
