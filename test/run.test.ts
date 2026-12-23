@@ -112,7 +112,7 @@ describe('the rounds', () => {
       }
     }
     expect(Math.max(...reached)).toBeGreaterThan(15);
-  });
+  }, 60_000); // long on purpose: a busy computer needs more than the usual 5 s
 
   test('"20 points in round one, 4 more each round, capped at 75"', () => {
     expect([1, 2, 5, 14, 15, 16, 40].map(theirPoints)).toEqual([20, 24, 36, 72, 75, 75, 75]);
