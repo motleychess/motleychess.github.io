@@ -31,22 +31,73 @@ export function placeHeadline(g: SVGElement, u: number, y: number) {
 // key: names this poster. The first time it is shown, its pieces slide in.
 export interface PosterOpts { piece: string; n: number; style: Style; lines: [string, string]; key: string }
 
+// Heights in the 390 x 844 frame: the art under a high headline is about 268 to 640, above a low one 60 to 432.
+const HEAD_H = 218; // from the top of a low headline to the bottom of its frame
+const GAP = 14; // between the art and a low headline
+const ROW = 48; // px: the words and icons of the mode row end at 40
+// Highest point of each piece in the low layout; 208 lower in the high one. (Rooks stack to at most 372.)
+const TOP: Record<string, number> = { n: 63, b: 55, p: 55, q: 65, r: 60 };
+
 // The art and the headline. Its one text label is the headline.
 export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
   const P = style.palette;
   const svg = posterFrame(lines, style.low);
   const paths = compose(piece, n, style).map((p) => s('path', { d: p.d, fill: p.fill, 'fill-rule': p.rule, transform: p.tf }));
   // One group for each piece, back to front: a rook has its tile, the front bishop its notch.
-  // What is left over, the strip that covers the knights' feet, stays still on top.
-  const pieces = Array.from({ length: n }, (_, i) => s('g', {}, ...paths.splice(0, piece === 'r' ? 2 : piece === 'b' && i === n - 1 ? 2 : 1)));
-  svg.append(s('g', { 'aria-hidden': 'true' }, ...pieces, ...paths), headline(lines, style.low ? HEADLINE_TOP.low : HEADLINE_TOP.high, P.ink));
+  // The inner group is fitted to the window; the outer one is free to slide in.
+  const fitted = Array.from({ length: n }, (_, i) => s('g', {}, ...paths.splice(0, piece === 'r' ? 2 : piece === 'b' && i === n - 1 ? 2 : 1)));
+  const pieces = fitted.map((g) => s('g', {}, g));
+  const strip = paths[0]; // covers the knights' feet; it stays still, on top
+  const head = headline(lines, style.low ? HEADLINE_TOP.low : HEADLINE_TOP.high, P.ink);
+  svg.append(s('g', { 'aria-hidden': 'true' }, ...pieces, ...paths), head);
+  const stripTf = strip?.getAttribute('transform');
+
+  // In a short window the art shrinks evenly into the space it has, standing on the same line as before: just above a
+  // low headline, or at the foot of the poster under a high one. The headline keeps its size.
+  const fit = () => {
+    const box = svg.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const u = box.width / 390, H = box.height / u;
+    svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
+    const y = style.low ? H - HEAD_H : HEADLINE_TOP.high;
+    placeHeadline(head, u, y);
+    const row = document.querySelector('.mode-row')?.getBoundingClientRect();
+    const over = row && row.bottom > box.top + 1; // below 300 px wide the row stands above the poster instead
+    const from = style.low ? 432 : 640, to = style.low ? y - GAP : H; // the line the art stands on
+    // Full size at 390 x 844, where the frame is 640 high: under a low headline the tallest pieces rise into the mode row.
+    const full = H > 639.5 && (!style.low || u > 0.999);
+    const room = style.low ? to - (over ? ROW : 8) / u : to - 270;
+    const k = full ? 1 : Math.min(1, room / (from - TOP[piece]! - (style.low ? 0 : 208)));
+    const same = k === 1 && Math.abs(to - from) < 0.5;
+    fitted.forEach((g, i) => {
+      if (same) return g.removeAttribute('transform');
+      const x = shift(piece, n, i, k);
+      g.setAttribute('transform', `translate(${(style.flip ? 390 - 390 * k - x : x).toFixed(2)} ${(to - from * k).toFixed(2)}) scale(${k.toFixed(4)})`);
+    });
+    strip?.setAttribute('transform', (same ? '' : `translate(0 ${(to - from).toFixed(2)}) `) + stripTf);
+  };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(svg);
+
   // Each piece stands in front of the one before and further along, so it comes from that side and crosses nothing.
   if (isNew(key)) queueMicrotask(() => slideIn(pieces, style.flip ? -460 : 460));
-  return keepMargin(svg);
+  return svg;
 }
 
-// The empty poster SVG. In a short window it loses height from the side away from the headline,
-// so the headline keeps its size and the armies and button stay on screen.
+// How far piece i moves right when the art is k times its size, before flipping.
+function shift(piece: string, n: number, i: number, k: number): number {
+  // Whole silhouettes and tiles: the group shrinks about the middle of the poster.
+  if (piece !== 'n') return 195 - 195 * k;
+  // A knight ends in a straight edge behind, which runs off the side. It must stay there, so the front knight keeps to
+  // that side, and the others step further apart, up to half a knight, to fill the width again.
+  const step = n > 1 ? Math.min(62, 205 / (n - 1)) : 0, left = 11, wide = 285; // of the first knight, in poster units
+  const end = left + step * (n - 1) + wide; // the front knight's back
+  const last = end >= 390 ? 390 + (end - 390) * k - wide * k : end - wide * k;
+  const apart = n > 1 ? Math.min(Math.max(step * k, (last - left) / (n - 1)), 0.5 * wide * k) : 0;
+  return last - (n - 1 - i) * apart - k * (left + i * step);
+}
+
+// The empty poster SVG. In a short window it loses height, so the armies and button stay on screen.
+// Whoever fills it fits the art to the height that is left.
 export function posterFrame(lines: [string, string], low: boolean): SVGElement {
   return s('svg', { viewBox: low ? '0 0 390 664' : '0 0 390 640', class: 'poster-art' + (low ? ' low' : ''), role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: low ? 'xMidYMax slice' : 'xMidYMin slice' });
 }

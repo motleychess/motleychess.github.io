@@ -282,7 +282,7 @@ export function huntNote(st: HuntState): string[] {
   switch (e.kind) {
     case 'start': return [`${cap(inWords(size))} hidden.`, st.looks ? looks + '.' : 'No looks yet.'];
     case 'opened': return [looks]; // no full stop, as in the picture
-    case 'picked': return [looks + '.', 'Tap a dark square.'];
+    case 'picked': return [looks + '.', 'Tap a closed square.'];
     case 'placed': return [looks + '.', `${cap(inWords(size - st.placed.length))} to go.`];
     case 'woke': return [looksText(e.before) + ',', `plus ${inWords(WAKE_EXTRA)}.`];
     // Waking the last piece still says so, and shows the full total, so its cost is never hidden.

@@ -441,7 +441,7 @@ describe('hunt words', () => {
   test('every sample matches the words in its picture', () => {
     expect(words(sampleState('sunday-start'))).toEqual(['Open a|square', 'Four hidden. / No looks yet.']);
     expect(words(sampleState('sunday-open'))).toEqual(['Nobody|attacks', 'Four looks']);
-    expect(words(sampleState('sunday-pick'))).toEqual(['Queen|to place', 'Six looks. / Tap a dark square.']);
+    expect(words(sampleState('sunday-pick'))).toEqual(['Queen|to place', 'Six looks. / Tap a closed square.']);
     expect(words(sampleState('sunday-place'))).toEqual(['Knight|placed', 'Six looks. / Two to go.']);
     expect(words(sampleState('sunday-woke'))).toEqual(['Woke|the rook', 'Seven looks, / plus three.']);
     expect(words(sampleState('sunday-all'))).toEqual(['All four|placed', 'Nine looks. / Sure?']);

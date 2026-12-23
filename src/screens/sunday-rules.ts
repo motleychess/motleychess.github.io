@@ -41,9 +41,9 @@ export const sundayRules: Screen<RulesParams> = {
       dateRow('Sunday special', 'from' in params ? '' : dayMonth('day' in params ? params.day : SAMPLE_SUNDAY)),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, svg),
       h('div', { class: 'rules-text' },
-        rule('11q1', 'Open squares.', 'The number is how many hidden pieces attack that square.'),
+        rule('11q1', 'Open squares.', 'Each costs one look. The number is how many pieces attack it.'),
         rule('r1n0', 'Pieces block.', 'As in chess, a rook can’t see past a knight.'),
-        rule(pieces, placeAll, 'Pick one up, then tap where it’s hiding.'),
+        rule(pieces, placeAll, 'Placing is free. A wrong check costs one look.'),
         h('p', {}, 'Fewest looks wins. Open a square with a piece on it and you wake it: three extra looks.')),
       buttonRow(button('Got it', 'main', gotIt))));
   },
