@@ -760,3 +760,32 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 664 }, { 
     }
   });
 }
+
+// BUG (low): since the panels' pieces were made narrower, a line one screen pixel high in the panel's colour shows between
+// a piece's foot and the page below. In Black the pieces and the page have the same colour, so it can be seen there.
+for (const [width, height] of [[375, 812], [390, 844], [393, 852]] as const) {
+  test(`no thin line under the pieces of "Take one" at ${width} x ${height}, on a sharp screen`, async ({ browser }) => {
+    const page = await runPhone(browser, { viewport: { width, height }, deviceScaleFactor: 3 });
+    await start(page, record(savedRun(win, { look: { paletteIndex: 5, flip: false, low: false }, game: null, score: 10 })));
+    await btn(page, 'Run').tap();
+    await at(page, 'run-pick');
+    await pause(page);
+    const png = (await page.screenshot()).toString('base64');
+    const colours = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      [c.canvas.width, c.canvas.height] = [image.width, image.height];
+      c.drawImage(image, 0, 0);
+      const foot = document.querySelector('.offers')!.getBoundingClientRect().bottom;
+      // From inside each piece, through its foot, into the page: one colour all the way.
+      return [...document.querySelectorAll('.offer-art')].map((e) => {
+        const r = e.getBoundingClientRect(), d = c.getImageData(Math.round((r.left + r.width * 0.45) * 3), Math.floor(foot * 3) - 5, 1, 10).data;
+        return new Set(Array.from({ length: 10 }, (_, i) => d.slice(i * 4, i * 4 + 3).join())).size;
+      });
+    }, png);
+    expect(colours).toEqual([1, 1, 1]);
+    await page.context().close();
+  });
+}

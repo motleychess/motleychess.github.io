@@ -138,7 +138,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .result-note { min-height: 60.5px; padding: 10.5px 18px 0; font-size: 19px; line-height: 25px; }
 @media (min-width: 391px) { .result-note { text-wrap: pretty; } } /* no word alone on the last line; at 390 the lines break as in the pictures */
 .result-note.is-flowing br { display: none; }
-.result-note.is-small { font-size: 16px; }
+.result-note.is-small { font-size: 16px; line-height: 21px; }
 
 /* ---- Beat my deal and The Run ------------------------------------------------------------------------------
    Posters and results are those of the Daily; the buttons are 133 and 211 px wide at 390, as in the pictures. */

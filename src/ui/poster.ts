@@ -48,7 +48,7 @@ const TOP: Record<string, number> = { n: 68, b: 71, p: 75, q: 64, r: 60 };
 
 const SIDE = 18; // the margin at the sides, in poster units
 const KNIGHT = 276; // from a knight's nose to its back
-const knightStep = (n: number) => (n > 1 ? Math.min(60, 198.5 / (n - 1)) : 0);
+const knightStep = (n: number) => (n > 6 ? Math.max(16.55, Math.min(24.8, 198.5 / (n - 1))) : n > 1 ? Math.min(60, 198.5 / (n - 1)) : 0);
 const noseOf = (n: number) => Math.max(SIDE, (390 - KNIGHT - knightStep(n) * (n - 1)) / 2);
 
 // Tiles go from edge to edge, or else keep the margins too: a narrower strip beside them would look like a mistake.
