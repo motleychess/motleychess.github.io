@@ -47,6 +47,8 @@ export function start(day: number, s: Store = store()): PuzzleState {
   return st;
 }
 
+export const isSolved = (day: number, s: Store = store()): boolean => !!s.get().daily[String(day)]?.solved;
+
 // Plays the right first move and the reply, as when a day is reopened after the first move was found.
 function afterFirst(st: PuzzleState): PuzzleState {
   const first: Move = [st.puzzle.from, st.puzzle.to];

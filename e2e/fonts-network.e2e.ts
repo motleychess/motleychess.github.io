@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { headline, solvePuzzle, watchErrors } from './helpers';
+import { expectScreen, headline, solvePuzzle, watchErrors } from './helpers';
 
 // Point 3: fonts before the first poster, Latin only, no other traffic, no cookies.
 
@@ -51,15 +51,22 @@ test('no requests after load, even after tapping everything, and no cookies', as
   await page.goto('/', { waitUntil: 'load' });
   await expect(headline(page)).toBeVisible();
   const later: string[] = [];
-  page.on('request', (r) => later.push(r.url()));
-  for (const name of ['Daily', 'Beat', 'Run', 'Poster wall', 'Help']) {
+  // Saving the picture reads a blob: address, which is the page's own memory.
+  page.on('request', (r) => { if (!r.url().startsWith('blob:')) later.push(r.url()); });
+  for (const name of ['Daily', 'Beat', 'Run']) await page.getByRole('button', { name, exact: true }).dblclick();
+  for (const [name, screen] of [['Poster wall', 'wall'], ['Help', 'help']] as const) {
     await page.getByRole('button', { name, exact: true }).dblclick();
+    await expectScreen(page, screen);
+    await page.goBack();
+    await expectScreen(page, 'daily-poster');
   }
-  await expect(headline(page)).toHaveAccessibleName('How it works');
-  await page.goBack();
   await page.getByRole('button', { name: 'Solve it', exact: true }).click();
   await solvePuzzle(page, 2027, 1, 4);
-  for (const name of ['Your posters', 'Share']) await page.getByRole('button', { name, exact: true }).dblclick();
+  await page.getByRole('button', { name: 'Share', exact: true }).dblclick();
+  await page.getByRole('button', { name: 'Save image', exact: true }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Your posters', exact: true }).dblclick();
+  await expectScreen(page, 'wall');
   await page.waitForTimeout(2000);
   expect(later).toEqual([]);
   expect(await context.cookies()).toEqual([]);

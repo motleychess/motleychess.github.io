@@ -1,0 +1,97 @@
+// The art of every poster, from the kit's shapes: one source for the poster on screen, the wall and the shared image.
+// Where two shapes meet on the same line, the background or a colour behind them can show through as a thin line, as
+// edges rarely fall on whole pixels. So here each shape reaches a little way under whatever is drawn after it, and
+// `cover`, in the background colour, hides what reaches below the line the poster stands on. What shows is the kit's
+// art, in the same place.
+import { compose, PALETTES } from '../../kit/src/poster.js';
+import { sundayArt } from '../../kit/src/hidden.js';
+import type { Style } from '../game/daily';
+
+export interface Shape { d: string; fill: string; rule: 'evenodd' | 'nonzero'; tf: string }
+export interface Digit { x: number; y: number; size: number; text: number; fill: string }
+// nth: its place in the kit's own order, from the back.
+export interface Piece { nth: number; shapes: Shape[]; digit?: Digit }
+export interface Art { pieces: Piece[]; cover: Shape }
+
+const UNDER = 8; // poster units that a shape reaches under the next one
+const BLACK = PALETTES.find((x) => x.name === 'Black')!;
+
+// The foot of each silhouette, and the same foot standing `y` deep instead of 200.
+const FEET: [string, (y: string) => string][] = [
+  ['V200H34V182', (y) => `V${y}H34V182`], // pawn
+  ['V200H34V184', (y) => `V${y}H34V184`], // bishop
+  ['V200H32V184', (y) => `V${y}H32V184`], // queen and king
+  ['L170 200H30L58 156', (y) => `L170 200V${y}H30V200L58 156`], // rook
+  ['V200z', (y) => `V${y}H44z`], // knight
+];
+const sizeOf = (a: Shape) => Number(/scale\((\.?\d[\d.]*)\)[^(]*$/.exec(a.tf)?.[1]);
+function deeper(a: Shape): Shape {
+  const size = sizeOf(a), foot = FEET.find(([f]) => a.d.includes(f));
+  if (!foot || !size) return a;
+  return { ...a, d: a.d.replace(foot[0], foot[1]((200 + UNDER / size).toFixed(1))) };
+}
+
+// The collars of striped pieces all lie on the same two lines, so the colours of the ones behind would show through
+// along the edges of those in front. Each piece behind therefore keeps only the part of its collar that is seen: the
+// left end, up to the next piece or a little way into its own body. The rest is hidden anyway. For each kind: [the right end, without it], the same for
+// the left, and the left end itself: x, its width, top and bottom.
+const COLLARS: Record<string, { right: [string, string]; left: [string, string]; end: [number, number, number, number] }> = {
+  p: { right: ['H140V98H124', 'V98'], left: ['98H60V82.500H76', '98V82.5'], end: [60, 24, 82.5, 98] },
+  b: { right: ['H152V141H130', 'L130 141'], left: ['141H48V126H62', '141L62 126'], end: [48, 30, 126, 141] },
+  q: { right: ['H150V109H129', 'L129 109'], left: ['109H50V92H61', '109L61 92'], end: [50, 29, 92, 109] },
+};
+function behind(piece: string, a: Shape, step: number): Shape[] {
+  const c = COLLARS[piece];
+  if (!c) return [a];
+  const [x, wide, top, bottom] = c.end;
+  // What lies under the next collar slants in from the corners, so it shares no edge with it.
+  const seen = (x + step).toFixed(2), end = step + 1.5 < wide ? `H${seen}l1.5 .5V${bottom - 0.5}L${seen} ${bottom}` : `h${wide}V${bottom}`;
+  return [{ ...a, d: `M${x} ${top}${end}H${x}z`, rule: 'nonzero' },
+    { ...a, d: a.d.replace(...c.right).replace(...c.left) }];
+}
+const atX = (a: Shape) => Number(/translate\((\S+) \S+\) scale\([\d.]+\)$/.exec(a.tf)?.[1]);
+
+// A tile exactly as large as its place, and a part that lies under the tiles to its right and below, which come later.
+// That part starts one unit in from the corners, so it shares no edge with the tiles that cover it.
+function tile(a: Shape, x: number, y: number, w: number, h: number): Shape {
+  const last = x + w > 389.9, right = x + w, foot = y + h;
+  return { ...a, d: `M${x} ${y}H${right}V${y + 1}` + (last ? `V${foot}H${right - 1}` : `H${right + UNDER}`) + `V${foot + UNDER}H${x + 1}V${foot}H${x}z` };
+}
+
+const cover = (foot: number, fill: string): Shape => ({ d: `M-400 ${foot}H790V${foot + 260}H-400z`, fill, rule: 'nonzero', tf: '' });
+
+const shape = (a: { d: string; fill: string; rule?: string; tf?: string }): Shape =>
+  ({ d: a.d, fill: a.fill, rule: a.rule === 'evenodd' ? 'evenodd' : 'nonzero', tf: a.tf ?? '' });
+
+// Weekdays and deals. pieces: in the order they are drawn, each over the ones before.
+export function posterPieces(piece: string, n: number, style: Style): Art {
+  const all = compose(piece, n, style).map(shape), foot = cover(style.low ? 432 : 640, style.palette.bg);
+  if (piece !== 'r') {
+    const step = n > 1 ? (atX(all[1]!) - atX(all[0]!)) / sizeOf(all[0]!) : 0; // from one piece to the next, in its own units
+    const pieces = all.slice(0, n).map((a, nth): Piece => ({ nth, shapes: nth < n - 1 ? behind(piece, deeper(a), step) : [deeper(a)] }));
+    // The front bishop's notch goes behind it, a little larger, so no stripe shows around it.
+    if (piece === 'b') pieces[n - 1]!.shapes.unshift({ ...all[n]!, d: 'M127 34L126 36L94 72L111 88L140 53L142 52z' });
+    return { pieces, cover: foot };
+  }
+  // Rooks: a tile and a rook each, column by column. Within a column the kit goes up; here it goes down.
+  const rooks = Array.from({ length: n }, (_, nth) => {
+    const [x, y, w, h] = /^M(\S+) (\S+)h([\d.]+)v([\d.]+)/.exec(all[2 * nth]!.d)!.slice(1).map(Number) as [number, number, number, number];
+    return { x, y, piece: { nth, shapes: [tile(all[2 * nth]!, x, y, w - 0.6, h - 0.6), deeper(all[2 * nth + 1]!)] } };
+  });
+  rooks.sort((a, b) => a.x - b.x || a.y - b.y);
+  return { pieces: rooks.map((r) => r.piece), cover: foot };
+}
+
+export const GRID_H = 372;
+// Sundays: the 3 x 3 grid with true numbers, 390 wide and 372 high from poster y `top`. lit: solved. Always in Black.
+export function sundayPieces(pieces: string, artDay: number, lit: boolean, top: number): Art {
+  const art = sundayArt({ pieces }, artDay, lit, top), out: Piece[] = [];
+  for (const p of art.paths) { // a tile has no transform; the piece hiding on it follows
+    const a = shape({ ...p, fill: p.fill ?? BLACK.bg }), nth = out.length;
+    if (a.tf) out[nth - 1]!.shapes.push(deeper(a));
+    else out.push({ nth, shapes: [tile(a, (nth % 3) * 130, top + Math.floor(nth / 3) * 124, 130, 124)] });
+  }
+  const open = out.filter((p) => p.shapes.length === 1);
+  art.numbers.forEach((n, i) => { open[i]!.digit = { x: n.x, y: n.y, size: n.size, text: n.text ?? 0, fill: n.fill }; });
+  return { pieces: out, cover: cover(top + GRID_H, BLACK.bg) };
+}

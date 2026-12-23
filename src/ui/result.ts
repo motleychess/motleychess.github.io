@@ -1,11 +1,12 @@
 // The result poster, shared by the Daily and the Sunday special: the art, a low headline, a note and two buttons.
 import { headline, HEADLINE_TOP, placeHeadline } from './poster';
 import { button, buttonRow } from './controls';
+import { shareButton } from './share-button';
 import { h, s } from './dom';
+import { dayMonth } from '../game/daily';
+import type { ShareCard } from '../game/share';
+import { monthOf } from '../game/wall';
 import type { Nav } from '../router';
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const dayMonth = (day: number) => { const d = new Date(day * 864e5); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
 
 // The line at the very top of results and the Sunday rules.
 export const dateRow = (left: string, right = '') => h('p', { class: 'date-row' }, h('span', {}, left), h('span', {}, right));
@@ -58,9 +59,10 @@ export interface ResultOpts {
   art: SVGElement; // a <g> in poster coordinates, from box.top down to HEAD
   box: ArtBox;
   note: string[]; // one string per line
+  card: ShareCard; // what Share sends
 }
 
-export function resultPoster({ label, day, lines, ink, art, box, note }: ResultOpts, nav: Nav): HTMLElement {
+export function resultPoster({ label, day, lines, ink, art, box, note, card }: ResultOpts, nav: Nav): HTMLElement {
   const date = dayMonth(day);
   const svg = s('svg', { viewBox: `0 0 390 ${HEAD + HEAD_H}`, class: 'solved-art', role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: 'xMidYMax meet' }) as SVGSVGElement;
   const head = headline(lines, HEAD, ink) as SVGGElement;
@@ -69,25 +71,12 @@ export function resultPoster({ label, day, lines, ink, art, box, note }: ResultO
   const refit = () => fit(svg, art as SVGGElement, head, row, box);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(refit).observe(svg);
 
-  const share = button('Share', 'main', async () => {
-    const url = location.origin + location.pathname;
-    const text = `Motley Chess, ${date}: ${lines.join(' ')}.`;
-    if (typeof navigator.share === 'function') {
-      try { await navigator.share({ title: 'Motley Chess', text, url }); } catch { /* closed by the player */ }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      share.textContent = 'Copied';
-    } catch {
-      share.textContent = 'Could not copy';
-    }
-    setTimeout(() => { share.textContent = 'Share'; }, 2500);
-  });
-
-  return h('div', { class: 'frame solved' },
+  const share = shareButton(card);
+  const frame = h('div', { class: 'frame solved' },
     row,
     h('h1', { class: 'solved-title', tabindex: -1, 'data-focus': true }, svg),
     h('p', { class: 'result-note' }, ...note.flatMap((t, i) => (i ? [h('br'), t] : [t]))),
-    buttonRow(button('Your posters', 'second', () => nav.go('wall')), share));
+    buttonRow(button('Your posters', 'second', () => nav.go('wall', { month: monthOf(day) })), share.el));
+  share.prepare(frame);
+  return frame;
 }

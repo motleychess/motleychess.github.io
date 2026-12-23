@@ -29,11 +29,13 @@ const setups: Record<string, () => void> = {
 };
 
 async function useEverything(page: Page) {
-  for (const name of ['Daily', 'Beat', 'Run', 'Poster wall', 'Help']) {
+  for (const name of ['Daily', 'Beat', 'Run']) await page.getByRole('button', { name, exact: true }).click();
+  for (const [name, title] of [['Poster wall', 'January'], ['Help', 'How it works']] as const) {
     await page.getByRole('button', { name, exact: true }).click();
+    await expect(headline(page)).toHaveAccessibleName(title);
+    await page.goBack();
+    await expect(headline(page)).toHaveAccessibleName('Five bishops');
   }
-  await expect(headline(page)).toHaveAccessibleName('How it works');
-  await page.goBack();
   await page.getByRole('button', { name: 'Solve it', exact: true }).click();
   await tapMove(page, 45, 46); // a wrong first move on 2 January, so the site writes
   await expect(headline(page)).toHaveAccessibleName('Not that one');

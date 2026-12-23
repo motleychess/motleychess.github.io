@@ -1,4 +1,5 @@
 // Buttons and the mode row. Square corners, flat colour.
+import { dateLine } from '../game/daily';
 import { h, s } from './dom';
 
 export type Mode = 'daily' | 'beat' | 'run';
@@ -7,6 +8,12 @@ export type Mode = 'daily' | 'beat' | 'run';
 export function button(text: string, kind: 'main' | 'second', onclick?: () => void): HTMLButtonElement {
   return h('button', { type: 'button', class: 'btn btn-' + kind, onclick }, text);
 }
+
+// "Sat 9 January", so it keeps to one line beside the button. Screen readers get the whole weekday.
+export const shortDate = (day: number): Node[] => {
+  const full = dateLine(day);
+  return [h('span', { 'aria-hidden': 'true' }, full.replace(/^(\w{3})\w*/, '$1')), h('span', { class: 'visually-hidden' }, full)];
+};
 
 export function buttonRow(...children: (Node | false | null)[]): HTMLElement {
   return h('div', { class: 'actions' }, ...children);

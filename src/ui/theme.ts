@@ -15,6 +15,11 @@ export function applyTheme(P: Palette) {
   r.setProperty('--stripe-2', P.inks[2]!);
   r.setProperty('--light', P.light);
   r.setProperty('--dark', P.dark);
+  // Sheets are white with the opponent's colour, which is dark in every set. Their main button is the poster's own
+  // colour where that is dark too, or else the set's button.
+  const pale = P.ink === P.them;
+  r.setProperty('--sheet-btn', pale ? P.btn : P.bg);
+  r.setProperty('--sheet-on', pale ? P.on : P.ink);
   // Wide screens: the column sits on the opponent colour, or white in Black (where them equals bg).
   r.setProperty('--outside', P.them === P.bg ? '#ffffff' : P.them);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', P.bg);

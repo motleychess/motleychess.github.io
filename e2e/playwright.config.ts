@@ -21,6 +21,8 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     viewport: { width: 390, height: 844 },
     trace: 'retain-on-failure',
+    // page.route does not see what a service worker answers. Only offline.e2e.ts allows it.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: false } },

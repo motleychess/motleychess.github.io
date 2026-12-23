@@ -1,0 +1,50 @@
+// What a shared poster and its message say. Pure; the drawing is done elsewhere.
+import { headline } from '../../kit/src/poster.js';
+import { dayMonth, puzzleOf, type DailyPuzzle, type Piece, type Style } from './daily';
+import { foundHeadline, type FoundParams } from './hunt';
+import { resultHeadline, type SolvedParams } from './puzzle';
+
+export type ShareArt =
+  | { kind: 'daily'; piece: Piece; n: number; style: Style }
+  | { kind: 'sunday'; pieces: string; artDay: number }; // sundayArt({ pieces }, artDay, true), in Black
+
+export interface ShareCard {
+  lines: [string, string]; // the headline; always in kit/data/headlines.json
+  art: ShareArt;
+  foot: { left: string; right: string; below: string }; // two lines of small type: left and right, then below
+  text: string; // the message, without the address
+  url: string; // the full address
+  file: string; // a name for the saved image
+}
+
+// Where the site runs, without query, hash or index.html: https://motleychess.github.io/
+function siteUrl(href: string): string {
+  const u = new URL(href);
+  return u.origin + u.pathname.replace(/\/index\.html$/, '/');
+}
+
+// As printed on the image: "motleychess.github.io"
+export const siteAddress = (href: string): string => siteUrl(href).replace(/^\w+:\/\//, '').replace(/\/+$/, '');
+
+// result: the result screen's headline, which the message repeats.
+function card(day: number, href: string, result: string, lines: [string, string], art: ShareArt, left: string): ShareCard {
+  const date = dayMonth(day);
+  return {
+    lines, art,
+    foot: { left, right: date, below: `Motley Chess, ${siteAddress(href)}` },
+    text: `Motley Chess, ${date}: ${result}.`,
+    url: siteUrl(href),
+    file: `motley-chess-${date.toLowerCase().replace(' ', '-')}.png`,
+  };
+}
+
+// href: location.href
+export function dailyCard(p: SolvedParams, href: string): ShareCard {
+  const { piece, n, style } = puzzleOf(p.day) as DailyPuzzle, result = resultHeadline(p.tries).join(' ');
+  return card(p.day, href, result, headline(piece, n) as [string, string], { kind: 'daily', piece, n, style }, `Mate in two. ${result}.`);
+}
+
+export function sundayCard(p: FoundParams, href: string): ShareCard {
+  const lines = foundHeadline(p.looks);
+  return card(p.day, href, lines.join(' '), lines, { kind: 'sunday', pieces: p.pieces, artDay: p.artDay }, `Sunday special. Par ${p.par}.`);
+}

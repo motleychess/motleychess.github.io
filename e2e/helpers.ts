@@ -125,6 +125,11 @@ export function solveIt(page: Page) {
   return page.getByRole('button', { name: 'Solve it', exact: true });
 }
 
+/** What a solved day's poster offers instead of "Solve it". */
+export function seeResult(page: Page) {
+  return page.getByRole('button', { name: 'See result', exact: true });
+}
+
 /** Sets the date without stopping timers, then opens the site. */
 export async function openOn(page: Page, localIso: string): Promise<void> {
   await page.clock.setFixedTime(new Date(localIso));

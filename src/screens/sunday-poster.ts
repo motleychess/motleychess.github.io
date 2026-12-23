@@ -4,8 +4,11 @@ import { WORDS } from '../../kit/src/poster.js';
 import { dateLine } from '../game/daily';
 import { armyInWords, foundParams, rulesSeen, SAMPLE_ART_DAY, SAMPLE_FOUND, SAMPLE_PUZZLE, SAMPLE_SUNDAY, start } from '../game/hunt';
 import { headline, HEADLINE_TOP, keepMargin, posterFrame } from '../ui/poster';
-import { button, buttonRow, modeRow } from '../ui/controls';
-import { GRID_H, gridArt, pieceMark, BLACK, sundayTheme } from '../ui/hidden';
+import { button, buttonRow, modeRow, shortDate } from '../ui/controls';
+import { GRID_H } from '../ui/art';
+import { gridArt, pieceMark, BLACK, sundayTheme } from '../ui/hidden';
+import { goDaily } from '../ui/home';
+import { onLookAgain } from '../ui/look-again';
 import { isNew, slideIn } from '../ui/arrive';
 import { ignoreRepeatTap } from '../ui/taps';
 import { h } from '../ui/dom';
@@ -48,7 +51,7 @@ export const sundayPoster = (name: Name): Screen<SundayPosterParams> => ({
     svg.append(grid, headline(lines, HEADLINE_TOP.high, BLACK.ink));
     const fit = fitGrid(svg, grid);
     // The tiles arrive one by one from beyond the right edge, however small the grid is.
-    if (isNew(real ? `sunday ${day}` : 'sunday sample')) queueMicrotask(() => slideIn([...grid.children] as SVGElement[], 195 + 195 / fit()));
+    if (isNew(real ? `sunday ${day}` : 'sunday sample')) queueMicrotask(() => slideIn([...grid.querySelectorAll<SVGElement>('.grid-tile')], 195 + 195 / fit()));
     keepMargin(svg);
 
     const seeResult = () => {
@@ -58,26 +61,16 @@ export const sundayPoster = (name: Name): Screen<SundayPosterParams> => ({
     const findThem = () => nav.go(rulesSeen() ? 'sunday-start' : 'sunday-rules', real ?? { sample: 'sunday-start' });
 
     const frame = h('div', { class: 'frame poster sunday' },
-      modeRow({ current: 'daily', go: (to) => { if (to !== 'daily') nav.go({ beat: 'beat-poster', run: 'run-start', wall: 'wall', help: 'help' }[to]); } }),
+      modeRow({ current: 'daily', go: (to) => (to === 'daily' ? goDaily(nav, real?.day) : nav.go({ beat: 'beat-poster', run: 'run-start', wall: 'wall', help: 'help' }[to])) }),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, svg),
       h('div', { class: 'hiding' }, h('p', {}, armyInWords(pieces)), h('div', { class: 'hiding-pieces', 'aria-hidden': 'true' }, ...[...pieces].map(pieceMark))),
       buttonRow(
-        h('p', { class: 'note' }, dateLine(day), h('br'), 'Sunday special'),
+        h('p', { class: 'note' }, ...shortDate(day), h('br'), 'Sunday special'),
         lit ? button('See result', 'main', seeResult) : button('Find them', 'main', findThem),
       ));
 
     // Solved in another tab: light up when this one is looked at again.
-    if (hunt && !lit) {
-      const recheck = () => {
-        if (frame.isConnected && document.visibilityState !== 'hidden' && start(day).solved) nav.replace('sunday-poster', params);
-      };
-      window.addEventListener('storage', recheck);
-      document.addEventListener('visibilitychange', recheck);
-      frame.addEventListener('leave', () => {
-        window.removeEventListener('storage', recheck);
-        document.removeEventListener('visibilitychange', recheck);
-      });
-    }
+    if (hunt && !lit) onLookAgain(frame, () => { if (start(day).solved) nav.replace('sunday-poster', params); });
     // The router names the screen after this returns. A solved Sunday is always sunday-back.
     queueMicrotask(() => { if (frame.isConnected) document.documentElement.dataset.screen = lit ? 'sunday-back' : 'sunday-poster'; });
     return ignoreRepeatTap(frame);

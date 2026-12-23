@@ -3,7 +3,7 @@ import { apply, ending, isWhite } from '../kit/src/chess.js';
 import { createStore, upgrade } from '../src/store';
 import { FIRST_DAY, isSunday } from '../src/game/daily';
 import {
-  answer, play, restart, resultHeadline, sample, SAMPLE_DAY, solvedNote, solvedParams, start, streakNote, streakNow, targets, triesSoFar,
+  answer, isSolved, play, restart, resultHeadline, sample, SAMPLE_DAY, solvedNote, solvedParams, start, streakNote, streakNow, targets, triesSoFar,
   type Move, type PuzzleState,
 } from '../src/game/puzzle';
 
@@ -164,6 +164,18 @@ describe('the streak', () => {
     const s = mem();
     at(20827); solve(20826, s);
     expect(s.get().streak.current).toBe(0);
+  });
+  test('a past day solved during a streak leaves it alone, and can be reopened', () => {
+    const s = mem();
+    at(20826); solve(20826, s);
+    at(20827); solve(20827, s);
+    const before = { ...s.get().streak };
+    expect(isSolved(20824, s)).toBe(false);
+    const st = solve(20824, s);
+    expect(s.get().streak).toEqual(before);
+    expect(isSolved(20824, s)).toBe(true);
+    expect(solvedParams(start(20824, s), s)).toEqual(solvedParams(st, s));
+    expect(solvedParams(st, s)).toMatchObject({ day: 20824, tries: 1 });
   });
   test('a gap starts again at one, and best is kept', () => {
     const s = mem();

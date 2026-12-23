@@ -126,14 +126,14 @@ test('on a wide screen the poster sits in a centred column of 390 to 480 px', as
 });
 
 // Point 6: the unbuilt screens' buttons do nothing yet, but must not break anything.
-// Help, Solve it and Find them are built: they must open their screen, however often
+// Poster wall, Help, Solve it and Find them are built: they must open their screen, however often
 // they are pressed, and one Back must return to the very same poster.
 // The first drawing writes "0" where a later one writes "0.00", and may leave out a
 // transform that moves nothing (scale 1, there and back); the picture is the same.
 const plain = (html: string) => html
   .replace(/-?\d+\.\d+/g, (n) => String(Number(n)))
   .replace(/ transform="translate\((\S+) (\S+)\) scale\(1\) translate\(-\1 -\2\)"/g, '');
-const UNBUILT = CONTROLS.filter((c) => c !== 'Help');
+const UNBUILT = CONTROLS.filter((c) => c !== 'Help' && c !== 'Poster wall');
 for (const [kind, iso] of Object.entries(DAYS)) {
   const main = kind === 'sunday' ? 'Find them' : 'Solve it';
   test(`${kind}: tapping, double tapping and pressing every button leaves the page intact`, async ({ page }) => {
@@ -155,7 +155,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
     expect(page.url()).toBe(url);
     expect(await page.locator('main').innerHTML()).toBe(before);
 
-    const opens: [string, string][] = [['Help', 'help'], [main, kind === 'sunday' ? 'sunday-rules' : 'daily-board']];
+    const opens: [string, string][] = [['Poster wall', 'wall'], ['Help', 'help'], [main, kind === 'sunday' ? 'sunday-rules' : 'daily-board']];
     for (const [name, screen] of opens) {
       const b = page.getByRole('button', { name, exact: true });
       const presses: (() => Promise<void>)[] = [
@@ -164,8 +164,8 @@ for (const [kind, iso] of Object.entries(DAYS)) {
         async () => { await b.focus(); await page.keyboard.press('Space'); },
       ];
       for (const press of presses) {
-        // The Sunday poster ignores a tap on the same spot for 400 ms after it opens.
-        if (kind === 'sunday') await page.waitForTimeout(420);
+        // A poster ignores a tap on the same spot for 400 ms after it opens.
+        await page.waitForTimeout(450);
         await press();
         await expect(page.locator('html')).toHaveAttribute('data-screen', screen);
         expect(page.url()).toBe(url);
@@ -184,7 +184,7 @@ test('Back after tapping around leaves the site rather than looping', async ({ p
   await expect(headline(page)).toBeVisible();
   for (const name of UNBUILT) await page.getByRole('button', { name, exact: true }).click();
   // Each built screen costs exactly one Back.
-  for (const name of ['Help', 'Solve it']) {
+  for (const name of ['Poster wall', 'Help', 'Solve it']) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('html')).not.toHaveAttribute('data-screen', 'daily-poster');
     await page.goBack();
@@ -193,3 +193,51 @@ test('Back after tapping around leaves the site rather than looping', async ({ p
   await page.goBack();
   expect(page.url()).toBe('about:blank');
 });
+
+for (const [width, height] of [[320, 568], [360, 800], [375, 667], [390, 844]] as const) {
+  test(`the main button sits in the same place on every day of 2027 at ${width} x ${height}, without scrolling`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    await page.clock.setFixedTime(new Date('2027-01-01T12:00:00'));
+    await page.goto('/');
+    await expect(headline(page)).toBeVisible();
+    const places: Record<string, string> = {};
+    const seen = new Set<string>();
+    for (let d = 1; d <= 365; d++) {
+      const day = new Date(2027, 0, d, 12);
+      await page.clock.setFixedTime(day);
+      const [at, date] = await page.evaluate(() => {
+        window.dispatchEvent(new Event('focus')); // the poster moves to the new day
+        document.dispatchEvent(new Event('visibilitychange'));
+        return new Promise<[string, string]>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+          const r = [...document.querySelectorAll('main button')].at(-1)!.getBoundingClientRect();
+          const e = document.documentElement;
+          const scrolls = e.scrollHeight > innerHeight || e.scrollWidth > innerWidth ? ', page scrolls' : '';
+          done([`top ${Math.round(r.top)}, left ${Math.round(r.left)}, right ${Math.round(r.right)}, height ${Math.round(r.height)}${scrolls}`, document.querySelector('main')!.innerText.match(/\d+\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*/)?.[0] ?? '']);
+        })));
+      });
+      places[at] ??= date;
+      seen.add(date);
+    }
+    expect(seen.size, 'every day was really shown').toBe(365);
+    expect(Object.keys(places), JSON.stringify(places)).toHaveLength(1);
+    expect(Object.keys(places)[0]).not.toContain('scrolls');
+  });
+}
+
+for (const [iso, short, full] of [['2027-01-09T12:00:00', 'Sat 9 January', 'Saturday 9 January'],
+  ['2027-01-10T12:00:00', 'Sun 10 January', 'Sunday 10 January']] as const) {
+  test(`the poster shows "${short}", while screen readers and the page title get "${full}"`, async ({ page }) => {
+    await openAt(page, iso);
+    const seen = page.getByText(short, { exact: true });
+    await expect(seen).toBeVisible();
+    expect(await seen.evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThan(80);
+    // The full date is only for screen readers, so it takes no room on screen.
+    expect(await page.getByText(full, { exact: true }).evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    const heard = await page.locator('main').ariaSnapshot();
+    expect(heard).toContain(full);
+    expect(heard).not.toContain(short);
+    await expect(page).toHaveTitle(new RegExp(full));
+  });
+}
