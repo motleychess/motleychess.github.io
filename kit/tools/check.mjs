@@ -23,12 +23,12 @@ for (let d = firstDay; d < firstDay + 365; d++) {
   if (dealOfTheDay(d).board.join() !== x.board.join()) fail(d, 'not repeatable');
   if (!table[headline(x.piece, x.n).join('|')]) fail(d, 'deal headline');
   if (styleOfTheDay(d).palette === styleOfTheDay(d + 1).palette) fail(d, 'same palette two days running');
-  const l = { board: x.board, moves: 24, paletteIndex: 3, flip: true, low: false, name: 'Zoë <b>' };
+  const l = { board: x.board, moves: 24, paletteIndex: 3, flip: true, low: false, tiles: d % 2 === 1, name: 'Zoë <b>' };
   if (JSON.stringify(decodeDeal(encodeDeal(l))) !== JSON.stringify(l)) fail(d, 'link');
   if (!reply(x.board)) fail(d, 'no reply');
 }
 for (const h of ['', '#d=1.x', '#d=1.' + 'p'.repeat(32) + '.24.300.', '#d=1.ppppkppppppppppppppppppppppppkppp.24.300.%E0%A4%A']) if (decodeDeal(h)) fail('accepted bad link', h);
-for (const t of 'pnbrq') for (let n = 1; n <= 12; n++) for (const palette of PALETTES) if (compose(t, n, { palette, flip: false, low: true }).some((a) => /NaN|undefined/.test(a.d + a.fill + a.tf))) fail(t, n);
+for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) for (const palette of PALETTES) for (const tiles of [false, true]) if (compose(t, n, { palette, flip: false, low: true, tiles }).some((a) => /NaN|undefined/.test(a.d + a.fill + a.tf))) fail(t, n);
 if (Object.keys(SHAPES).length !== 6) fail('shapes');
 console.log(bad ? bad + ' problems' : 'All good: ' + puzzles.length + ' puzzles, ' + Object.keys(table).length + ' headlines, worst deal is ' + worst.toFixed(3) + ' off its target');
 process.exit(bad ? 1 : 0);

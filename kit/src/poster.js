@@ -32,51 +32,69 @@ export const headline = (piece, n) => [WORDS[n], NAMES[piece] + (n > 1 ? 's' : '
 // Local calendar date -> whole-day number. 22 Dec 2026 = 20809.
 export const dayNumber = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
 
-function pair(S, k) {
-  const lum = (h) => [1, 3, 5].reduce((s, i, j) => s + parseInt(h.slice(i, i + 2), 16) * [0.3, 0.6, 0.1][j], 0), dark = S.reduce((a, z) => lum(z) < lum(a) ? z : a);
-  return S[k] !== dark ? dark : S.find((c) => c !== dark);
+const light = (h) => [1, 3, 5].reduce((s, i, j) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return s + (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][j]; }, 0);
+const contrast = (a, b) => { const x = light(a), y = light(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+// The piece on a tile of colour k: the set's darkest ink, or its next one on the darkest tile. Where that is hard to see,
+// as in Black and Pink, the ink or opponent colour that stands out most.
+function pair(I, k) {
+  const S = I.inks, on = S[k], dark = S.reduce((a, z) => light(z) < light(a) ? z : a), c = on !== dark ? dark : S.find((x) => x !== dark);
+  return contrast(c, on) >= 3.5 ? c : [...S, I.them].reduce((a, z) => contrast(z, on) > contrast(a, on) ? z : a);
 }
+
+// Tiles: equal ones, each with one piece, every other piece upside down like playing cards. Rows fill from the bottom;
+// places left over are empty, at the top left. EDGES: the left and right end of each
+// silhouette, with its foot in the middle, so that two pieces standing foot to foot meet exactly. The knight's back is
+// nearer its foot than its nose, so its right end is given as far out as the nose.
+const EDGES = { p: [34, 166], b: [34, 166], q: [32, 168], r: [30, 170], n: [28, 194] };
+const gridOf = (n) => n < 2 ? [1, 1] : n < 3 ? [1, 2] : n < 5 ? [2, 2] : n < 7 ? [3, 2] : n < 10 ? [3, 3] : n < 13 ? [4, 3] : [5, 3];
 
 // Art for n pieces of type t, before flipping or moving. Returned back to front.
 function draw(t, n, I) {
   const d = SHAPES[t], S = I.inks, out = [], rule = t === 'b' || t === 'n' ? 'evenodd' : 'nonzero';
-  const put = (x, y, z, fill, turn, path) => out.push({ d: path || d, rule, fill, tf: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + (z / 200).toFixed(3) + ')' + (turn || '') });
-  const tile = (x, y, w, h, fill) => out.push({ d: 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'z', rule, fill, tf: 'translate(0 0)' });
+  const put = (x, y, z, fill, path) => out.push({ d: path || d, rule, fill, tf: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + (z / 200).toFixed(3) + ')' });
   if (t === 'n') {
     // The colours repeat every three knights. From 7 up, only a step of 16.55 to 24.8 joins necks and chins without notches.
     const step = n > 6 ? Math.max(16.55, Math.min(24.8, 198.5 / (n - 1))) : n > 1 ? Math.min(60, 198.5 / (n - 1)) : 0;
     // The nose keeps the 18 px margin; from three knights up the front one's back runs off the side.
     const nose = Math.max(18, (390 - 276 - step * (n - 1)) / 2);
-    for (let i = 0; i < n; i++) put(nose - 51.5 + i * step, 272 + i * step * 0.2, 368, S[(n - 1 - i) % 3], '', i < n - 1 ? d.slice(0, d.indexOf('z') + 1) : d);
+    for (let i = 0; i < n; i++) put(nose - 51.5 + i * step, 272 + i * step * 0.2, 368, S[(n - 1 - i) % 3], i < n - 1 ? d.slice(0, d.indexOf('z') + 1) : d);
   }
   // Whole and centred. room: what the 354 px between the margins leave beside one foot.
   const march = (y, z, room, front, fill, back) => {
     const step = n > 1 ? Math.min(52, room / (n - 1)) : 0, x0 = 195 - z / 2 - step * (n - 1) / 2;
-    for (let i = 0; i < n; i++) put(x0 + i * step, y, z, i === n - 1 ? front : fill(n - 2 - i), '', i < n - 1 ? back : d);
+    for (let i = 0; i < n; i++) put(x0 + i * step, y, z, i === n - 1 ? front : fill(n - 2 - i), i < n - 1 ? back : d);
     return x0 + step * (n - 1);
   };
   if (t === 'b') {
     const x = march(64, 368, 111, S[0], (i) => S[1 + i % 2]);
-    put(x, 64, 368, I.bg, '', 'M127 34L98 73L111 83L142 52z');
+    put(x, 64, 368, I.bg, 'M127 34L98 73L111 83L142 52z');
   }
   if (t === 'p') march(64, 368, 111, S[0], (i) => S[1 + i % 2]);
-  if (t === 'r') {
-    const C = n < 3 ? 1 : n < 5 ? 2 : n < 10 ? 3 : 4, T = Array.from({ length: C }, (_, i) => Math.floor((n + i) / C));
-    if (n === 6) { T[0] = 1; T[2] = 3; }
-    const w = 390 / C, h = Math.floor(Math.min(w * 1.5, 372 / T[C - 1])), z = Math.min(h * 0.92, w * 1.2);
-    T.forEach((m, x) => { for (let q = 0; q < m; q++) { const k = (x + q) % 3, y = 640 - (q + 1) * h; tile(x * w, y, w + 0.6, h + 0.6, S[k]); put(x * w + w / 2 - z / 2, y + h - z, z, pair(S, k)); } });
-  }
   if (t === 'q') march(272, 368, 104, S[0], (i) => S[1 + i % 2], d.replace('L142 26H164', ''));
   return out;
 }
 
-// style = { palette, flip, low }. low = headline under the art. Returns [{ d, fill, rule, tf }] for <path>.
+// Tiles from the bottom row up, left to right: a tile, then its piece. Same place and height as rows of knights.
+function drawTiles(t, n, I) {
+  const [C, R] = gridOf(n), w = 390 / C, h = 372 / R, [a, b] = EDGES[t], z = Math.min(h * 0.92, w * 160 / (b - a)), out = [], rule = t === 'b' ? 'evenodd' : 'nonzero';
+  for (let r = R - 1; r >= 0; r--) for (let c = 0; c < C; c++) {
+    if (r * C + c < C * R - n) continue;
+    const k = (r + c) % 3, x = c * w, y = 268 + r * h, turned = (R - 1 - r + c) % 2, off = (a + b) / 400 * z, cx = x + w / 2;
+    out.push({ d: 'M' + x + ' ' + y + 'h' + (w + 0.6) + 'v' + (h + 0.6) + 'h' + -(w + 0.6) + 'z', rule: 'nonzero', fill: I.inks[k], tf: 'translate(0 0)' });
+    out.push({ d: SHAPES[t], rule, fill: pair(I, k), tf: 'translate(' + (turned ? cx + off : cx - off).toFixed(2) + ' ' + (turned ? y + z : y + h - z).toFixed(2) + ') ' + (turned ? 'rotate(180) ' : '') + 'scale(' + (z / 200).toFixed(4) + ')' });
+  }
+  return out;
+}
+
+export const isTiled = (piece, style) => piece === 'r' || !!style.tiles;
+
+// style = { palette, flip, low, tiles }. low = headline under the art. tiles = tiles instead of stripes; rooks always have them. Returns [{ d, fill, rule, tf }] for <path>.
 export function compose(piece, n, style) {
-  const nativeLow = piece === 'b' || piece === 'p';
+  const tiled = isTiled(piece, style), nativeLow = !tiled && (piece === 'b' || piece === 'p');
   const shift = style.low === nativeLow ? 0 : style.low ? -208 : 208;
   const pre = (style.flip ? 'translate(390 0) scale(-1 1) ' : '') + 'translate(0 ' + shift + ') ';
-  const out = draw(piece, n, style.palette).map((a) => ({ ...a, tf: pre + a.tf }));
-  if (piece === 'n') out.push({ d: 'M-4 640H394V900H-4z', rule: 'nonzero', fill: style.palette.bg, tf: pre });
+  const out = (tiled ? drawTiles : draw)(piece, n, style.palette).map((a) => ({ ...a, tf: pre + a.tf }));
+  if (piece === 'n' && !tiled) out.push({ d: 'M-4 640H394V900H-4z', rule: 'nonzero', fill: style.palette.bg, tf: pre });
   return out;
 }
 
@@ -86,7 +104,7 @@ export function rng(seed) { let a = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>>
 // The look of a given day.
 export function styleOfTheDay(day) {
   const r = rng(day * 31 + 7);
-  return { palette: PALETTES[(day * 4) % PALETTES.length], flip: r() < 0.5, low: r() < 0.5 };
+  return { palette: PALETTES[(day * 4) % PALETTES.length], flip: r() < 0.5, low: r() < 0.5, tiles: r() < 1 / 3 };
 }
 
 function week(w) {

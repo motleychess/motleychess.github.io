@@ -175,7 +175,7 @@ These are drawn in `design/screens/`.
 
 ## Poster system
 
-Every poster is one large silhouette repeated in flat colour, once per piece held. The code that draws it is in the starter kit (`src/poster.js`) and should be used as it is.
+Every poster is one silhouette repeated in flat colour, once per piece held. It has one of two looks: stripes or tiles. The code that draws it is in the starter kit (`src/poster.js`) and should be used as it is.
 
 **Frame.** Design at 390 × 844 px. Side margins are 18 px. The art and headline share the top 640 px; the armies and buttons sit below.
 
@@ -187,17 +187,28 @@ Every poster is one large silhouette repeated in flat colour, once per piece hel
 | Armies and points | y 664 to 730 | y 664 to 730 |
 | Buttons, 58 px tall | y 758 to 816 | y 758 to 816 |
 
-**One recipe per piece**
+**Stripes: one recipe per piece**
 
 | Piece | Composition |
 | --- | --- |
 | Knight | Heads step right and slightly down. The front one is complete; the rest show as stripes. No eye: the knight is a plain silhouette |
 | Bishop | Upright, stepping right on one baseline. The front one shows its notch, filled with the background colour |
 | Pawn | As the bishop. The front pawn takes the accent colour |
-| Rook | Not striped. Each rook sits in its own coloured tile, stacked like a castle |
+| Rook | Never striped. Rooks always use tiles |
 | Queen | As the bishop. Pieces behind lose their right-hand crown point so the front crown stays clean |
 
-**What varies:** the piece, the count (1 to 12), the colour set, facing left or right, and headline high or low.
+**Tiles: one recipe for every piece**
+
+- Each piece has its own coloured tile. All tiles on a poster are the same size, and so are all pieces.
+- Every other piece is upside down, like playing cards. The one at the bottom left stands upright (bottom right when the poster faces the other way).
+- The grid, across and down: 1 × 1 for one piece, 1 × 2 for two, 2 × 2 up to four, 3 × 2 up to six, 3 × 3 up to nine, 4 × 3 up to twelve, 5 × 3 up to fifteen.
+- Rows fill from the bottom. Places left over show the background, at the top.
+- Each piece is centred on its foot, so two pieces standing foot to foot meet exactly.
+- A piece has at least 3.5:1 contrast with its tile, in every set.
+
+**Which look is used.** The day decides, the same for everyone: about one day in three has tiles. Rerolled deals use the same odds, and a dare link carries the look. The Run always uses stripes. Rooks have tiles everywhere.
+
+**What varies:** the piece, the count (1 to 12), stripes or tiles, the colour set, facing left or right, and headline high or low.
 
 **What never varies**
 
@@ -310,7 +321,7 @@ Making more is cheap. About 22,600 simulated games produced 4,000 usable puzzles
 
 **Sundays have their own file:** 52 Hidden army puzzles, starting on 3 January 2027. The first four hide three pieces and the rest hide four. A second program confirmed that each has one answer and can be solved by logic alone. That does not prove they feel right, so play-test a handful before launch.
 
-**The poster is drawn from the day number:** colour set, direction and headline position. The featured piece and its count come from the puzzle.
+**The poster is drawn from the day number:** colour set, direction, headline position, and stripes or tiles. The featured piece and its count come from the puzzle.
 
 **The shared deal** for Beat my deal is generated on the phone from the same day number. It tries random armies until one meets all of these:
 
@@ -342,7 +353,7 @@ A static site with no server. Vite with TypeScript and plain components, with no
 #d=1.<16 letters: their army><16 letters: your army>.<moves>.<set><flip><low>.<name>
 ```
 
-The leading 1 is the format version. The opponent’s rules are part of the challenge, so raise it whenever they change, and tell players when a link comes from an older version. Reject anything malformed, and show the sender’s name (12 characters at most, optional) as plain text only.
+The flip digit is 0 or 1, plus 2 when the poster has tiles. The leading 1 is the format version. The opponent’s rules are part of the challenge, so raise it whenever they change, and tell players when a link comes from an older version. Reject anything malformed, and show the sender’s name (12 characters at most, optional) as plain text only.
 
 **Saved data** stays in the browser’s local storage, as one versioned record:
 
