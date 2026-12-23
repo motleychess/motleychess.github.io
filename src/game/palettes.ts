@@ -42,6 +42,14 @@ export function lostKing(P: Palette): string {
   return [WHITE, ...P.inks].reduce((a, b) => (least(b) > least(a) ? b : a));
 }
 
+// The two kings of a draw, yours first. Yours has the lighter stripe: your pieces are white, and nearly every set has
+// white in it. lost: on a screen in the loss colours of P, where white is too close to some sets' own colour.
+export function drawColours(P: Palette, lost = false): [yours: string, theirs: string] {
+  if (lost) return [lostKing(P), lostPalette(P).inks[0]!];
+  const [front, a, b] = P.inks as [string, string, string];
+  return [contrast(a, WHITE) < contrast(b, WHITE) ? a : b, front];
+}
+
 // SPEC: "A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white
 // reads better." Where stripe 1 is the opponent colour, as in Yellow and Paper, that would look like a lost dare, so
 // there it is stripe 2.

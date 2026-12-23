@@ -4,25 +4,18 @@ import {
   boardRoute, brokenView, nextDeal, resultView, SAMPLES, todaysRoute,
   type Broken, type Choice, type Result, type ResultName, type ResultView,
 } from '../game/beat';
-import { contrast } from '../game/palettes';
+import { drawColours } from '../game/palettes';
 import { applyTheme } from '../ui/theme';
 import { button, buttonRow } from '../ui/controls';
 import { openDareSheet } from '../ui/dare-sheet';
-import { drawPiece, posterArt } from '../ui/poster';
-import { dateRow, fallenKing, matePicture, named, picture, resultFrame, type Picture } from '../ui/result';
+import { posterArt } from '../ui/poster';
+import { dateRow, drawPicture, fallenKing, matePicture, named, picture, resultFrame } from '../ui/result';
 import { ignoreRepeatTap } from '../ui/taps';
 import type { Route, Nav, Screen } from '../router';
 
-// The lighter stripe, for your king: your pieces are white, and nearly every set has white in it.
-const lighter = ([, a, b]: readonly string[]) => (contrast(a!, '#ffffff') < contrast(b!, '#ffffff') ? a! : b!);
-// A draw: both kings still stand.
-const twoKings = (yours: string, theirs: string): Picture => picture({ top: 32, rise: [156, 200] },
-  drawPiece('k', yours, 'translate(-22 32) scale(2)'), drawPiece('k', theirs, 'translate(150 172) scale(1.3)'));
-
-function pictureOf(v: ResultView, name: ResultName, { deal }: Result) {
-  const { inks } = v.style.palette;
+function pictureOf(v: ResultView, name: ResultName, { deal, moves }: Result) {
   if (v.art) return matePicture(v.art.piece, v.art.fill, v.art.king);
-  if (name === 'beat-draw') return twoKings(lighter(inks), inks[0]!);
+  if (name === 'beat-draw') return drawPicture(...drawColours(v.style.palette), moves);
   const art = posterArt({ piece: deal.piece, n: deal.n, style: v.style, lines: v.lines });
   if (v.style.flip) art.classList.add('flip');
   return art;

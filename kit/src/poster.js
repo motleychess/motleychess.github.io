@@ -60,7 +60,7 @@ function draw(t, n, I) {
   }
   if (t === 'p') march(64, 368, 111, S[0], (i) => S[1 + i % 2]);
   if (t === 'r') {
-    const C = n < 3 ? n : n < 5 ? 2 : n < 10 ? 3 : 4, T = Array.from({ length: C }, (_, i) => Math.floor((n + i) / C));
+    const C = n < 3 ? 1 : n < 5 ? 2 : n < 10 ? 3 : 4, T = Array.from({ length: C }, (_, i) => Math.floor((n + i) / C));
     if (n === 6) { T[0] = 1; T[2] = 3; }
     const w = 390 / C, h = Math.floor(Math.min(w * 1.5, 372 / T[C - 1])), z = Math.min(h * 0.92, w * 1.2);
     T.forEach((m, x) => { for (let q = 0; q < m; q++) { const k = (x + q) % 3, y = 640 - (q + 1) * h; tile(x * w, y, w + 0.6, h + 0.6, S[k]); put(x * w + w / 2 - z / 2, y + h - z, z, pair(S, k)); } });

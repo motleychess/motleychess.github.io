@@ -8,9 +8,9 @@ import {
   type Dare, type Deal, type Result, type ResultName, type Table,
 } from '../src/game/beat';
 import { FIRST_DAY } from '../src/game/daily';
-import { newGame, play, type End, type Game } from '../src/game/game';
+import { drawLook, newGame, play, type End, type Game } from '../src/game/game';
 import { createMatch, type Happened, type Match } from '../src/game/match';
-import { contrast, lostKing, lostPalette, wonPalette } from '../src/game/palettes';
+import { contrast, drawColours, lostKing, lostPalette, wonPalette } from '../src/game/palettes';
 import type { Cell, Move } from '../src/game/puzzle';
 import type { Opponent } from '../src/opponent/client';
 import { choose, OPPONENT_VERSION } from '../src/opponent/opponent';
@@ -300,6 +300,17 @@ describe('colours of results', () => {
       expect(contrast(D.ink, D.bg), `${P.name} ${kind} text`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(D.on, D.btn), `${P.name} ${kind} button`).toBeGreaterThanOrEqual(4.5);
       expect(D.inks, `${P.name} ${kind}`).toHaveLength(3);
+    }
+  });
+  test('the number of moves alone picks the picture of a draw', () => {
+    expect([40, 41, 42, 43].map(drawLook)).toEqual([1, 2, 0, 1]);
+    for (let moves = 1; moves < 200; moves++) expect(drawLook(moves)).toBe(drawLook(moves + 3));
+  });
+  test('the two kings of a draw can be told apart, in the loss colours too', () => {
+    for (const P of PALETTES) {
+      expect(contrast(...drawColours(P)), P.name).toBeGreaterThan(2.5);
+      const [yours, theirs] = drawColours(P, true);
+      for (const c of [theirs, lostPalette(P).bg]) expect(contrast(yours, c), P.name).toBeGreaterThan(1.9);
     }
   });
   test('the fallen king of a lost game stands out from the piece that won and from the background', () => {

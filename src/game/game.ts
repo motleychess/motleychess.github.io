@@ -170,3 +170,6 @@ export function restore(raw: unknown): Game | null {
 // keeps the kit's balance and never repeats a real day's deal. The seed also stands in for the day in styleOfTheDay.
 export const rerollDay = (seed: number): number => 100000 + (seed >>> 0);
 export const reroll = (seed: number): ReturnType<typeof dealOfTheDay> => dealOfTheDay(rerollDay(seed));
+
+// Which of the three pictures a draw gets: 0, 1 or 2. From the number of moves alone, so the same draw always looks the same.
+export const drawLook = (moves: number): number => moves % 3;

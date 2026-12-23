@@ -5,6 +5,7 @@ import { button, buttonRow } from './controls';
 import { shareButton } from './share-button';
 import { h, s } from './dom';
 import { dayMonth } from '../game/daily';
+import { drawLook } from '../game/game';
 import type { ShareCard } from '../game/share';
 import { monthOf } from '../game/wall';
 import type { Nav } from '../router';
@@ -49,7 +50,7 @@ const ROW = 52;
 const GAP = 8; // between the date row and the art, when the art keeps fully below it
 
 // The top of the art, and the span (x0 to x1) of whatever rises above the date row's bottom.
-// tiles: a Sunday's grid.
+// tiles: it runs from side to side.
 export interface ArtBox { top: number; rise: [number, number] | null; tiles?: true }
 
 // Fits the poster to its box. The headline keeps its measured size (scaled only with the column, as every poster)
@@ -78,7 +79,7 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
     }
   }
   if (!rises) a = placed(P.top, D + GAP);
-  if (P.tiles) a = tileScale(a, u);
+  a = P.tiles ? tileScale(a, u) : Math.min(a, (390 * u - 36) / (354 * u)); // on a narrow phone the margins stay 18 px, as the headline's
   svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
   art.setAttribute('transform', `translate(195 ${yH.toFixed(2)}) scale(${a.toFixed(4)}) translate(-195 ${-HEAD})`);
   placeHeadline(head, u, yH);
@@ -109,9 +110,10 @@ const PIECES: Record<string, ArtBox & { tf: string }> = {
   r: { tf: 'translate(-5 32) scale(2)', top: 60, rise: null },
 };
 
-// A fallen king. x and y: the top left corner of his base; k: his size. He is 200 k long and 136 k wide.
-export const fallenKing = (fill: string, x: number, y: number, k: number) =>
-  drawPiece('k', fill, `translate(${x + 200 * k} ${y - 32 * k}) scale(${k}) rotate(90)`);
+// A fallen king, his base to the left. x and y: the top left corner of his base; k: his size. He is 200 k long and
+// 136 k wide. turned: his base to the right instead, and x and y its bottom right corner.
+export const fallenKing = (fill: string, x: number, y: number, k: number, turned = false) =>
+  drawPiece('k', fill, turned ? `translate(${x - 200 * k} ${y + 32 * k}) scale(${k}) rotate(-90)` : `translate(${x + 200 * k} ${y - 32 * k}) scale(${k}) rotate(90)`);
 
 export interface Picture { art: SVGElement; box: ArtBox } // a <g> in poster coordinates, from box.top down to HEAD
 export const picture = (box: ArtBox, ...shapes: SVGElement[]): Picture => ({ art: s('g', { 'aria-hidden': 'true', class: 'solved-pieces' }, ...shapes), box });
@@ -119,6 +121,22 @@ export const picture = (box: ArtBox, ...shapes: SVGElement[]): Picture => ({ art
 export function matePicture(piece: string, fill: string, king: string): Picture {
   const p = PIECES[piece] ?? PIECES.q!;
   return picture(p, drawPiece(piece in PIECES ? piece : 'q', fill, p.tf), fallenKing(king, 234, 338.2, 0.69));
+}
+
+// A draw: two kings of the same size, in one of three pictures (drawLook). For the colours see drawColours.
+export function drawPicture(yours: string, theirs: string, moves: number): Picture {
+  const block = (d: string, fill: string) => s('path', { d, fill });
+  const look = drawLook(moves), box: ArtBox = { top: 60, rise: null, tiles: true };
+  // Both have fallen.
+  if (look === 0) return picture({ top: 60, rise: null }, fallenKing(yours, 18, 60, 1.34), fallenKing(theirs, 372, 432, 1.34, true));
+  // Two tiles. The first reaches a little way under the second, starting 1 unit in from the corners, and where a foot
+  // stands on a tile's edge, the tile leaves that edge to the foot: so no colour shows through as a thin line.
+  if (look === 1) return picture(box, // side by side, one king upside down
+    block('M0 60H195V61H203V431H195V432H184.9V428H10.1V432H0z', theirs), block('M195 60H205.1V64H379.9V60H390V432H195z', yours),
+    drawPiece('k', yours, 'translate(-32.5 172) scale(1.3)'), drawPiece('k', theirs, 'translate(422.5 320) scale(1.3) rotate(180)'));
+  return picture(box, // one above the other, both fallen, with 18 on three sides
+    block('M0 60H390V246H389V254H1V246H0z', theirs), block('M0 246H390V432H0z', yours),
+    fallenKing(yours, 18, 78, 150 / 136), fallenKing(theirs, 372, 414, 150 / 136, true));
 }
 
 export interface ResultOpts {
