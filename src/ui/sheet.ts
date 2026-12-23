@@ -3,6 +3,7 @@
 import { button } from './controls';
 import { h, s } from './dom';
 import { liveRegion } from './live';
+import { sideways } from './sideways';
 import { ignoreRepeats, ignoreRepeatTap } from './taps';
 
 export interface SheetOpts {
@@ -119,10 +120,24 @@ export function openSheet(screen: HTMLElement, { title, body, actions, from, cov
     return seen;
   };
 
+  // Held sideways the sheet covers the words, from top to bottom. A keyboard leaves it little height: it then fills what
+  // is left and scrolls, with the field in view.
+  const fitSideways = () => {
+    const view = window.visualViewport;
+    sheet.style.marginBottom = sheet.style.maxHeight = '';
+    sheet.classList.remove('is-tight');
+    if (!field || !view || view.scale > 1.01 || view.offsetTop + view.height > window.innerHeight - 1) return;
+    sheet.style.marginTop = `${view.offsetTop}px`;
+    sheet.style.maxHeight = `${view.height}px`;
+    sheet.classList.toggle('is-tight', sheet.scrollHeight > view.height + 1);
+    if (document.activeElement === field) field.scrollIntoView({ block: 'nearest' });
+  };
+
   let watch: ResizeObserver | undefined;
   const fit = () => {
     let foot = window.innerHeight;
-    sheet.style.minHeight = '';
+    sheet.style.minHeight = sheet.style.marginTop = '';
+    if (sideways(screen)) return fitSideways();
     if (field) foot = aboveKeyboard(foot);
     const headline = cover?.getScreenCTM()?.f; // the top of the headline block
     if (headline === undefined) return;

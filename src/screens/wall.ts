@@ -62,7 +62,7 @@ function measure(name: string): string {
   if (!ctx) return '';
   ctx.font = '400 100px Anton, Impact, sans-serif';
   const m = ctx.measureText(name);
-  return `--left:${(-m.actualBoundingBoxLeft / 100).toFixed(4)};--wide:${((m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100).toFixed(4)}`;
+  return `--left-ink:${(-m.actualBoundingBoxLeft / 100).toFixed(4)};--wide:${((m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100).toFixed(4)}`;
 }
 
 // Where the wall is scrolled to: the poster in the middle of the view, and how far down it the middle is (1 is its
@@ -149,11 +149,14 @@ export const wall: Screen<WallParams | null> = {
     const fitRows = () => {
       list.classList.remove('snapped');
       list.removeAttribute('style');
+      const first = list.firstElementChild as HTMLElement;
+      first.style.gridColumnStart = '';
       area.removeAttribute('style');
       const ratio = window.devicePixelRatio || 1, px = Number.isInteger(ratio) ? 1 : ratio; // whole CSS px where those are whole too
       const snap = (v: number) => Math.round(v * px) / px;
       const tracks = (count: number, size: number) => Array.from({ length: count }, (_, i) => `${snap((i + 1) * size) - snap(i * size)}px`).join(' ');
-      const columns = getComputedStyle(list).gridTemplateColumns.split(' ').length, row = snap(list.firstElementChild!.getBoundingClientRect().height);
+      const columns = getComputedStyle(list).gridTemplateColumns.split(' ').length, row = snap(first.getBoundingClientRect().height);
+      first.style.gridColumnStart = `var(--from-${columns})`;
       const top = area.getBoundingClientRect().top + window.scrollY;
       list.style.gridTemplateColumns = tracks(columns, area.clientWidth / columns);
       list.style.gridAutoRows = `${row}px`;
@@ -168,7 +171,7 @@ export const wall: Screen<WallParams | null> = {
     };
     fill(shown);
 
-    const frame = h('div', { class: 'frame wall' },
+    const frame = h('div', { class: 'frame wall side' },
       modeRow({ current: 'daily', go: (to) => modeFromWall(to, shown, nav, () => { read(); save(); }) }),
       h('div', { class: 'wall-top' }, title, streak), area, actions);
 

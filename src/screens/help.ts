@@ -1,11 +1,11 @@
 // Help: "How it works", on the Paper set. Reached from the question mark in every mode row.
 import { PALETTES } from '../../kit/src/poster.js';
 import { applyTheme } from '../ui/theme';
-import { headline, HEADLINE_TOP, keepMargin } from '../ui/poster';
+import { headPicture } from '../ui/poster';
 import { button, modeRow } from '../ui/controls';
 import { goMode, homeRoute } from '../ui/home';
 import { ignoreRepeatTap } from '../ui/taps';
-import { h, s } from '../ui/dom';
+import { h } from '../ui/dom';
 import type { Nav, Screen } from '../router';
 
 const PAPER = PALETTES.find((x) => x.name === 'Paper')!;
@@ -18,16 +18,12 @@ export const help: Screen<null> = {
   title: () => 'How it works',
   render(_p, nav) {
     applyTheme(PAPER);
-    // Just the headline block of a high poster: y 0 to 266.
-    const svg = s('svg', { viewBox: '0 0 390 266', class: 'help-head', role: 'img', 'aria-label': LINES.join(' ') },
-      headline(LINES, HEADLINE_TOP.high, PAPER.ink));
-    keepMargin(svg);
     // The Sunday rules stay reachable from here (SPEC).
     const rules = h('button', { type: 'button', class: 'text-link', onclick: () => nav.go('sunday-rules', { from: 'help' }) }, 'hunt a hidden army');
     const part = (title: string, ...text: (string | Node)[]) => h('section', {}, h('h2', {}, title), h('p', {}, ...text));
-    return ignoreRepeatTap(h('div', { class: 'frame help' },
+    return ignoreRepeatTap(h('div', { class: 'frame help side' },
       modeRow({ go: (to) => { if (to !== 'help') goMode(nav, to); } }),
-      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, svg),
+      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, headPicture(LINES, PAPER.ink)),
       h('div', { class: 'help-text' },
         h('p', {}, 'Motley Chess is chess with random, unfair armies.'),
         part('Daily', 'One puzzle a day, the same for everyone. Find the move that forces mate in two. On Sundays, ', rules, '.'),

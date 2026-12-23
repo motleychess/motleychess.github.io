@@ -22,7 +22,10 @@ const twoKings = (yours: string, theirs: string): Picture => picture({ top: 32, 
 function pictureOf(v: ResultView, name: ResultName, { deal }: Result) {
   const { inks } = v.style.palette;
   if (v.art) return matePicture(v.art.piece, v.art.fill, v.art.king, true);
-  return name === 'beat-draw' ? twoKings(lighter(inks), inks[0]!) : posterArt({ piece: deal.piece, n: deal.n, style: v.style, lines: v.lines });
+  if (name === 'beat-draw') return twoKings(lighter(inks), inks[0]!);
+  const art = posterArt({ piece: deal.piece, n: deal.n, style: v.style, lines: v.lines });
+  if (v.style.flip) art.classList.add('flip');
+  return art;
 }
 
 const go = (nav: Nav, to: Route) => nav.go(to.name, to.params);

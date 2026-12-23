@@ -5,7 +5,7 @@ import table from '../../kit/data/headlines.json';
 import { posterPieces, type Shape } from './art';
 import { slideIn, isNew } from './arrive';
 import { s } from './dom';
-import { sideways } from './sideways';
+import { onResize, sideways } from './sideways';
 import type { Style } from '../game/daily';
 
 const TABLE = table as unknown as Record<string, [number, number, number, number, number]>;
@@ -92,7 +92,7 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
     });
     cover.setAttribute('transform', same ? '' : `translate(0 ${(to - from).toFixed(2)})`);
   };
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(svg);
+  onResize(svg, fit);
 
   // Each piece stands in front of the one before and further along, so it comes from that side and crosses nothing.
   // Rooks arrive from the bottom of each column, as they are stacked.
@@ -110,30 +110,38 @@ const BAND = 372; // the height of the art, which fills the window
 const OVER = 13; // how far the front piece's foot runs off the side, as with four or more upright
 const CLEAR = 12; // px between the art and the words, at least
 // The left and right ends of the first piece, in poster units, before flipping. The front piece is on the right.
-const ENDS: Record<string, [number, number]> = { n: [11, 296], b: [65, 319], p: [66, 322], q: [59, 311], r: [0, 390] };
+const ENDS: Record<string, [number, number]> = { n: [11, 296], b: [65, 319], p: [66, 322], q: [59, 311] }; // rooks: see tilesBeside
 // In a narrow window more of its foot runs off, but never its head or collar, which end here. (A knight's back may.)
 const HEAD_END: Record<string, number> = { b: 293, p: 273, q: 293 };
 
+// The room for the art, in px, from the words to the side of the window.
+export function roomBeside(svg: SVGElement, box: DOMRect, flip: boolean): number {
+  const words = svg.parentElement!.getBoundingClientRect();
+  return (flip ? words.left + 18 - box.left : box.right - words.right + 18) - CLEAR;
+}
+// Rooks and Sundays fill the height, whole, from the outer side. foot: the poster line they stand on.
+export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, flip = false) {
+  const k = Math.min(box.height / BAND, roomBeside(svg, box, flip) / 390);
+  return { k, tf: `translate(${(flip ? 0 : box.width - 390 * k).toFixed(2)} ${(box.height - foot * k).toFixed(2)}) scale(${k.toFixed(5)})` };
+}
+
 function artBeside(svg: SVGElement, box: DOMRect, piece: string, n: number, style: Style): string {
   const { flip } = style, foot = style.low ? 432 : 640, W = box.width, H = box.height;
-  // The room for the art, from the words to the side of the window.
-  const words = svg.closest('.poster-title')!.getBoundingClientRect();
-  const room = (flip ? words.left + 18 - box.left : box.right - words.right + 18) - CLEAR;
-  let k = H / Math.max(BAND, 432 - TOP[piece]!), out = 0; // out: how far the art moves towards the side, in poster units
-  if (piece === 'r') k = Math.min(k, room / 390); // every tile stays whole
-  else {
-    const [left, right] = ENDS[piece]!, spread = n > 1 ? (piece === 'n' ? Math.min(62 * (n - 1), 205) : Math.min(58 * (n - 1), 162)) : 0;
-    const before = piece === 'n' ? 0 : spread / 2; // a march spreads both ways, knights only to the right
-    if (HEAD_END[piece]) k = Math.min(k, room / (HEAD_END[piece] + spread - left));
-    out = Math.max(0, 390 + OVER - (right + spread - before), 390 - (left - before) - room / k);
-  }
+  if (piece === 'r') return tilesBeside(svg, box, foot, flip).tf;
+  const room = roomBeside(svg, box, flip);
+  const [left, right] = ENDS[piece]!, spread = n > 1 ? (piece === 'n' ? Math.min(62 * (n - 1), 205) : Math.min(58 * (n - 1), 162)) : 0;
+  const before = piece === 'n' ? 0 : spread / 2; // a march spreads both ways, knights only to the right
+  let k = H / Math.max(BAND, 432 - TOP[piece]!);
+  if (HEAD_END[piece]) k = Math.min(k, room / (HEAD_END[piece] + spread - left));
+  // How far the art moves towards the side, in poster units.
+  const out = Math.max(0, 390 + OVER - (right + spread - before), 390 - (left - before) - room / k);
   const x = flip ? -out * k : W - 390 * k + out * k;
   return `translate(${x.toFixed(2)} ${(H - foot * k).toFixed(2)}) scale(${k.toFixed(5)})`;
 }
 
 // The headline fills the height of its <h1>, 212 units, with its visible left edge 18 px in, in line with the other words.
 export function headBeside(svg: SVGElement, box: DOMRect, head: SVGElement) {
-  const at = svg.closest('.poster-title')!.getBoundingClientRect(), k = at.height / 212;
+  const at = svg.parentElement!.getBoundingClientRect(), k = at.height / 212;
   head.setAttribute('transform', `translate(${(at.left - box.left + 18 - 18 * k).toFixed(2)} ${(at.top - box.top).toFixed(2)}) scale(${k.toFixed(4)})`);
 }
 
@@ -156,12 +164,15 @@ export function posterFrame(lines: [string, string], low: boolean): SVGElement {
   return s('svg', { viewBox: low ? '0 0 390 664' : '0 0 390 640', class: 'poster-art' + (low ? ' low' : ''), role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: low ? 'xMidYMax slice' : 'xMidYMin slice' });
 }
 
-// The art scales with the column, but the headline's left edge stays 18 px from the screen edge.
-export function keepMargin(svg: SVGElement): SVGElement {
-  const fit = () => {
-    const u = svg.getBoundingClientRect().width / 390;
-    if (u) svg.querySelectorAll<SVGGElement>('.headline').forEach((g) => placeHeadline(g, u, Number(g.dataset.y)));
-  };
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(svg);
+// Only a headline, for help and the rules: the top of a high poster, down to y 266.
+export function headPicture(lines: [string, string], ink: string): SVGElement {
+  const head = headline(lines, HEADLINE_TOP.high, ink);
+  const svg = s('svg', { viewBox: '0 0 390 266', class: 'help-head', role: 'img', 'aria-label': lines.join(' ') }, head);
+  onResize(svg, () => {
+    const box = svg.getBoundingClientRect(), beside = sideways(svg);
+    if (!box.width) return;
+    svg.setAttribute('viewBox', beside ? `0 0 ${box.width} ${box.height}` : '0 0 390 266');
+    if (beside) headBeside(svg, box, head); else placeHeadline(head, box.width / 390, HEADLINE_TOP.high);
+  });
   return svg;
 }

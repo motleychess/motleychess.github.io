@@ -3,11 +3,11 @@ import { dayMonth, puzzleOf, type SundayPuzzle } from '../game/daily';
 import { markRulesSeen, SAMPLE_PUZZLE, SAMPLE_SUNDAY } from '../game/hunt';
 import { inWords } from '../game/puzzle';
 import { dateRow } from '../ui/result';
-import { headline, HEADLINE_TOP, keepMargin } from '../ui/poster';
+import { headPicture } from '../ui/poster';
 import { button, buttonRow } from '../ui/controls';
 import { BLACK, squareMark, sundayTheme } from '../ui/hidden';
 import { ignoreRepeatTap } from '../ui/taps';
-import { h, s } from '../ui/dom';
+import { h } from '../ui/dom';
 import type { Screen } from '../router';
 
 // day: before that day's hunt. from help: only to read, so there is no date and no hunt behind it.
@@ -26,9 +26,6 @@ export const sundayRules: Screen<RulesParams> = {
   title: () => LINES.join(' '),
   render(params, nav) {
     sundayTheme();
-    const svg = s('svg', { viewBox: '0 0 390 266', class: 'help-head', role: 'img', 'aria-label': LINES.join(' ') },
-      headline(LINES, HEADLINE_TOP.high, BLACK.ink));
-    keepMargin(svg);
     // The third rule shows the army about to be hunted. From help there is none, so it names no number.
     const pieces = 'day' in params ? (puzzleOf(params.day) as SundayPuzzle).pieces : SAMPLE_PUZZLE.pieces;
     const placeAll = 'from' in params ? 'Place them all.' : `Place all ${inWords(pieces.length)}.`;
@@ -37,9 +34,9 @@ export const sundayRules: Screen<RulesParams> = {
       if ('from' in params) history.back(); // to help, which opened this
       else nav.replace('sunday-start', params);
     };
-    return ignoreRepeatTap(h('div', { class: 'frame rules' },
+    return ignoreRepeatTap(h('div', { class: 'frame rules side' },
       dateRow('Sunday special', 'from' in params ? '' : dayMonth('day' in params ? params.day : SAMPLE_SUNDAY)),
-      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, svg),
+      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, headPicture(LINES, BLACK.ink)),
       h('div', { class: 'rules-text' },
         rule('11q1', 'Open squares.', 'Each costs one look. The number is how many pieces attack it.'),
         rule('r1n0', 'Pieces block.', 'As in chess, a rook can’t see past a knight.'),

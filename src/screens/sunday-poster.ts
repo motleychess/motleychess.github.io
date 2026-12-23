@@ -3,7 +3,8 @@
 import { WORDS } from '../../kit/src/poster.js';
 import { dateLine } from '../game/daily';
 import { armyInWords, foundParams, rulesSeen, SAMPLE_ART_DAY, SAMPLE_FOUND, SAMPLE_PUZZLE, SAMPLE_SUNDAY, start } from '../game/hunt';
-import { headline, HEADLINE_TOP, keepMargin, posterFrame } from '../ui/poster';
+import { headBeside, headline, HEADLINE_TOP, placeHeadline, posterFrame, tilesBeside } from '../ui/poster';
+import { onResize, sideways } from '../ui/sideways';
 import { button, buttonRow, modeRow, shortDate } from '../ui/controls';
 import { GRID_H } from '../ui/art';
 import { gridArt, pieceMark, BLACK, sundayTheme } from '../ui/hidden';
@@ -20,17 +21,26 @@ export type SundayPosterParams = { day: number; home?: boolean } | { sample: Nam
 
 const TOP = 268; // of the grid, under the high headline
 
-// In a short window the grid shrinks evenly, so every piece the headline counts stays in the picture.
-function fitGrid(svg: SVGElement, grid: SVGGElement) {
+// In a short window the grid shrinks evenly, so every piece the headline counts stays in the picture. Held sideways, it
+// fills the height beside the words. Returns the grid's scale.
+function fitGrid(svg: SVGElement, grid: SVGGElement, head: SVGElement) {
   const fit = () => {
     const box = svg.getBoundingClientRect();
     if (!box.width || !box.height) return 1;
+    if (sideways(svg)) {
+      const { k, tf } = tilesBeside(svg, box, TOP + GRID_H);
+      svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+      grid.setAttribute('transform', tf);
+      headBeside(svg, box, head);
+      return k;
+    }
     const H = (box.height * 390) / box.width, k = Math.min(1, Math.max(0.05, (H - TOP) / GRID_H));
     svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
     grid.setAttribute('transform', `translate(195 ${TOP}) scale(${k.toFixed(4)}) translate(-195 ${-TOP})`);
+    placeHeadline(head, box.width / 390, HEADLINE_TOP.high);
     return k;
   };
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(svg);
+  onResize(svg, fit);
   return fit;
 }
 
@@ -48,11 +58,11 @@ export const sundayPoster = (name: Name): Screen<SundayPosterParams> => ({
 
     const svg = posterFrame(lines, false);
     const grid = gridArt(pieces, real ? day : SAMPLE_ART_DAY, lit, TOP);
-    svg.append(grid, headline(lines, HEADLINE_TOP.high, BLACK.ink));
-    const fit = fitGrid(svg, grid);
+    const head = headline(lines, HEADLINE_TOP.high, BLACK.ink);
+    svg.append(grid, head);
+    const fit = fitGrid(svg, grid, head);
     // The tiles arrive one by one from beyond the right edge, however small the grid is.
     if (isNew(real ? `sunday ${day}` : 'sunday sample')) queueMicrotask(() => slideIn([...grid.querySelectorAll<SVGElement>('.grid-tile')], 195 + 195 / fit()));
-    keepMargin(svg);
 
     const seeResult = () => {
       const p = hunt ? foundParams(start(day)) : SAMPLE_FOUND;
@@ -60,7 +70,7 @@ export const sundayPoster = (name: Name): Screen<SundayPosterParams> => ({
     };
     const findThem = () => nav.go(rulesSeen() ? 'sunday-start' : 'sunday-rules', real ?? { sample: 'sunday-start' });
 
-    const frame = h('div', { class: 'frame poster sunday' },
+    const frame = h('div', { class: 'frame poster sunday side' },
       modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day: real?.day }) }),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, svg),
       h('div', { class: 'hiding' }, h('p', {}, armyInWords(pieces)), h('div', { class: 'hiding-pieces', 'aria-hidden': 'true' }, ...[...pieces].map(pieceMark))),

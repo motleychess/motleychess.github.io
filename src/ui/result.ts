@@ -1,5 +1,6 @@
 // Result posters, shared by all modes: the art, a low headline, a note and the buttons.
-import { drawPiece, headline, HEADLINE_TOP, placeHeadline } from './poster';
+import { drawPiece, headBeside, headline, HEADLINE_TOP, placeHeadline, roomBeside, tilesBeside } from './poster';
+import { onResize, sideways } from './sideways';
 import { button, buttonRow } from './controls';
 import { shareButton } from './share-button';
 import { h, s } from './dom';
@@ -49,7 +50,8 @@ const GAP = 8; // between the date row and the art, when the art keeps fully bel
 
 // The top of the art, and the span (x0 to x1) of whatever rises above the date row's bottom.
 // near: how close it may come under the words, in px.
-export interface ArtBox { top: number; rise: [number, number] | null; near?: number }
+// tiles: a Sunday's grid.
+export interface ArtBox { top: number; rise: [number, number] | null; near?: number; tiles?: true }
 
 // Fits the poster to its box. The headline keeps its measured size (scaled only with the column, as every poster)
 // and sits at the bottom. The art scales evenly into the space above it, never cropped. Only the part named in
@@ -57,6 +59,7 @@ export interface ArtBox { top: number; rise: [number, number] | null; near?: num
 function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLElement, P: ArtBox) {
   const box = svg.getBoundingClientRect();
   if (!box.width || !box.height) return;
+  if (sideways(svg)) return fitSideways(svg, art, head, box, P);
   const u = box.width / 390; // px per poster unit
   const H = box.height / u;
   const yH = H - HEAD_H; // top of the headline block
@@ -79,6 +82,17 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
   svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
   art.setAttribute('transform', `translate(195 ${yH.toFixed(2)}) scale(${a.toFixed(4)}) translate(-195 ${-HEAD})`);
   placeHeadline(head, u, yH);
+}
+
+// Held sideways: beside the words, whole, on the foot of the window and in the middle of its room.
+function fitSideways(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, box: DOMRect, P: ArtBox) {
+  svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+  headBeside(svg, box, head);
+  if (P.tiles) return art.setAttribute('transform', tilesBeside(svg, box, 432).tf);
+  const { x, y, width, height } = art.getBBox(); // without its own transform
+  const room = roomBeside(svg, box, false), margin = parseFloat(getComputedStyle(svg.closest('.frame')!).paddingRight); // clear of the notch
+  const k = Math.min((box.height - 11) / height, (room - margin) / width);
+  art.setAttribute('transform', `translate(${(box.width - margin - (room - margin + width * k) / 2 - x * k).toFixed(2)} ${(box.height - (y + height) * k).toFixed(2)}) scale(${k.toFixed(4)})`);
 }
 
 // The mating piece, large, with the king of the other side lying at its foot, base to the left.
@@ -120,17 +134,19 @@ export interface ResultOpts {
 
 // The frame of every result: the row, the poster with a low headline, the note and the buttons.
 export function resultFrame({ row, lines, ink, picture: p, note, actions }: ResultOpts): HTMLElement {
-  let svg: SVGElement;
+  let svg: SVGElement, held = ''; // for the layout held sideways: flip puts the art on the left, tiled is a Sunday's grid
   if ('art' in p) {
     svg = s('svg', { viewBox: `0 0 390 ${HEAD + HEAD_H}`, class: 'solved-art', role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: 'xMidYMax meet' });
+    if (p.box.tiles) held = ' tiled';
     const head = headline(lines, HEAD, ink) as SVGGElement;
     svg.append(p.art, head);
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => fit(svg as SVGSVGElement, p.art as SVGGElement, head, row, p.box)).observe(svg);
+    onResize(svg, () => fit(svg as SVGSVGElement, p.art as SVGGElement, head, row, p.box));
   } else {
     svg = p;
+    if (svg.classList.contains('flip')) held = ' flip';
     svg.setAttribute('class', 'solved-art');
   }
-  return h('div', { class: 'frame solved' },
+  return h('div', { class: 'frame solved side' + held },
     row,
     h('h1', { class: 'solved-title', tabindex: -1, 'data-focus': true }, svg),
     h('p', { class: 'result-note' }, ...note.flatMap((line, i) => (i ? [h('br'), ...line] : line))),

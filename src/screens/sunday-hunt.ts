@@ -14,6 +14,7 @@ import { arrowGrid } from '../ui/grid';
 import { bigMark, inkLeft, inkRight, pieceMark, squareMark, sundayTheme, type Mark } from '../ui/hidden';
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
+import { fitBeside, sideways } from '../ui/sideways';
 import { ignoreRepeatTap, ignoreRepeats } from '../ui/taps';
 import { h } from '../ui/dom';
 import type { Nav, Screen } from '../router';
@@ -39,6 +40,9 @@ const NATURAL_TOP = 34, MIN = 0.7, SMALLEST = 0.4, CROP = 0.2;
 function fitFigure(top: HTMLElement, words: HTMLElement[], svg: SVGSVGElement, m: Mark) {
   const box = top.getBoundingClientRect();
   if (!box.width) return;
+  // Held sideways it stands above the tray instead. A number stands on 178 and rises a little out of its frame.
+  if (sideways(top)) return fitBeside(top, words, svg, { left: inkLeft(m), right: inkRight(m), ...('piece' in m ? { top: 2, bottom: 200 } : { top: -4, bottom: 178 }) });
+  svg.style.top = '';
   const range = document.createRange();
   const rows = words.filter((w) => w.textContent).map((w) => {
     const line = w.getBoundingClientRect();
@@ -102,7 +106,7 @@ function render(params: HuntParams, nav: Nav): HTMLElement {
   });
   check.setAttribute('aria-describedby', 'check-why');
 
-  const frame = h('div', { class: 'frame play hunt' },
+  const frame = h('div', { class: 'frame play hunt side' },
     top, board,
     h('div', { class: 'tray', role: 'group', 'aria-label': 'Pieces to place', style: `--slots: ${slots.length}` }, ...slots),
     live, why,
