@@ -277,6 +277,24 @@ test('a style sheet that fails late, after the script has come, also offers Try 
   await expect(button(page, 'Try again')).toBeVisible();
 });
 
+test('the message stands on the site\'s margins, and in one row on a phone held sideways', async ({ page }) => {
+  await page.route(SCRIPT, (r) => r.abort());
+  const at = async (width: number, height: number) => {
+    await page.setViewportSize({ width, height });
+    const b = (await button(page, 'Try again').boundingBox())!;
+    return [b.x, b.y, b.x + b.width, b.y + b.height].map(Math.round);
+  };
+  await page.goto('/');
+  await expect(button(page, 'Try again')).toBeVisible();
+  expect(await at(390, 844)).toEqual([18, 758, 372, 816]); // where the poster's own button ends
+  expect(await at(1280, 800)).toEqual([443, 714, 837, 772]);
+  const [x, top, right, foot] = await at(844, 390);
+  expect([right, foot! - top!]).toEqual([619, 52]);
+  const words = await page.locator('#loading .say').evaluate((s) => { const r = document.createRange(); r.selectNodeContents(s.firstChild!); const b = r.getBoundingClientRect(); return [b.top, b.right, b.bottom]; });
+  expect(words[1]).toBeLessThanOrEqual(x! - 10);
+  expect(Math.abs((words[0]! + words[2]!) / 2 - (top! + foot!) / 2)).toBeLessThan(1.5);
+});
+
 // Everything six times slower, so that pictures can be taken between the colour filling the screen and the poster at rest.
 for (const [width, height] of [[390, 844], [1280, 800], [844, 390]] as const) {
   test(`nothing flashes between the colour and the first screen at ${width} x ${height}`, async ({ page, context }) => {

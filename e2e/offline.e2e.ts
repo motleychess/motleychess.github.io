@@ -4,6 +4,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { dayNumber, expectScreen, headline, solveIt, solvePuzzle, watchErrors, openPage, reloadPage } from './helpers';
 import { button, hunts, settle, solveHunt } from './hunt';
@@ -21,6 +22,7 @@ class Site {
   private server?: http.Server;
   port = 0;
   sent = 0; // bytes, uncompressed
+  received = 0; // bytes as a player gets them: GitHub Pages sends text compressed, and fonts and pictures as they are
   constructor() { fs.cpSync(dist, this.folder, { recursive: true }); }
   get url() { return `http://localhost:${this.port}/motley-chess/`; }
   async start() {
@@ -30,6 +32,7 @@ class Site {
       if (!at.startsWith('/motley-chess/') || !fs.existsSync(file)) { a.writeHead(404).end(); return; }
       const body = fs.readFileSync(file);
       this.sent += body.length;
+      this.received += /\.(html|js|css|json|webmanifest|svg)$/.test(file) ? gzipSync(body).length : body.length;
       a.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'text/plain', 'cache-control': 'max-age=600' }).end(body); // as GitHub Pages
     });
     await new Promise<void>((done) => this.server!.listen(this.port, done));
@@ -134,11 +137,12 @@ for (const [kind, setup] of Object.entries({
   });
 }
 
-test('the first visit, with what is stored for offline, is under 300 KB even uncompressed', async ({ page }) => {
+test('the first visit, with what is stored for offline, is under 300 KB as a player receives it', async ({ page }) => {
   await visit(page, '2027-01-20T12:00:00');
   await page.waitForTimeout(500);
-  expect(site.sent).toBeGreaterThan(100_000);
-  expect(site.sent).toBeLessThan(300_000);
+  console.log(`first visit: ${site.received} bytes received, ${site.sent} uncompressed`);
+  expect(site.received).toBeGreaterThan(80_000);
+  expect(site.received).toBeLessThan(300_000); // SPEC "Targets"
 });
 
 test('the manifest is valid, its icons load at their size, and Chrome would install it', async ({ page, context }) => {
