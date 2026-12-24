@@ -173,6 +173,29 @@ The app opens straight on today’s Daily poster, not on a menu. Every screen is
 
 These are drawn in `design/screens/`.
 
+### Loading screen
+
+The loading screen plays in full every time the site opens, and cannot be skipped. It takes about three seconds and ends on the first screen, usually today’s poster.
+
+Six tiles fill the screen, one for each letter of Motley, in the wordmark’s colours and order. Each letter turns into a chess piece: M king, o pawn, t rook, l bishop, e queen, y knight.
+
+| Moment | Starts at | What happens |
+| --- | --- | --- |
+| Dealt | 0.1 s | Tiles slide in, 70 ms apart |
+| The name | 0.8 s | The tiles read Motley |
+| Turning | 1.1 s | Letters roll up and pieces replace them, 80 ms apart |
+| Today’s colour | 2.2 s | The tile in the screen’s background colour empties and grows to fill the screen |
+| The poster | 2.8 s | Headline, art and controls rise into place |
+
+- **It plays once per opening.** Moving between modes, or coming back to a page that is still open, does not play it again.
+- **No matching tile:** for Violet, Sky and Paper, the black tile changes to the day’s colour first. On Sundays the black tile takes over as it is. A dare uses its own colours.
+- **Not ready in time:** letters and pieces keep swapping. After 8 seconds a line appears: "Still dealing. Your connection is slow." It always leaves on the pieces, never on the letters.
+- **Failed:** "The deal didn’t arrive. Check your connection." with a Try again button.
+- **Wide screens:** three tiles across and two down.
+- **Reduced motion:** the name shows without moving, then the poster.
+
+The tiles are drawn in the page itself, with letters as shapes, so they appear before any font or code has arrived.
+
 ## Poster system
 
 Every poster is one silhouette repeated in flat colour, once per piece held. It has one of two looks: stripes or tiles. The code that draws it is in the starter kit (`src/poster.js`) and should be used as it is.
@@ -294,7 +317,7 @@ Some earlier design sketches mark selected squares in solid orange. Ignore those
 
 | Moment | Motion | Time |
 | --- | --- | --- |
-| New poster | Pieces slide in one by one from the back, front piece last | 450 ms in total |
+| New poster, except the first after loading | Pieces slide in one by one from the back, front piece last | 450 ms in total |
 | Move | Piece slides to its square | 160 ms |
 | Opponent | Wait before replying, so the move is noticed | 500 ms |
 | Checkmate | King tips over, then the result poster cuts in | 600 ms |
@@ -370,7 +393,7 @@ The site must still work when storage is blocked or empty. Clearing browser data
 
 **Limits to respect.** GitHub Pages allows 1 GB per site and about 100 GB of traffic a month. The free plan needs a public repository, and Pages is not meant for running a business ([GitHub’s limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)).
 
-**Targets.** First visit under 300 KB including fonts, usable within 2 seconds on a mid-range phone, no trackers and no cookies.
+**Targets.** First visit under 300 KB including fonts, the first screen ready behind the loading screen within 2 seconds on a mid-range phone, no trackers and no cookies.
 
 ## Open decisions
 
