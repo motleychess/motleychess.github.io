@@ -4,7 +4,7 @@ import { parse } from '../../kit/src/chess.js';
 import { dateLine, puzzleOf, type DailyPuzzle } from '../game/daily';
 import { isSolved, solvedParams, start } from '../game/puzzle';
 import { applyTheme } from '../ui/theme';
-import { posterArt } from '../ui/poster';
+import { heldAs, posterArt } from '../ui/poster';
 import { armyStrip } from '../ui/army';
 import { button, buttonRow, modeRow, shortDate } from '../ui/controls';
 import { goMode } from '../ui/home';
@@ -27,7 +27,7 @@ export const dailyPoster: Screen<DailyPosterParams> = {
     const board = parse(p.board);
     applyTheme(p.style.palette);
     const solved = !params.sample && isSolved(day); // the sample always looks like its picture
-    const frame = h('div', { class: 'frame poster side' + (p.style.flip ? ' flip' : '') },
+    const frame = h('div', { class: 'frame poster side' + heldAs(p.piece, p.style) },
       modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day }) }),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: p.piece, n: p.n, style: p.style, lines, key: `daily ${day}` })),
       h('div', { class: 'armies' }, armyStrip(board, true, 'You'), armyStrip(board, false, 'Them')),

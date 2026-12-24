@@ -7,7 +7,8 @@ import { compose, isTiled, PALETTES } from '../../kit/src/poster.js';
 import { sundayArt } from '../../kit/src/hidden.js';
 import type { Style } from '../game/daily';
 
-export interface Shape { d: string; fill: string; rule: 'evenodd' | 'nonzero'; tf: string }
+// bare: the same shape without what reaches under others, for while it slides in and they do not cover it yet.
+export interface Shape { d: string; fill: string; rule: 'evenodd' | 'nonzero'; tf: string; bare?: string }
 export interface Digit { x: number; y: number; size: number; text: number; fill: string }
 // nth: its place in the kit's own order, from the back.
 export interface Piece { nth: number; shapes: Shape[]; digit?: Digit }
@@ -53,18 +54,17 @@ function behind(piece: string, a: Shape, step: number): Shape[] {
 const atX = (a: Shape) => Number(/translate\((\S+) \S+\) scale\([\d.]+\)$/.exec(a.tf)?.[1]);
 
 // A tile exactly as large as its place, and a part that lies under the tiles to its right and below, which come later.
-// That part slants in from the corners, so it shares no edge with the tiles that cover it. To the right it is narrower,
-// as it shows there while the tiles slide in.
+// That part slants in from the corners, so it shares no edge with the tiles that cover it.
 // bleed: at the sides of the poster it goes on past them, for the wall and the shared image, which end there.
 // turned: half the width of the foot of an upside down piece, which stands on the tile's top edge, in the middle. The
 // tile leaves that edge to the foot, which then lies straight on what is above it. The ends of this gap slant in under
 // the foot, so they share no edge with it.
 function tile(a: Shape, x: number, y: number, w: number, h: number, bleed: boolean, turned = 0): Shape {
   const mid = x + w / 2, gap = turned ? `H${mid - turned}l5 4H${mid + turned - 5}l5 -4` : '';
-  const foot = y + h;
+  const foot = y + h, bare = `M${x} ${y}${gap}H${x + w}V${foot}H${x}z`;
   const last = x + w > 389.9, right = x + w + (last && bleed ? UNDER : 0);
   if (bleed && x < 0.1) x -= UNDER;
-  return { ...a, d: `M${x} ${y}${gap}H${right}` + (last ? `V${foot}l-4 4` : 'l4 4') + `V${foot + UNDER}H${x + 4}V${foot + 4}L${x} ${foot}z` };
+  return { ...a, bare, d: `M${x} ${y}${gap}H${right}` + (last ? `V${foot}l-4 4` : `l4 4H${right + UNDER}`) + `V${foot + UNDER}H${x + 4}V${foot + 4}L${x} ${foot}z` };
 }
 
 // Half the width of each foot, in the piece's own units. On a tile its middle is the middle of the tile.
@@ -91,7 +91,7 @@ export function posterPieces(piece: string, n: number, style: Style, bleed = fal
     const at = all[2 * nth]!, a = all[2 * nth + 1]!, turned = a.tf.includes('rotate(180)');
     const [x, y, w, h] = /^M(\S+) (\S+)h([\d.]+)v([\d.]+)/.exec(at.d)!.slice(1).map(Number) as [number, number, number, number];
     const under = tile(at, x, y, w - 0.6, h - 0.6, bleed, turned ? HALF_FOOT[piece]! * sizeOf(a) : 0);
-    return { x, y, piece: { nth, shapes: [under, turned ? a : deeper(a)] } };
+    return { x, y, piece: { nth, shapes: [under, turned ? a : { ...deeper(a), bare: a.d }] } };
   });
   tiles.sort((a, b) => a.x - b.x || a.y - b.y);
   return { pieces: tiles.map((t) => t.piece), cover: foot };
@@ -103,7 +103,7 @@ export function sundayPieces(pieces: string, artDay: number, lit: boolean, top: 
   const art = sundayArt({ pieces }, artDay, lit, top), out: Piece[] = [];
   for (const p of art.paths) { // a tile has no transform; the piece hiding on it follows
     const a = shape({ ...p, fill: p.fill ?? BLACK.bg }), nth = out.length;
-    if (a.tf) out[nth - 1]!.shapes.push(deeper(a));
+    if (a.tf) out[nth - 1]!.shapes.push({ ...deeper(a), bare: a.d });
     else out.push({ nth, shapes: [tile(a, (nth % 3) * 130, top + Math.floor(nth / 3) * 124, 130, 124, bleed)] });
   }
   const open = out.filter((p) => p.shapes.length === 1);

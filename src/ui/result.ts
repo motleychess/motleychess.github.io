@@ -120,7 +120,7 @@ export interface ResultOpts {
 
 // The frame of every result: the row, the poster with a low headline, the note and the buttons.
 export function resultFrame({ row, lines, ink, picture: p, note, actions }: ResultOpts): HTMLElement {
-  let svg: SVGElement, held = ''; // for the layout held sideways: flip puts the art on the left
+  let svg: SVGElement, held = ''; // for the layout held sideways, see heldAs
   if ('art' in p) {
     svg = s('svg', { viewBox: `0 0 390 ${HEAD + HEAD_H}`, class: 'solved-art', role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: 'xMidYMax meet' });
     const head = headline(lines, HEAD, ink) as SVGGElement;
@@ -128,7 +128,7 @@ export function resultFrame({ row, lines, ink, picture: p, note, actions }: Resu
     onResize(svg, () => fit(svg as SVGSVGElement, p.art as SVGGElement, head, row, p.box));
   } else {
     svg = p;
-    if (svg.classList.contains('flip')) held = ' flip';
+    held = ['flip', 'tiled'].filter((c) => svg.classList.contains(c)).map((c) => ' ' + c).join('');
     svg.setAttribute('class', 'solved-art');
   }
   const words = h('p', { class: 'result-note' }, ...note.flatMap((line, i) => (i ? [' ', h('br'), ...line] : line)));

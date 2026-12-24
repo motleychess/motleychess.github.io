@@ -1,7 +1,7 @@
 // The posters a game of Beat my deal starts from: "Eight pawns" on your own deal, and "Beat 24" when a friend dares you.
 import { boardOf, boardRoute, nextDeal, posterView, SAMPLES, styleOf, type Table } from '../game/beat';
 import { applyTheme } from '../ui/theme';
-import { posterArt } from '../ui/poster';
+import { heldAs, posterArt } from '../ui/poster';
 import { armyStrip } from '../ui/army';
 import { button, buttonRow, modeRow } from '../ui/controls';
 import { goMode } from '../ui/home';
@@ -30,7 +30,7 @@ function render(t: Table, nav: Nav): HTMLElement {
   };
   fill();
 
-  const frame = h('div', { class: 'frame poster deal side' + (style.flip ? ' flip' : '') },
+  const frame = h('div', { class: 'frame poster deal side' + heldAs(deal.piece, style) },
     dare ? dateRow(left, right, dare.name) : modeRow({ current: 'beat', go: (to) => goMode(nav, to, { deal }) }),
     h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: deal.piece, n: deal.n, style, lines, key: `${dare ? 'dare' : 'deal'} ${deal.armies}` })),
     h('div', { class: 'armies' }, armyStrip(board, true, 'You'), armyStrip(board, false, 'Them')),

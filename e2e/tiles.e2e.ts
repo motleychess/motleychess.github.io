@@ -265,3 +265,55 @@ for (const [iso, what] of [['2027-01-05T12:00:00', 'seven pawns on tiles'], ['20
     expect(errors).toEqual([]);
   });
 }
+
+/** The top of the tiles, in px from the top of the window. Tiles have straight sides only, pieces do not. */
+const tilesTop = (page: Page) => art(page).evaluate((el) => Math.min(...[...el.querySelectorAll('path[data-bare]')]
+  .filter((p) => /^M\S+ \S+H.*H\S+z$/.test(p.getAttribute('data-bare')!)).map((p) => p.getBoundingClientRect().top)));
+
+test('a high headline keeps 14 from the tiles, also below its longest letters', async ({ page }) => {
+  await calm(page);
+  for (const day of ['05', '21', '26', '28']) {
+    await page.clock.setFixedTime(new Date(`2027-01-${day}T12:00:00`));
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const ink = await page.locator('.headline text').evaluateAll((all) => Math.max(...all.map((t) => {
+      const pen = document.createElement('canvas').getContext('2d')!, m = (t as SVGTextElement).getScreenCTM()!;
+      pen.font = `400 ${t.getAttribute('font-size') ?? t.parentElement!.getAttribute('font-size')}px Anton`;
+      return m.f + (Number(t.getAttribute('y')) + pen.measureText(t.textContent!).actualBoundingBoxDescent) * m.d;
+    })));
+    expect(await tilesTop(page) - ink, `${day} January`).toBeGreaterThanOrEqual(13.5);
+  }
+});
+
+test('held sideways, tiles fill the height or clearly keep a margin above', async ({ page }) => {
+  await calm(page);
+  for (const size of [{ width: 667, height: 375 }, { width: 844, height: 390 }, { width: 568, height: 320 }]) {
+    await page.setViewportSize(size);
+    for (const day of ['02', '05', '10', '13', '15']) { // the 10th is a Sunday
+      await page.clock.setFixedTime(new Date(`2027-01-${day}T12:00:00`));
+      await page.goto('/');
+      const top = await tilesTop(page);
+      expect(top <= 0.5 || top >= 17.5, `${day} January at ${size.width}: ${top} px above the tiles`).toBe(true);
+    }
+  }
+});
+
+test('tiles slide in without the parts that reach under others, and have them at rest', async ({ page }) => {
+  const parts = () => page.evaluate(() => {
+    const all = [...document.querySelectorAll('path[data-bare]')];
+    return { all: all.length, bare: all.filter((p) => p.getAttribute('d') === p.getAttribute('data-bare')).length, moving: document.getAnimations().length > 0 };
+  });
+  await page.addInitScript(() => { // every slide waits at its start
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...a) { const it = animate.apply(this, a); it.pause(); return it; };
+  });
+  for (const iso of ['2027-01-21T12:00:00', '2027-01-24T12:00:00']) { // the 24th is a Sunday
+    await page.clock.setFixedTime(new Date(iso));
+    await page.goto('/');
+    await expect.poll(async () => (await parts()).moving).toBe(true);
+    const during = await parts();
+    expect(during.bare).toBe(during.all);
+    await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+    await expect.poll(async () => (await parts()).bare).toBe(0);
+  }
+});

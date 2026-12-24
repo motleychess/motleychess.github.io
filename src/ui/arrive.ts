@@ -13,12 +13,17 @@ export function isNew(key: string): boolean {
 
 // from: how far to the right they start, in poster units (negative for the left). They only move sideways, so they
 // never cross the headline, and the poster's own frame hides what is outside it. The elements themselves are not
-// changed, so at any moment the poster can be pressed, resized or left.
+// moved, so at any moment the poster can be pressed, resized or left. Until all have arrived, tiles go without the parts
+// that reach under each other (data-bare, from ui/art.ts), which would show beside them on the way.
 export function slideIn(pieces: SVGElement[], from: number) {
   if (reducedMotion()) return;
+  const paths = pieces.flatMap((p) => [...p.querySelectorAll<SVGElement>('[data-bare]')]), whole = paths.map((p) => p.getAttribute('d')!);
   const gap = pieces.length > 1 ? (TOTAL - ONE) / (pieces.length - 1) : 0;
-  pieces.forEach((p, i) => {
+  const moves = pieces.map((p, i) =>
     p.animate?.([{ transform: `translateX(${from}px)` }, { transform: 'translateX(0px)' }],
-      { duration: pieces.length > 1 ? ONE : TOTAL, delay: i * gap, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'backwards' });
-  });
+      { duration: pieces.length > 1 ? ONE : TOTAL, delay: i * gap, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'backwards' }));
+  const last = moves.at(-1);
+  if (!last) return;
+  paths.forEach((p) => p.setAttribute('d', p.dataset.bare!));
+  last.onfinish = last.oncancel = () => paths.forEach((p, i) => p.setAttribute('d', whole[i]!));
 }

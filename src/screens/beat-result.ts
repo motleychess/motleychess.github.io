@@ -8,7 +8,7 @@ import { drawColours } from '../game/palettes';
 import { applyTheme } from '../ui/theme';
 import { button, buttonRow } from '../ui/controls';
 import { openDareSheet } from '../ui/dare-sheet';
-import { posterArt } from '../ui/poster';
+import { heldAs, posterArt } from '../ui/poster';
 import { dateRow, drawPicture, matePicture, named, picture, resultFrame } from '../ui/result';
 import { fallenKing } from '../ui/result-art';
 import { ignoreRepeatTap } from '../ui/taps';
@@ -18,7 +18,7 @@ function pictureOf(v: ResultView, name: ResultName, { deal, moves }: Result) {
   if (v.art) return matePicture(v.art.piece, v.art.fill, v.art.king);
   if (name === 'beat-draw') return drawPicture(...drawColours(v.style.palette), moves);
   const art = posterArt({ piece: deal.piece, n: deal.n, style: v.style, lines: v.lines });
-  if (v.style.flip) art.classList.add('flip');
+  art.setAttribute('class', art.getAttribute('class') + heldAs(deal.piece, v.style)); // resultFrame passes it on
   return art;
 }
 

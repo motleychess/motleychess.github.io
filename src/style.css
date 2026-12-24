@@ -382,7 +382,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
   /* Posters. --col is the column of words with its margins of 18 px, --art the side for the art, which is as high as
      the window. "flip" puts the art on the left. The picture covers the whole frame, behind the words. */
-  :is(.poster, .solved).side { --art: calc(var(--tall) * 390 / 372 + 8px); --outer: var(--left); --x: var(--left);
+  .side { --band: 372; } .side.tiled { --band: 360; } /* the height of the art, 390 wide */
+  :is(.poster, .solved).side { --art: calc(var(--tall) * 390 / var(--band) + 8px); --outer: var(--left); --x: var(--left);
     --col: clamp(286px, calc(100vw - var(--art) - var(--outer)), 536px);
     --head: clamp(100px, calc(var(--tall) - 170px - var(--foot)), min(212px, calc((var(--col) - 36px) * 212 / 354)));
     --spare: clamp(0px, calc(var(--tall) - 170px - var(--foot) - var(--head)), 40px);

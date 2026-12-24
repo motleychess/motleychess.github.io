@@ -139,6 +139,9 @@ for (const [kind, iso] of Object.entries(DAYS)) {
   test(`${kind}: tapping, double tapping and pressing every button leaves the page intact`, async ({ page }) => {
     const errors = watchErrors(page);
     await openAt(page, iso);
+    // While tiles slide in they go without the parts that reach under each other, so wait until they have arrived.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('path[data-bare]')].filter((p) => p.getAttribute('d') === p.getAttribute('data-bare')).length)).toBe(0);
     const before = await page.locator('main').innerHTML();
     const url = page.url();
     for (const name of UNBUILT) {
