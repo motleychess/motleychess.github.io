@@ -7,6 +7,7 @@ import { cap, NAMES, square, type Move } from '../game/puzzle';
 import { buttonRow, cornerSpeaker } from './controls';
 import { createBoard, SLIDE, TIP } from './board';
 import { h } from './dom';
+import { stackButtons } from './sideways';
 import { liveRegion } from './live';
 import { reducedMotion } from './motion';
 import { playTop } from './play';
@@ -21,7 +22,7 @@ export interface GameView extends BoardLook {
 export interface GameBoardOpts {
   open(opts: Pick<MatchOpts, 'on' | 'wait'>): Match;
   view(game: Game, selected: number | null): GameView;
-  buttons(match: Match): { undo?: HTMLButtonElement | false; others: HTMLButtonElement[] };
+  buttons(match: Match, say: (words: string) => void): { undo?: HTMLButtonElement | false; others: HTMLButtonElement[] }; // say: to screen readers
   refused?(): void; // an allowed move was not accepted: this game is over by now
 }
 export interface GameBoard { el: HTMLElement; match: Match }
@@ -49,8 +50,9 @@ export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: 
   const { el: live, say } = liveRegion();
   const board = createBoard(press, 'Board. You are white');
   // Looks unavailable when there is nothing to take back, and says so to screen readers, but keeps focus.
-  const { undo: back, others } = buttons(match);
+  const { undo: back, others } = buttons(match, say);
   const frame = h('div', { class: 'frame play game side' }, cornerSpeaker(say), top.el, board.el, live, ignoreRepeats(buttonRow(back || null, ...others)));
+  stackButtons(frame);
 
   const now = () => view(match.game, selected);
   const nameScreen = ({ screen }: GameView) => { if (screen && frame.isConnected) document.documentElement.dataset.screen = screen; };

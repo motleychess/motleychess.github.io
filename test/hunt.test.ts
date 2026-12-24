@@ -536,7 +536,7 @@ describe('result words', () => {
         if (total > 2) throw new Error(n.join(' / '));
       }
     }
-  });
+  }, 30_000); // about 1.5 s alone, over 5 s while the machine is busy
 });
 
 describe('the samples match the pictures', () => {

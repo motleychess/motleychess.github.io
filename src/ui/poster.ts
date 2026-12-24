@@ -46,7 +46,7 @@ const GAP = 14; // between the art and a low headline
 const ROW = 52, OVER = 4; // px: the words and icons of the mode row end at 40, and the row itself at 52. Pieces may reach 4 into it
 export const UNDER_ROW = 2; // px: tiles start this far below it
 // Highest point of each striped piece in the low layout, and of tiles; 208 lower in the high one.
-const TOP: Record<string, number> = { n: 68, b: 71, p: 75, q: 64 }, TILES_TOP = 72;
+const TOP: Record<string, number> = { n: 68, b: 71, p: 75, q: 67.7 }, TILES_TOP = 72;
 
 const SIDE = 18; // the margin at the sides, in poster units
 const KNIGHT = 276; // from a knight's nose to its back
@@ -57,8 +57,8 @@ const noseOf = (n: number) => Math.max(SIDE, (390 - KNIGHT - knightStep(n) * (n 
 // u: px per poster unit.
 export const tileScale = (k: number, u: number) => (k > 0.9995 ? 1 : Math.min(k, 1 - (2 * SIDE) / (390 * u)));
 
-// For the frame of a poster, held sideways: which side the art is on, and how wide it is (style.css).
-export const heldAs = (piece: string, style: Style) => (style.flip ? ' flip' : '') + (isTiled(piece, style) ? ' tiled' : '');
+// For the frame of a poster, held sideways: how wide the art is (style.css). It is always at the left.
+export const heldAs = (piece: string, style: Style) => (isTiled(piece, style) ? ' tiled' : '');
 
 // The art and the headline. Its one text label is the headline.
 export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
@@ -108,27 +108,30 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
   onResize(svg, fit);
 
   // Each piece stands in front of the one before and further along, so it comes from that side and crosses nothing.
+  // Held sideways they come from the side of the window, the left, and never pass behind the words.
   // Tiles arrive row by row from the bottom, each with its piece.
   const arriving = pieces.map((g, at) => ({ g, nth: art.pieces[at]!.nth })).sort((a, b) => a.nth - b.nth).map((p) => p.g);
   if (key && isNew(key)) queueMicrotask(() => {
-    const far = sideways(svg) ? Math.max(460, svg.getBoundingClientRect().height * 1.3) : 460;
-    slideIn(arriving, style.flip ? -far : far);
+    const beside = sideways(svg);
+    slideIn(arriving, beside ? -Math.max(460, svg.getBoundingClientRect().height * 1.3) : style.flip ? -460 : 460);
   });
   return svg;
 }
 
-// ---- Held sideways: the art on one side of the window, the words on the other. style.css places the words.
+// ---- Held sideways: the art at the left of the window, the words at the right, whatever the flip (which still mirrors
+// the art). style.css places the words.
 
-const BAND = 372; // the height of the art, which fills the window. Tiles: TILES_H
-const CLEAR = 12; // px between the art and the words, at least
+// The art fills the window's height: the tops of the tallest pieces, TALL units above the foot, stand 11 px from the top,
+// as on the results, and the foot DROP px under the bottom. Tiles: TILES_H.
+const TALL = 364.3, TOP_PX = 11, DROP = 3;
+const CLEAR = 18; // px between the art and the words, at least: their margin
 // The left and right ends of the first piece when it stands in the middle, and the room for the others beside it, in
 // poster units. (Tiles: see tilesBeside. Knights: see noseOf.)
 const ENDS: Record<string, [number, number, number]> = { b: [73.6, 316.4, 111], p: [73.6, 316.4, 111], q: [69.9, 320.1, 104] };
 
-// The room for the art, in px, from the words to the side of the window.
-export function roomBeside(svg: SVGElement, box: DOMRect, flip: boolean): number {
-  const words = svg.parentElement!.getBoundingClientRect();
-  return (flip ? words.left + 18 - box.left : box.right - words.right + 18) - CLEAR;
+// The room for the art, in px, from the left of the window to the words.
+export function roomBeside(svg: SVGElement, box: DOMRect): number {
+  return svg.parentElement!.getBoundingClientRect().left + 18 - box.left - CLEAR;
 }
 // What whole art keeps clear at the side of the window, in px: style.css gives it as the frame's padding.
 export const sideMargin = (svg: SVGElement) => parseFloat(getComputedStyle(svg.closest('.frame')!).paddingRight);
@@ -136,34 +139,39 @@ export const sideMargin = (svg: SVGElement) => parseFloat(getComputedStyle(svg.c
 // background is left between them.
 const sheetMeets = (svg: SVGElement, px: number) => svg.closest<HTMLElement>('.frame')?.style.setProperty('--art-wide', `${px.toFixed(2)}px`);
 
-// Tiles and Sundays fill the height, whole, from the outer side. foot: the poster line they stand on. high: their height.
+// Tiles and Sundays fill the height, whole, from the left. foot: the poster line they stand on. high: their height.
 // Where the words leave too little room for that, they keep the margin at the top too: a thin strip would look like a mistake.
-export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, high: number, flip = false) {
-  let k = Math.min(box.height / high, roomBeside(svg, box, flip) / 390);
+export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, high: number) {
+  let k = Math.min(box.height / high, roomBeside(svg, box) / 390);
   const strip = box.height - high * k;
   if (strip > 0.5 && strip < SIDE) k = (box.height - SIDE) / high;
   sheetMeets(svg, 390 * k);
-  return { k, tf: `translate(${(flip ? 0 : box.width - 390 * k).toFixed(2)} ${(box.height - foot * k).toFixed(2)}) scale(${k.toFixed(5)})` };
+  return { k, tf: `translate(0 ${(box.height - foot * k).toFixed(2)}) scale(${k.toFixed(5)})` };
 }
 
 function artBeside(svg: SVGElement, box: DOMRect, piece: string, n: number, style: Style): string {
-  const { flip } = style, foot = style.low ? 432 : 640, W = box.width, H = box.height;
-  if (isTiled(piece, style)) return tilesBeside(svg, box, foot, TILES_H, flip).tf;
-  const room = roomBeside(svg, box, flip), margin = sideMargin(svg);
-  let left: number, right: number; // of all the pieces together
+  const foot = style.low ? 432 : 640, H = box.height;
+  if (isTiled(piece, style)) return tilesBeside(svg, box, foot, TILES_H).tf;
+  const room = roomBeside(svg, box), margin = sideMargin(svg);
+  let left: number, right: number; // of all the pieces together, as the kit draws them before it flips them
   if (piece === 'n') [left, right] = [noseOf(n), noseOf(n) + knightStep(n) * (n - 1) + KNIGHT];
   else {
     const [from, to, beside] = ENDS[piece]!, spread = n > 1 ? Math.min(52 * (n - 1), beside) / 2 : 0;
     [left, right] = [from - spread, to + spread];
   }
-  // Whole, with the margin at the side of the window, and smaller in a narrow one. From three knights up the back runs
-  // off instead, a little more in a narrow window.
-  const whole = right < 390, k = whole ? Math.min(H / BAND, (room - margin) / (right - left)) : H / BAND;
-  // How far the art moves towards the side, in poster units.
-  const out = whole ? 390 - margin / k - right : Math.max(0, 390 - left - room / k);
-  sheetMeets(svg, (390 - left - out) * k);
-  const x = flip ? -out * k : W - 390 * k + out * k;
-  return `translate(${x.toFixed(2)} ${(H - foot * k).toFixed(2)}) scale(${k.toFixed(5)})`;
+  if (style.flip) [left, right] = [390 - right, 390 - left]; // the kit has mirrored them
+  // Whole, in the middle of the room between the margin at the side of the window and the words, and smaller in a narrow
+  // one. From three knights up, flipped or not, they stand as high as the window instead, the nearest 18 px from the
+  // words as the others are and the far end running off the side: the backs when flipped, the noses when not. Where
+  // that would leave the side of the window bare, they stand whole too.
+  const full = (H + DROP - TOP_PX) / TALL;
+  let k = full, x = room - right * k;
+  if (piece !== 'n' || n < 3 || x + left * k > 0) {
+    k = Math.min(full, (room - margin) / (right - left));
+    x = margin + (room - margin - (right - left) * k) / 2 - left * k;
+  }
+  sheetMeets(svg, x + right * k);
+  return `translate(${x.toFixed(2)} ${(H - foot * k + DROP).toFixed(2)}) scale(${k.toFixed(5)})`;
 }
 
 // The headline fills the height of its <h1>, 212 units, with its visible left edge 18 px in, in line with the other words.

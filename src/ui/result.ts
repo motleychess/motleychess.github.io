@@ -83,15 +83,18 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
   placeHeadline(head, u, yH);
 }
 
-// Held sideways: beside the words, whole, on the foot of the window and in the middle of its room.
+// Held sideways: beside the words, whole, on the foot of the window and in the middle of its room. The scale is the one
+// that fits the largest of them, so the fallen king, say, is as large on every result.
+const TALLEST = 420, WIDEST = 328; // poster units: the king, and the knight
 function fitSideways(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, box: DOMRect, P: ArtBox) {
   svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
   headBeside(svg, box, head);
   if (P.tiles) return art.setAttribute('transform', tilesBeside(svg, box, GROUND, P.tiles).tf);
   const { x, y, width, height } = art.getBBox(); // without its own transform
-  const room = roomBeside(svg, box, false), margin = sideMargin(svg);
-  const k = Math.min((box.height - 11) / height, (room - margin) / width);
-  art.setAttribute('transform', `translate(${(box.width - margin - (room - margin + width * k) / 2 - x * k).toFixed(2)} ${(box.height - (y + height) * k).toFixed(2)}) scale(${k.toFixed(4)})`);
+  const room = roomBeside(svg, box), margin = sideMargin(svg);
+  const k = Math.min((box.height - 11) / TALLEST, (room - margin) / Math.max(WIDEST, width)); // one size for every result; a draw of
+  // two fallen kings, 354 wide, is made smaller where the room is too narrow for it, rather than running under the words
+  art.setAttribute('transform', `translate(${(margin + (room - margin - width * k) / 2 - x * k).toFixed(2)} ${(box.height - (y + height) * k).toFixed(2)}) scale(${k.toFixed(4)})`);
 }
 
 // Every note stays on two lines where it can, so the headline stands at the same height on every result. Where its own
@@ -130,7 +133,7 @@ export function resultFrame({ row, lines, ink, picture: p, note, actions }: Resu
     onResize(svg, () => fit(svg as SVGSVGElement, p.art as SVGGElement, head, row, p.box));
   } else {
     svg = p;
-    held = ['flip', 'tiled'].filter((c) => svg.classList.contains(c)).map((c) => ' ' + c).join('');
+    held = svg.classList.contains('tiled') ? ' tiled' : '';
     svg.setAttribute('class', 'solved-art');
   }
   const words = h('p', { class: 'result-note' }, ...note.flatMap((line, i) => (i ? [' ', h('br'), ...line] : line)));

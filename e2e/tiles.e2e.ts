@@ -53,6 +53,8 @@ for (let quarter = 0; quarter < 4; quarter++) {
 test('rerolled deals show the number in their headline, some with tiles and some with stripes', async ({ page }) => {
   test.setTimeout(60_000);
   await calm(page);
+  // The same deals every time: by chance, 40 rerolls can now and then bring as many tiled ones as striped ones.
+  await page.addInitScript(() => { let s = 12345; Math.random = () => (s = (s * 1103515245 + 12345) >>> 0) / 2 ** 32; });
   await openPage(page, '/');
   await btn(page, 'Beat').click();
   const kinds = { tiles: 0, stripes: 0 };
@@ -69,6 +71,9 @@ test('rerolled deals show the number in their headline, some with tiles and some
 test('a day has the same look on its poster, on the wall and held sideways', async ({ page }) => {
   test.setTimeout(60_000);
   await calm(page, '2027-01-31T12:00:00');
+  // Every day of January solved, so the wall shows each in its own colours (a day not solved yet is dark).
+  const daily = Object.fromEntries(Array.from({ length: 31 }, (_, i) => [dayNumber(2027, 1, i + 1), { tries: 1, solved: true }]));
+  await page.addInitScript((v) => { if (!sessionStorage.getItem('set')) { sessionStorage.setItem('set', '1'); localStorage.setItem('motley', v); } }, JSON.stringify({ v: 1, daily, streak: { current: 0, best: 0, lastDay: null } }));
   await openPage(page, '/');
   await btn(page, 'Poster wall').click();
   await expectScreen(page, 'wall');

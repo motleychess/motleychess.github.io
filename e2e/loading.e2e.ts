@@ -299,7 +299,7 @@ test('the message stands on the site\'s margins, and in one row on a phone held 
 });
 
 // Everything six times slower, so that pictures can be taken between the colour filling the screen and the poster at rest.
-for (const [width, height] of [[390, 844], [1280, 800], [844, 390]] as const) {
+for (const [width, height] of [[390, 844], [1280, 1000], [844, 390]] as const) { // 1280 x 1000: a desktop window high enough to stay upright
   test(`nothing flashes between the colour and the first screen at ${width} x ${height}`, async ({ page, context }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height });

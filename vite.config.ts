@@ -15,4 +15,4 @@ const preloadFonts = (): Plugin => ({
 });
 
 // Relative base, so the site works at user.github.io/motley-chess and on its own domain.
-export default defineConfig({ base: './', plugins: [preloadFonts(), offline()], test: { include: ['test/**/*.test.ts'] } });
+export default defineConfig({ base: './', plugins: [preloadFonts(), offline()], test: { include: ['test/**/*.test.ts'], testTimeout: 30_000 } }); // 5 s is too little while browser tests run beside

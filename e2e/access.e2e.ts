@@ -117,7 +117,7 @@ test('with reduced motion nothing animates', async ({ browser }) => {
 });
 
 test('on a wide screen the poster sits in a centred column of 390 to 480 px', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 1000 }); // high enough for its art at full size: lower, it is held sideways
   await openAt(page, DAYS.weekday);
   const box = await page.locator('h1').boundingBox();
   expect(box!.width).toBeGreaterThanOrEqual(390);

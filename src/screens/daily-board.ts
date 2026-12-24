@@ -17,6 +17,7 @@ import { reducedMotion } from '../ui/motion';
 import { playTop } from '../ui/play';
 import { sounds } from '../ui/sounds';
 import { h } from '../ui/dom';
+import { stackButtons } from '../ui/sideways';
 import type { Nav, Screen } from '../router';
 import { dailySolved } from './daily-solved';
 
@@ -81,6 +82,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
       }),
       startAgain,
     ));
+  stackButtons(frame);
 
   function words(): { lines: [string, string]; note: [string, string]; piece: string; screen: string } {
     const sel = selected !== null ? st.board[selected]!.toLowerCase() : null;

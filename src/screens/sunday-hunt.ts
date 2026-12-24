@@ -15,7 +15,7 @@ import { bigMark, inkLeft, inkRight, inkTop, pieceMark, squareMark, sundayTheme,
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
 import { sounds } from '../ui/sounds';
-import { fitBeside, sideways, underSpeaker, type Longest } from '../ui/sideways';
+import { fitBeside, sideways, stackButtons, underSpeaker, type Longest } from '../ui/sideways';
 import { ignoreRepeatTap, ignoreRepeats } from '../ui/taps';
 import { h } from '../ui/dom';
 import type { Nav, Screen } from '../router';
@@ -115,6 +115,7 @@ function render(params: HuntParams, nav: Nav): HTMLElement {
         nav.go(to.name, to.params);
       }),
       check));
+  stackButtons(frame);
 
   let mark: Mark, figureEl: SVGSVGElement;
   const fit = () => fitFigure(top, [...lines, ...notes], figureEl, mark);

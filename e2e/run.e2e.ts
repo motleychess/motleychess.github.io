@@ -423,7 +423,7 @@ test('double taps on the Run tab, Play, a panel, none, Leave and New run do one 
   await twice(btn(page, PLAY));
   await at(page, 'run-board');
   await expect(headline(page)).toHaveText(/Your\s*move/);
-  await twice(btn(page, 'Leave, keep my place'));
+  await twice(btn(page, 'Leave for now'));
   await at(page, 'daily-poster');
   await page.goBack();
   await at(page, 'run-board');
@@ -462,7 +462,7 @@ test('taps and leaving while they think change nothing, and the reply comes once
   const m2 = strongMove(await readBoard(page));
   await move(page, m2);
   const waiting = await readBoard(page);
-  await btn(page, 'Leave, keep my place').tap();
+  await btn(page, 'Leave for now').tap();
   await at(page, 'daily-poster');
   await page.waitForTimeout(1200);
   expect((await stored(page))!.current!.game!.line).toHaveLength(n + 3); // no reply while away
@@ -478,7 +478,7 @@ test('Leave during the last move does not lose the win or the end', async ({ bro
     const page = await runPhone(browser);
     await openBefore(page, fix, fix === win ? {} : seven);
     await move(page, fix.last);
-    await btn(page, 'Leave, keep my place').tap();
+    await btn(page, 'Leave for now').tap();
     await at(page, screen);
     await page.context().close();
   }
@@ -530,7 +530,7 @@ for (const kind of ['blocked', 'full']) {
     await openRound(page);
     let b = (await runTurn(page, strongMove(await readBoard(page))))!;
     b = (await runTurn(page, strongMove(b)))!;
-    await btn(page, 'Leave, keep my place').tap();
+    await btn(page, 'Leave for now').tap();
     await at(page, 'daily-poster');
     await pause(page);
     await openRound(page);
@@ -566,7 +566,7 @@ test('midnight during a run, also onto a Sunday, changes nothing', async ({ page
   await at(page, 'run-board');
   expect(await readBoard(page)).toBe(b);
   await pause(page);
-  await btn(page, 'Leave, keep my place').tap();
+  await btn(page, 'Leave for now').tap();
   await at(page, 'sunday-poster');
   await pause(page);
   await openRound(page);

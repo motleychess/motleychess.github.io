@@ -24,9 +24,20 @@ export function applyTheme(P: Palette) {
   const pale = P.ink === P.them;
   r.setProperty('--sheet-btn', pale ? P.btn : P.bg);
   r.setProperty('--sheet-on', pale ? P.on : P.ink);
-  // Wide screens: the column sits on the opponent colour, or white in Black (where them equals bg).
-  r.setProperty('--outside', P.them === P.bg ? '#ffffff' : P.them);
+  r.setProperty('--outside', outside(P));
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', P.bg);
+}
+
+// Wide screens: the column sits on the opponent colour, or white in Black (where them equals bg).
+export const outside = (P: Palette) => (P.them === P.bg ? '#ffffff' : P.them);
+
+// The inks of the three panels of "Take one", from the left. One in the colour of the bars beside the page goes in the
+// middle, so it never runs into a bar and looks wider than the others.
+export function panelOrder(P: Palette): number[] {
+  const mid = P.inks.findIndex((c) => c.toLowerCase() === outside(P).toLowerCase());
+  if (mid < 0) return [0, 1, 2];
+  const rest = [0, 1, 2].filter((k) => k !== mid);
+  return [rest[0]!, mid, rest[1]!];
 }
 
 // The colour of the name and the piece on panel k of "Take one", which has the set's colour inks[k]: the one that reads

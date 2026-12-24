@@ -22,7 +22,7 @@ export interface Seen {
 /** The art of a poster, a wall tile or any other svg on the page. */
 export const seen = (svg: Locator): Promise<Seen> => svg.evaluate((el) => {
   // The first point and curve of each silhouette in the kit. The site may trim or lengthen the rest.
-  const START: [string, string][] = [['p', 'M100 6a42'], ['r', 'M34 14H72'], ['b', 'M100 4L126'], ['n', 'M44 200C44'], ['q', 'M100 0A14'], ['k', 'M89 0H111']];
+  const START: [string, string][] = [['p', 'M100 6a42'], ['r', 'M34 14H72'], ['b', 'M100 4L126'], ['n', 'M44 200C44'], ['q', 'M57 92L42'], ['k', 'M89 0H111']];
   const S = 2, box = el.getBoundingClientRect(), w = Math.ceil(box.width * S), h = Math.ceil(box.height * S);
   const pen = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true })!;
   pen.imageSmoothingEnabled = false;

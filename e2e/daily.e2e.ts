@@ -577,8 +577,8 @@ test('the result keeps its piece whole and clear of the headline through rotatio
     const words = [...svg.querySelectorAll('text')].map((t) => t.getBoundingClientRect());
     return {
       whole: piece.top >= svg.getBoundingClientRect().top - 1 && piece.left >= -1 && piece.right <= innerWidth + 1,
-      // Above the words, or beside them on a phone held sideways. The first line's text box starts about a fifth above its letters.
-      clear: piece.bottom <= words[0]!.top + words[0]!.height * 0.25 || words.every((w) => piece.left >= w.right),
+      // Above the words, or at their left on a phone held sideways. The first line's text box starts about a fifth above its letters.
+      clear: piece.bottom <= words[0]!.top + words[0]!.height * 0.25 || words.every((w) => piece.right <= w.left),
       size: Math.round(piece.height), sideways: document.documentElement.scrollWidth > innerWidth,
     };
   });

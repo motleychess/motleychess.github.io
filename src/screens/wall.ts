@@ -1,9 +1,9 @@
 // The poster wall: one month, three posters per row, with the result on each.
-import { PALETTES } from '../../kit/src/poster.js';
+import { isTiled, PALETTES } from '../../kit/src/poster.js';
 import { today } from '../game/daily';
 import { cap, inWords } from '../game/puzzle';
 import { monthOf, wallMonth, wallSample, type WallDay, type WallMonth, type WallParams } from '../game/wall';
-import { posterPieces } from '../ui/art';
+import { posterPieces, type Shape } from '../ui/art';
 import { button, modeRow, type Mode } from '../ui/controls';
 import { h, s } from '../ui/dom';
 import { BLACK, gridArt } from '../ui/hidden';
@@ -17,16 +17,25 @@ import type { Nav, Screen } from '../router';
 
 type Palette = (typeof PALETTES)[number];
 
+// A weekday not solved yet looks like a Sunday not found: on Black, its art a dark silhouette in the Sunday greys
+// (style.css); tiles are dark squares with their pieces cut out in the background. data-shut says which: "bg", or the
+// ink it stands for, 0 to 2.
+const shut = (d: Extract<WallDay, { kind: 'daily' }>, tiled: boolean) => (a: Shape, i: number): Shape & { shut: string } => {
+  const P = d.style.palette, ink = P.inks.indexOf(a.fill);
+  return { ...a, shut: tiled ? (i === 0 ? '0' : 'bg') : a.fill === P.bg || ink < 0 ? 'bg' : String(ink) };
+};
+
 // A tile shows the poster's art at one third of its size, from side to side, standing on the tile's foot.
 function tileArt(d: WallDay): SVGElement {
   const foot = d.kind === 'daily' && d.style.low ? 432 : 640;
   const art = d.kind === 'sunday' ? [gridArt(d.pieces, d.artDay, d.lit, 280, true)]
-    : posterPieces(d.piece, d.n, d.style, true).pieces.flatMap((p) => p.shapes).map(drawShape);
+    : posterPieces(d.piece, d.n, d.style, true).pieces.flatMap((p) => d.solved ? p.shapes : p.shapes.map(shut(d, isTiled(d.piece, d.style))))
+      .map((a) => { const el = drawShape(a); if ('shut' in a) el.setAttribute('data-shut', String(a.shut)); return el; });
   return s('svg', { viewBox: `0 ${foot - 438} 390 438`, class: 'tile-art', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMax slice' }, ...art);
 }
 
 function tile(d: WallDay, open: () => void): HTMLElement {
-  const P: Palette = d.kind === 'daily' ? d.style.palette : BLACK;
+  const P: Palette = d.kind === 'daily' && d.solved ? d.style.palette : BLACK;
   const b = h('button', { type: 'button', class: 'tile', 'aria-label': d.label, 'data-day': d.day, style: `--bg:${P.bg};--ink:${P.ink}`, onclick: open },
     h('span', { class: 'tile-head' }, h('span', {}, d.date), d.result && h('span', { class: 'tile-result', 'data-word': d.result }, d.result)));
   b.append(tileArt(d));

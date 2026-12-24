@@ -217,6 +217,7 @@ export interface RunEnd {
   piece: Piece | 'k' | null; // gave mate; null on a draw
   left: { piece: Piece; n: number } | null; // the featured piece among the survivors; null when only the king stands
   moves: number; // in the last round; it picks the picture of a draw
+  resigned?: true; // the player gave up: their king stands over yours
 }
 
 // For match.ts: where a round that has just ended (and is saved) leads.
@@ -225,6 +226,21 @@ export function runResult(run: Run, game: Game, at: RunAt, s: Store = store()): 
   if (game.end.result === 'won') return { name: 'run-pick', params: placeOf(run, at) };
   const left = yours(game.board), best = Math.max(run.round, keep(at, s).get().run.best);
   return { name: 'run-end', params: { look: run.look, round: run.round, score: run.score, best, piece: game.end.piece, left: left ? featured(left) : null, moves: game.moves } satisfies RunEnd };
+}
+
+// Resign: the round counts as lost, and the run ends there as after any loss, with its best round saved. Null, and
+// nothing changed, when this round is over by now (in another tab, or before Back): go to runHome(at).
+export function resignRun(at: RunAt, s: Store = store()): Route | null {
+  let end: RunEnd | null = null;
+  keep(at, s).update((d) => {
+    const run = read(d);
+    if (!run?.game || run.seed !== at.seed || run.round !== at.round) return;
+    d.run.current = null;
+    d.run.best = Math.max(d.run.best, run.round);
+    const left = yours(run.game.board);
+    end = { look: run.look, round: run.round, score: run.score, best: d.run.best, piece: 'k', left: left ? featured(left) : null, moves: run.game.moves, resigned: true };
+  });
+  return end && { name: 'run-end', params: end };
 }
 
 // --- Words ---------------------------------------------------------------------------------
@@ -290,9 +306,9 @@ export interface EndView {
   second: string; // "Share": runCard(endView(p), location.href)
   round: string; score: number; // "round seven", for the shared message
 }
-export function endView({ look, round, score, best, piece, left, moves }: RunEnd): EndView {
+export function endView({ look, round, score, best, piece, left, moves, resigned }: RunEnd): EndView {
   const P = styleOf({ look }).palette, L = lostPalette(P), far = round > 15;
-  const how = piece ? `${piece === 'k' ? 'The' : 'A'} ${NAMES[piece]} finished it` : 'A draw ended it';
+  const how = resigned ? 'You resigned' : piece ? `${piece === 'k' ? 'The' : 'A'} ${NAMES[piece]} finished it` : 'A draw ended it';
   return {
     lines: far ? ['Got', 'there'] : ['Fell at', inWords(round)], left: TITLE, right: `Best: ${numberOf(best)}`,
     // "Got there" does not name the round, so the note does, and says less, to stay on two lines.

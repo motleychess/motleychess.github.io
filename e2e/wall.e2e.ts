@@ -26,6 +26,67 @@ async function openWall(page: Page, iso = NOON, saved: Record<number, number> = 
   await settle(page);
 }
 
+/** How a tile is painted: its background, the fills of its art, and whether it shows a result. */
+const paint = (t: Locator) => t.evaluate((b) => ({
+  bg: getComputedStyle(b).backgroundColor,
+  fills: [...new Set([...b.querySelectorAll('.tile-art path')].map((p) => getComputedStyle(p).fill))].sort(),
+  shut: b.querySelectorAll('.tile-art [data-shut]').length,
+  result: b.querySelector('.tile-result')?.textContent ?? '',
+}));
+// The Black set's background, the front piece (the kit's dark tile) and the two greys of the stripes behind it.
+const BLACK_BG = 'rgb(17, 17, 20)', FRONT = 'rgb(43, 43, 50)', STRIPES = ['rgb(24, 24, 28)', 'rgb(69, 69, 78)'], GREYS = [BLACK_BG, FRONT, ...STRIPES].sort();
+
+for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  test(`at ${size.width} x ${size.height}, the weekdays not solved yet use only the dark greys, stripes and all`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize(size);
+    await openWall(page, NOON, { [jan(18)]: 1, [jan(19)]: 2 });
+    const all = await page.locator('.tile').evaluateAll((tiles) => tiles.filter((t) => /not solved yet$/.test(t.getAttribute('aria-label') ?? ''))
+      .flatMap((t) => [...t.querySelectorAll('.tile-art [data-shut]')].map((p) => getComputedStyle(p).fill)));
+    expect(all.length).toBeGreaterThan(0);
+    expect([...new Set(all)].sort()).toEqual(GREYS); // and so none falls back to black
+    expect(errors).toEqual([]);
+  });
+}
+
+test('a weekday not solved yet is dark like a Sunday not found, and brightens once solved', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openWall(page, NOON, { [jan(18)]: 1, [jan(19)]: 2 });
+  for (const [date, what] of [['Friday 15 January', 'three rooks'], ['Tuesday 12 January', ''], ['Monday 11 January', '']] as const) {
+    const t = tile(page, date);
+    if (what) await expect(t).toHaveAccessibleName(`${date}, ${what}, not solved yet`);
+    await expect(t).toHaveAccessibleName(/not solved yet$/);
+    const p = await paint(t);
+    expect(p.bg, date).toBe(BLACK_BG);
+    expect(p.shut, date).toBeGreaterThan(0);
+    for (const f of p.fills) expect(GREYS, `${date}: ${f}`).toContain(f);
+    expect(p.result, date).toBe('');
+  }
+  const solved = await paint(tile(page, 'Monday 18 January'));
+  expect(solved.shut).toBe(0);
+  expect(solved.bg).not.toBe(BLACK_BG);
+  expect(solved.result).toBe('First');
+  // The rooks have tiles: dark squares with the pieces cut out of them in the background, as on a Sunday not found.
+  expect((await paint(tile(page, 'Friday 15 January'))).fills).toEqual([BLACK_BG, FRONT]);
+  const tiles = await tile(page, 'Friday 15 January').evaluate((b) => [...b.querySelectorAll('.tile-art [data-shut]')].map((e) => e.getAttribute('data-shut')));
+  expect(tiles.length).toBeGreaterThan(0);
+  expect(tiles.filter((_, i) => i % 2 === 0).every((v) => v === '0'), 'squares').toBe(true);
+  expect(tiles.filter((_, i) => i % 2 === 1).every((v) => v === 'bg'), 'pieces').toBe(true);
+  await tile(page, 'Friday 15 January').tap();
+  await expectScreen(page, 'daily-poster');
+  await settle(page);
+  await solveIt(page).tap();
+  await solvePuzzle(page, 2027, 1, 15);
+  await settle(page);
+  await button(page, 'Your posters').tap();
+  await expectScreen(page, 'wall');
+  const now = await paint(tile(page, 'Friday 15 January'));
+  expect(now.shut).toBe(0);
+  expect(now.bg).not.toBe(BLACK_BG);
+  expect(now.result).toBe('First');
+  expect(errors).toEqual([]);
+});
+
 async function lookAgain(page: Page) {
   await page.evaluate(() => {
     document.dispatchEvent(new Event('visibilitychange'));

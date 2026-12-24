@@ -22,7 +22,7 @@ const block = (d: string, fill: string): Shape => ({ d, fill, rule: 'nonzero', t
 const LARGE = 'translate(-15 12) scale(2.1)';
 const PIECES: Record<string, ArtBox & { tf: string }> = {
   n: { tf: LARGE, top: 16.2, rise: [190.6, 241.8] },
-  q: { tf: LARGE, top: 12, rise: [165.6, 224.4] },
+  q: { tf: LARGE, top: 16.2, rise: [165.6, 224.4] }, // the tops of the side balls reach 0.1 above the row: too little to count
   b: { tf: LARGE, top: 20.4, rise: [170, 221] },
   p: { tf: 'translate(3.2 48.4) scale(1.918)', top: 60, rise: null }, // its wide head would touch a long date
   k: { tf: LARGE, top: 12, rise: [138, 252] },

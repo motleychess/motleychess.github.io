@@ -56,7 +56,7 @@ const SCREENS = ['daily-poster', 'daily-board', 'daily-selected', 'daily-wrong',
   'sunday-pick', 'sunday-wrong', 'sunday-found', 'sunday-over-par', 'beat-poster', 'beat-board', 'beat-check', 'beat-won', 'beat-dare', 'beat-lost', 'beat-draw',
   'dare-open', 'dare-won', 'dare-even', 'dare-lost', 'dare-broken', 'run-start', 'run-round', 'run-pick', 'run-board', 'run-end'];
 
-for (const size of [...SIZES, { width: 667, height: 340 }, { width: 932, height: 430 }, { width: 1280, height: 600 }, { width: 959, height: 639 }, { width: 360, height: 640 }]) {
+for (const size of [...SIZES, { width: 667, height: 340 }, { width: 932, height: 430 }, { width: 1280, height: 600 }, { width: 959, height: 639 }, { width: 1288, height: 643 }, { width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1440, height: 800 }, { width: 1280, height: 909 }, { width: 1920, height: 900 }, { width: 2560, height: 900 }, { width: 360, height: 640 }]) {
   test(`every screen fits at ${at(size)}: nothing overlaps, no board is cut off`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize(size);
@@ -64,7 +64,8 @@ for (const size of [...SIZES, { width: 667, height: 340 }, { width: 932, height:
       await openPage(page, `/?screen=${s}`);
       await expectScreen(page, s);
       await expect(headline(page)).toBeVisible();
-      await fits(page, s, s === 'help' || (s === 'sunday-rules' && size.width === 360));
+      // Help may scroll in a low window, and the rules in the narrowest: their headline and button stay in the posters' column.
+      await fits(page, s, s === 'help' || (s === 'sunday-rules' && (size.width === 360 || size.width === 568)));
     }
   });
 }
@@ -233,7 +234,7 @@ test('the name field stays in view when a keyboard takes the room, and typing do
 });
 
 test('a low window on a computer: a game by mouse, resized across the limit of the layout with a piece picked up', async ({ page }) => {
-  const LOW = { width: 1280, height: 600 }, HIGH = { width: 1280, height: 700 }, next = GAMES.lose.line[2]!;
+  const LOW = { width: 1280, height: 600 }, HIGH = { width: 1280, height: 960 }, next = GAMES.lose.line[2]!;
   await page.setViewportSize(LOW);
   await resume(page, { ...GAMES.lose, line: GAMES.lose.line.slice(0, 2), moves: 1 });
   await fits(page);
@@ -249,6 +250,82 @@ test('a low window on a computer: a game by mouse, resized across the limit of t
   await page.setViewportSize(LOW);
   await fits(page);
   await expect(page.locator('.play-note')).toContainText('Move 3');
+});
+
+/** Held sideways: where the art and the column of words are, and whether the kit drew the art mirrored. */
+const sides = (page: Page) => page.evaluate(() => {
+  const words = document.querySelector('h1')!.getBoundingClientRect(), svg = document.querySelector('h1 svg')!;
+  const tiles = [...svg.querySelectorAll('.grid-tile')], art = document.querySelector('.offers') ?? svg.querySelector('.solved-pieces, :scope > g:not(.headline)')!;
+  const a = tiles.length ? { left: Math.min(...tiles.map((t) => t.getBoundingClientRect().left)), right: Math.max(...tiles.map((t) => t.getBoundingClientRect().right)) } : art.getBoundingClientRect();
+  const buttons = [...document.querySelectorAll('.frame > .actions .btn')].map((b) => Math.round(b.getBoundingClientRect().left));
+  return { artLeft: a.left, artRight: a.right, ink: words.left + 18, buttons, flipped: !!svg.querySelector('path[transform*="scale(-1 1)"]') };
+});
+
+for (const size of [{ width: 844, height: 390 }, { width: 667, height: 375 }, { width: 1000, height: 600 }]) {
+  test(`held sideways at ${at(size)}, the art is at the left and the words and buttons at the right, flipped or not`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize(size);
+    const seen = new Set<boolean>();
+    const check = async (what: string) => {
+      // The art is fitted just after the screen opens: wait for that, then check it.
+      await expect.poll(async () => { const s = await sides(page); return s.artLeft < s.ink / 3 && s.artRight <= s.ink - 8; }, { message: what, timeout: 2000 }).toBe(true);
+      const s = await sides(page);
+      expect(s.artLeft, `${what}: the art is at the left`).toBeLessThan(s.ink / 3);
+      expect(s.artRight, `${what}: the art ends before the words`).toBeLessThanOrEqual(s.ink - 8);
+      seen.add(s.flipped);
+      return s;
+    };
+    for (const s of ['daily-poster', 'run-start', 'run-round', 'sunday-poster', 'dare-open', 'run-pick', 'daily-solved', 'sunday-found', 'beat-won', 'dare-won', 'dare-lost', 'run-end']) {
+      await openPage(page, `/?screen=${s}`);
+      await expectScreen(page, s);
+      await check(s);
+    }
+    expect([...seen].sort(), 'both a flipped and an unflipped deal were seen').toEqual([false, true]);
+
+  });
+}
+
+/** Every button on the screen, by name, and where it is. */
+const buttonBoxes = (page: Page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.frame button')].map((b) => {
+  const r = b.getBoundingClientRect();
+  return [b.getAttribute('aria-label') ?? b.textContent!.trim().replace(/[\d.]+×/, 'N×'), [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 100) / 100)];
+})));
+
+for (const size of [UPRIGHT, { width: 844, height: 390 }]) {
+  test(`at ${at(size)}, no button moves on a reroll, whatever the deal`, async ({ page }) => {
+    await page.addInitScript(() => { let s = 12345; Math.random = () => (s = (s * 1103515245 + 12345) >>> 0) / 2 ** 32; }); // the same deals every time
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize(size);
+    await openPage(page, '/?screen=beat-poster');
+    await expectScreen(page, 'beat-poster');
+    const first = await buttonBoxes(page), looks = new Set<string>();
+    expect(Object.keys(first)).toEqual(expect.arrayContaining(['Reroll', 'Play for N×']));
+    for (let i = 1; i <= 24; i++) {
+      await page.waitForTimeout(450); // a second tap sooner than this counts as part of the first (ui/taps.ts)
+      await page.evaluate(() => document.querySelector('.frame')!.setAttribute('data-old', ''));
+      await page.getByRole('button', { name: 'Reroll' }).click();
+      await expect(page.locator('.frame:not([data-old])')).toHaveCount(1); // the new deal, which may share its headline
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      looks.add(await page.evaluate(() => [document.querySelector('.frame')!.classList.contains('tiled'), !!document.querySelector('h1 svg path[transform*="scale(-1 1)"]'), document.querySelector('.poster-art')!.classList.contains('low')].join()));
+      expect(await buttonBoxes(page), `reroll ${i}`).toEqual(first);
+    }
+    expect(looks.size, 'tiles and stripes, flipped or not, high and low were all seen').toBeGreaterThanOrEqual(4);
+  });
+}
+
+test('held sideways, a sheet over a result covers the words at the right and meets the art at the left', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 844, height: 390 });
+  for (const [s, name] of [['daily-solved', 'Share'], ['beat-won', 'Dare a friend'], ['dare-won', 'Send it back']] as const) {
+    await openPage(page, `/?screen=${s}`);
+    await expectScreen(page, s);
+    const { artRight, ink } = await sides(page);
+    await page.getByRole('button', { name, exact: true }).click();
+    const sheet = await page.locator('dialog[open]').boundingBox();
+    expect(sheet!.x, `${s}: the art stays in view`).toBeGreaterThanOrEqual(artRight - 1.5); // a poster's art reaches 1 px under it
+    expect(sheet!.x, `${s}: the sheet covers the words`).toBeLessThan(ink);
+    expect(sheet!.x + sheet!.width, `${s}: to the right side`).toBeGreaterThanOrEqual(844 - 0.5);
+  }
 });
 
 // BUG (must fix): the layer that closes the gaps between squares (.sq::before) is drawn over the focus ring,
@@ -282,3 +359,72 @@ for (const s of ['daily-board', 'daily-selected', 'beat-check', 'sunday-pick', '
     }
   });
 }
+
+// Step 9b: Help, the Sunday rules and the wall have their top row, headline and buttons in the posters' column.
+for (const size of [{ width: 844, height: 390 }, { width: 1288, height: 643 }]) {
+  test(`at ${at(size)}, the top row stands in one place on a poster, Help, the Sunday rules and the wall`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize(size);
+    const row = async (s: string) => {
+      await openPage(page, `/?screen=${s}`);
+      await expectScreen(page, s);
+      return page.evaluate(() => {
+        const f = document.querySelector('.frame')!, r = f.querySelector(':scope > .mode-row, :scope > .date-row')!.getBoundingClientRect();
+        const icons = [...f.querySelectorAll(':scope > .mode-row :is(a, button)')].map((b) => Math.round(b.getBoundingClientRect().left * 10) / 10);
+        const btns = [...f.querySelectorAll(':scope > .actions .btn')].map((b) => b.getBoundingClientRect());
+        const text = f.querySelector('.help-text, .rules-text, .wall-days')?.getBoundingClientRect();
+        return { left: Math.round(r.left * 10) / 10, right: Math.round(r.right * 10) / 10, icons, from: Math.round(Math.min(...btns.map((b) => b.left))), to: Math.round(Math.max(...btns.map((b) => b.right))), text: text && { l: text.left, r: text.right } };
+      });
+    };
+    const poster = await row('beat-poster');
+    expect(poster.icons).toHaveLength(6);
+    for (const s of ['help', 'wall', 'sunday-rules']) {
+      const r = await row(s);
+      expect([r.left, r.right], s).toEqual([poster.left, poster.right]);
+      if (s !== 'sunday-rules') expect(r.icons, s).toEqual(poster.icons); // the rules have a date row
+      expect(r.from, s).toBe(poster.from); // the buttons start where the poster's do
+      expect(r.text!.r, s).toBeLessThanOrEqual(poster.left + 0.5); // the text or the tiles at the left
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('held sideways in a window wider than the art and the words need, the layout keeps to the middle, with bars', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const W = Math.round(900 * 390 / 360 + 544); // 1519: the room for the art, and the widest column of words
+  for (const [s, bar] of [['beat-poster', 'them'], ['wall', 'white'], ['help', 'them'], ['beat-board', 'them'], ['daily-solved', 'them'], ['sunday-rules', 'white']] as const) {
+    await openPage(page, `/?screen=${s}`);
+    await expectScreen(page, s);
+    const r = await page.evaluate(() => {
+      const app = document.querySelector('#app')!.getBoundingClientRect(), f = document.querySelector('.frame')!.getBoundingClientRect();
+      const css = getComputedStyle(document.documentElement);
+      // What shows at the far left and right of the window, and every button's place.
+      const at = (x: number) => { const e = document.elementFromPoint(x, 450); return !!e && document.querySelector('#app')!.contains(e); };
+      const btns = [...document.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((b) => b.width > 0);
+      return { app: [app.left, app.width], frame: [f.left, f.width], outside: css.backgroundColor, them: css.getPropertyValue('--them').trim(), edges: [at(5), at(1915)],
+        within: btns.every((b) => b.left >= app.left - 0.5 && b.right <= app.right + 0.5), scroll: document.documentElement.scrollWidth - innerWidth };
+    });
+    expect(Math.abs(r.app[1]! - W), s).toBeLessThan(1);
+    expect(Math.abs(r.app[0]! - (1920 - W) / 2), s).toBeLessThan(1);
+    expect(r.frame, s).toEqual(r.app);
+    expect(r.edges, `${s}: the window's sides are bars`).toEqual([false, false]);
+    const hex = (c: string) => '#' + c.match(/\d+/g)!.slice(0, 3).map((v) => (+v).toString(16).padStart(2, '0')).join('');
+    expect(hex(r.outside), s).toBe(bar === 'white' ? '#ffffff' : r.them.toLowerCase());
+    expect(r.within, `${s}: every button is inside`).toBe(true);
+    expect(r.scroll, s).toBe(0);
+  }
+  // Bars come only where each is at least 60 px wide: just under that, the layout has the whole window, as at 1288 x 643.
+  const app = () => page.evaluate(() => { const r = document.querySelector('#app')!.getBoundingClientRect(); return [r.left, r.width, innerWidth]; });
+  for (const [width, height, bar] of [[W + 120, 900, 60], [W + 119, 900, 0], [1288, 643, 0], [1440, 800, 0]] as const) {
+    await page.setViewportSize({ width, height });
+    await openPage(page, '/?screen=beat-poster');
+    await expectScreen(page, 'beat-poster');
+    const [left, wide] = await app();
+    expect(Math.abs(left! - bar), `${width} x ${height}`).toBeLessThan(1);
+    expect(Math.abs(wide! - (width - 2 * bar)), `${width} x ${height}`).toBeLessThan(1);
+  }
+  expect(errors).toEqual([]);
+});

@@ -10,6 +10,24 @@ export function onResize(el: Element, fit: () => void) {
   queueMicrotask(() => { if (el.parentElement) watch.observe(el.parentElement); }); // by then it has one
 }
 
+// Help and the Sunday rules held sideways: their text stands in the middle of the room beside the column by its lines as
+// seen, which are ragged, not by its box. The room runs from the frame's padding to the column's words; the text keeps
+// at least its own gap before those words (its padding at the right), so where it fills the room it stays at the left.
+export function centreLines(text: HTMLElement) {
+  text.style.removeProperty('translate');
+  const frame = text.parentElement, row = frame?.querySelector(':scope > .mode-row, :scope > .date-row');
+  if (!frame || !row || !sideways(text)) return;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const lines = [...range.getClientRects()].filter((r) => r.width > 1);
+  if (!lines.length) return;
+  const f = frame.getBoundingClientRect(), from = f.left + parseFloat(getComputedStyle(frame).paddingLeft);
+  const words = row.getBoundingClientRect().left + 18, least = parseFloat(getComputedStyle(text).paddingRight) + 18;
+  const left = Math.min(...lines.map((r) => r.left)) - from, right = words - Math.max(...lines.map((r) => r.right));
+  const move = Math.max(-left, Math.min((right - left) / 2, right - least));
+  if (Math.abs(move) >= 0.25) text.style.setProperty('translate', `${move.toFixed(2)}px 0`);
+}
+
 // The picture beside the words of a board stands at the bottom right of `top`, above the tray or buttons. It has one size
 // for each window, whatever the words and the piece are just now, so it is worked out from the longest words the board
 // can show. Where it would be too small to look meant, it is left out in every state.
@@ -46,4 +64,45 @@ export function fitBeside(top: HTMLElement, title: HTMLElement, note: HTMLElemen
   }
   art.setAttribute('style', k * HIGH < LEAST ? 'display: none'
     : `left: ${(right - at.left - ink.right * k).toFixed(2)}px; top: ${(foot - at.top - ink.bottom * k).toFixed(2)}px; width: ${(200 * k).toFixed(2)}px; height: ${(200 * k).toFixed(2)}px`);
+}
+
+// The buttons of a board held sideways. The board fills the window's height where it can, and the buttons share the room
+// beside it: side by side where each label fits on one line there (both labels of Resign count, so a tap never changes
+// it), else one above the other, as wide as the room ("is-stacked"), where the window is high enough for that without
+// making the picture above them smaller than the width allows. Then style.css gives the board more of the width
+// ("is-tight"). Lower windows, phones, keep the row with labels on two lines, beside a board that may need to be narrower.
+const CLEAR = 12; // px
+export function stackButtons(frame: HTMLElement) {
+  const row = frame.querySelector<HTMLElement>(':scope > .actions');
+  if (!row) return;
+  const oneLine = () => {
+    row.classList.add('is-measuring');
+    const fit = [...row.querySelectorAll<HTMLElement>('.btn')].every((b) => {
+      const room = b.clientWidth - 2 * CLEAR; // not crowded: as far from its sides as upright
+      const range = document.createRange();
+      range.selectNodeContents(b);
+      return [...range.getClientRects()].every((r) => r.width <= room + 0.5);
+    });
+    row.classList.remove('is-measuring');
+    return fit;
+  };
+  const roomy = () => {
+    if (document.scrollingElement && document.scrollingElement.scrollHeight > innerHeight + 0.5) return false;
+    const top = frame.querySelector<HTMLElement>('.play-top'), note = top?.querySelector('.play-note');
+    if (!top || !note) return true;
+    const at = top.getBoundingClientRect(), style = getComputedStyle(top);
+    const foot = at.bottom - parseFloat(style.paddingBottom), room = foot - note.getBoundingClientRect().bottom - AWAY;
+    if (room < 0) return false;
+    if (!top.querySelector('.play-art')) return true; // the hunt: its figure stands beside the headline
+    const wide = at.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return room >= Math.min(wide / WIDE, (foot - at.top - parseFloat(style.paddingTop)) / HIGH) * HIGH - 0.5;
+  };
+  onResize(row, () => requestAnimationFrame(() => {
+    frame.classList.remove('is-tight', 'is-stacked');
+    if (!sideways(frame)) return;
+    frame.classList.add('is-tight');
+    if (oneLine()) return;
+    frame.classList.add('is-stacked');
+    if (!roomy()) frame.classList.remove('is-tight', 'is-stacked');
+  }));
 }

@@ -7,7 +7,7 @@ import { answer, newGame, play, points, reroll, startBoard, targets, ticket, typ
 import { createMatch, type Happened } from '../src/game/match';
 import type { Cell, Move } from '../src/game/puzzle';
 import {
-  boardRoute, endView, offerOf, pickView, roundView, runAt, runBoardView, runHome, runResult, SAMPLES, saveRun, takeOne, theirPoints,
+  boardRoute, endView, offerOf, pickView, resignRun, roundView, runAt, runBoardView, runHome, runResult, SAMPLES, saveRun, takeOne, theirPoints,
   type Run, type RunAt, type RunEnd,
 } from '../src/game/run';
 import { runCard } from '../src/game/share';
@@ -181,6 +181,41 @@ describe('the rounds', () => {
     expect(s.get().run.best).toBe(9);
     expect(finish(next, s, 'lost')).toMatchObject({ params: { best: 12 } });
     expect(s.get().run).toEqual({ current: null, best: 12 });
+  });
+});
+
+describe('resigning', () => {
+  test('ends the run as a loss on the run end screen, with the best round saved', () => {
+    const s = memory();
+    s.update((d) => { d.run.best = 3; });
+    const at = takeOne(won(s, 'qrrnn', 6), 'b', s).params as RunAt; // round 7, score 21
+    const to = resignRun(at, s)!;
+    expect(to).toMatchObject({ name: 'run-end', params: { round: 7, score: 21, best: 7, piece: 'k', resigned: true, moves: 0, left: { piece: 'r', n: 2 } } });
+    expect(s.get().run).toEqual({ current: null, best: 7 });
+    expect(endView(to.params as RunEnd)).toMatchObject({ lines: ['Fell at', 'seven'], right: 'Best: seven', note: ['Score 21. You resigned, with two rooks still standing.'] });
+    expect(runHome(undefined, s, 5)).toMatchObject({ name: 'run-start' }); // a new run
+  });
+  test('keeps a higher best, and changes nothing for a round that is over or another run', () => {
+    const s = memory();
+    s.update((d) => { d.run.best = 9; });
+    const at = deal(s, 1);
+    expect(resignRun({ ...at, round: 2 }, s)).toBeNull();
+    expect(resignRun({ ...at, seed: at.seed + 1 }, s)).toBeNull();
+    expect(runAt('run-start', at, s)).not.toBeNull();
+    expect(resignRun(at, s)).toMatchObject({ params: { round: 1, best: 9, resigned: true } });
+    expect(resignRun(at, s)).toBeNull(); // twice: the run is gone already
+    expect(s.get().run).toEqual({ current: null, best: 9 });
+    const pick = won(s, 'qrr', 4); // at "Take one" there is no round to resign
+    expect(resignRun(pick, s)).toBeNull();
+    expect(runAt('run-pick', pick, s)).not.toBeNull();
+  });
+  test('works on a run read back from storage, as after a reload', () => {
+    const st = storage(), first = createStore(st);
+    const at = deal(first, 7);
+    expect(st.m.get(KEY)).toBeTruthy();
+    const again = createStore(st);
+    expect(resignRun(at, again)).toMatchObject({ name: 'run-end', params: { round: 1, best: 1 } });
+    expect(JSON.parse(st.m.get(KEY)!).run).toEqual({ current: null, best: 1 });
   });
 });
 

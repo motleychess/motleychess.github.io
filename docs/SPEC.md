@@ -116,6 +116,7 @@ Keep one army alive for as many rounds as possible. Losses are permanent.
 - Survivors are set out again before each round, king on e1, strongest pieces nearest the king, back row first.
 - A round is worth its number: round five scores 5, or 10 after taking none.
 - Undo is off. The run is saved after every move, so closing the page never loses it.
+- **Resign** is on the run's board. The first tap turns it into “Tap again to resign” for a few seconds; a second tap ends the run as a loss, on the run end screen. The other modes have no Resign.
 - One colour set lasts the whole run. As pieces are lost the poster loses stripes.
 
 ## Screens and flow
