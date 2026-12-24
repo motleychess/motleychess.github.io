@@ -117,7 +117,7 @@ Keep one army alive for as many rounds as possible. Losses are permanent.
 - A round is worth its number: round five scores 5, or 10 after taking none.
 - Undo is off. The run is saved after every move, so closing the page never loses it.
 - **Resign** is on the run's board. The first tap turns it into “Tap again to resign” for a few seconds; a second tap ends the run as a loss, on the run end screen. The other modes have no Resign.
-- One colour set lasts the whole run. As pieces are lost the poster loses stripes.
+- One colour set and one look last the whole run. As pieces are lost the poster shows fewer pieces, in that look.
 
 ## Screens and flow
 
@@ -230,7 +230,7 @@ Every piece is an instrument, and the board is the tune. All sound is made in co
 
 ## Poster system
 
-Every poster is one silhouette repeated in flat colour, once per piece held. It has one of two looks: stripes or tiles. The code that draws it is in the starter kit (`src/poster.js`) and should be used as it is.
+Every poster is one silhouette repeated in flat colour, once per piece held. It has one of six looks: stripes, tiles, Parade, Sixteen, Bands or Board. The code that draws it is in the starter kit (`src/poster.js`) and should be used as it is.
 
 **Frame.** Design at 390 × 844 px. Side margins are 18 px. The art and headline share the top 640 px; the armies and buttons sit below.
 
@@ -249,7 +249,7 @@ Every poster is one silhouette repeated in flat colour, once per piece held. It 
 | Knight | Heads step right and slightly down. The front one is complete; the rest show as stripes. No eye: the knight is a plain silhouette |
 | Bishop | Upright, stepping right on one baseline. The front one shows its notch, filled with the background colour |
 | Pawn | As the bishop. The front pawn takes the accent colour |
-| Rook | Never striped. Rooks always use tiles |
+| Rook | Never striped. Rooks use any of the other five looks |
 | Queen | As the bishop. Pieces behind lose their right-hand crown point so the front crown stays clean |
 
 **Tiles: one recipe for every piece**
@@ -262,9 +262,16 @@ Every poster is one silhouette repeated in flat colour, once per piece held. It 
 - Each piece is centred on its foot, so two pieces standing foot to foot meet exactly.
 - A piece has at least 3.5:1 contrast with its tile, in every set.
 
-**Which look is used.** The day decides, the same for everyone: about one day in three has tiles. Rerolled deals use the same odds, and a dare link carries the look. The Run always uses stripes. Rooks have tiles everywhere.
+**Parade, Sixteen, Bands and Board.** Like tiles, these four use the art area from y 280 to 640 (72 to 432 with the headline low), keep the 18 px margins where they stand whole, and never stretch a piece. Each shows the count, 1 to 12, for every piece.
 
-**What varies:** the piece, the count (1 to 12), stripes or tiles, the colour set, facing left or right, and headline high or low.
+- **Parade:** the pieces side by side in balanced rows, fuller rows at the front, a gap of 8% of their height between them, in the set's inks that stand out from the background.
+- **Sixteen:** an army's sixteen places in a 4 × 4 grid, filling from the front rank. Pieces held take the set's inks; the other places take the set's quiet `tone`, about 1.45:1 from the background.
+- **Bands:** one band of colour for each piece across the full width, with one large piece cut out of them in the background colour, standing on the art's bottom line.
+- **Board:** a corner of a chessboard, 3 × 2, 4 × 3 or 5 × 4 squares, with at least one empty rank. Pieces fill from the front rank; a piece on a dark square is white and one on a light square is the opponent colour, so no piece stands on a square of its own colour. Paper and Vermilion have their own Board squares.
+
+**Which look is used.** The day decides, the same for everyone: the six looks come up equally often, in shuffled blocks of six days. Rooks never get stripes; a rook day that would be striped picks one of the other five. Rerolled deals and The Run use the same odds, The Run keeps one look for the whole run, and a dare link carries the look.
+
+**What varies:** the piece, the count (1 to 12), the look, the colour set, facing left or right, and headline high or low.
 
 **What never varies**
 
@@ -288,14 +295,23 @@ Colours are predefined sets, never mixed at random. Each colour in a set has one
 | Pink | #f7a8c4 | #3d0616 | #b3123a | #ffffff | #3d0616 | #d8486f | #c93a62 | #3d0616 |
 | Sky | #8fd3ff | #0b1d4d | #0b1d4d | #ffffff | #ff5a36 | #3f83c9 | #3272b6 | #0b1d4d |
 | Paper | #f3f3ee | #141414 | #e2231a | #141414 | #f7b500 | #7a7a76 | #686864 | #141414 |
+| Lilac | #c7b5ff | #24104f | #24104f | #ffffff | #ff5a36 | #8f78e0 | #806ad4 | #24104f |
+| Mint | #9fe3c3 | #0c3326 | #0c3326 | #ffffff | #2f3ce0 | #419473 | #368767 | #0c3326 |
+| Maroon | #6e1023 | #ffd3de | #ffd3de | #2a0510 | #ff9ede | #cc5c74 | #bd4d66 | #2a0510 |
+| Peach | #ffc2a8 | #3b1208 | #3b1208 | #ffffff | #e2431f | #c36f52 | #b76146 | #3b1208 |
+| Lemon | #f4ec5a | #1d2a12 | #1d2a12 | #ffffff | #2f9e5a | #8e8820 | #827b1a | #1d2a12 |
+| Ice | #dfe7ee | #0f1b2d | #0f1b2d | #e2231a | #ffffff | #778799 | #697b8d | #0f1b2d |
+| Olive | #555f1c | #f4f1c9 | #1f2408 | #f4f1c9 | #ff8a1f | #8a9640 | #7c8836 | #1f2408 |
+| Rust | #a03d19 | #fff1e0 | #3a1206 | #fff1e0 | #ffc53d | #d66a40 | #c95e36 | #3a1206 |
+| Plum | #4a1a5c | #ffd84d | #ffd84d | #1c0624 | #ff9ede | #a86cc0 | #975cae | #1c0624 |
 
-The player’s pieces are always white. Button colours for each set are in the starter kit.
+The player’s pieces are always white. Button colours, Sixteen's quiet `tone` and the Board squares for Paper and Vermilion are in the starter kit.
 
 **Measured contrast.** Text on background is at least 5.9:1 in every set, and pieces on board squares at least 3.1:1. The squares in Violet, Green and Paper are slightly darker than on the designs, to reach that.
 
 **Which set is used**
 
-- **Daily:** the date picks it. The nine sets rotate in a fixed order.
+- **Daily:** the date picks it, the same for everyone. The 18 sets come in shuffled blocks of 18 days, so each comes up evenly and two days in a row never share a set. Sundays are always Black.
 - **Beat my deal:** a fresh deal picks one at random, and the link carries it to the friend.
 - **The Run:** picked at the start and kept until the end.
 - **Loss screens:** the background becomes the set’s opponent colour, with white text and the art in the original background colour. In Black, use the front piece colour for the art. A lost dare uses the same treatment. A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white reads better.
@@ -377,7 +393,7 @@ Making more is cheap. About 22,600 simulated games produced 4,000 usable puzzles
 
 **Sundays have their own file:** 52 Hidden army puzzles, starting on 3 January 2027. The first four hide three pieces and the rest hide four. A second program confirmed that each has one answer and can be solved by logic alone. That does not prove they feel right, so play-test a handful before launch.
 
-**The poster is drawn from the day number:** colour set, direction, headline position, and stripes or tiles. The featured piece and its count come from the puzzle.
+**The poster is drawn from the day number:** colour set, direction, headline position, and look. The featured piece and its count come from the puzzle.
 
 **The shared deal** for Beat my deal is generated on the phone from the same day number. It tries random armies until one meets all of these:
 
@@ -436,4 +452,4 @@ The spec already assumes the choice shown first in each line. Change any of thes
 - [ ] **The Run’s numbers.** 20 points plus 4 a round is a first guess. Tune it by playing.
 - [ ] **Undo in Beat my deal.** Allowed on your own deal, off when answering a dare.
 - [ ] **Launch date.** The puzzle file starts on 1 January 2027.
-- [ ] **More colour sets.** Launch with nine, then grow towards 20.
+- [ ] **More colour sets.** 18 now; eight sets are planned as step 10c.
