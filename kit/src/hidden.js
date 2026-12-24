@@ -31,16 +31,16 @@ export function check(p, placed, open) {
   const now = clues(placed), want = clues(real);
   return { won, wrong: won ? [] : open.filter((s) => now[s] !== want[s]) };
 }
-// The poster: a 3 x 3 grid where the numbers are true. Sundays always use Black. lit = solved.
-export function sundayArt(p, day, lit, top = 268) {
+// The poster: a 3 x 3 grid, 360 high like the tiles of other days, where the numbers are true. Sundays always use Black. lit = solved.
+export function sundayArt(p, day, lit, top = 280) {
   const r = rng(day * 13 + 1), P = PALETTES.find((x) => x.name === 'Black'), free = [...Array(9).keys()], mini = {};
   for (const t of p.pieces) mini[free.splice(Math.floor(r() * free.length), 1)[0]] = t;
   const n = clues(mini, 3, 3), paths = [], numbers = [];
   for (let i = 0; i < 9; i++) {
-    const x = (i % 3) * 130, y = top + Math.floor(i / 3) * 124, c = P.inks[(i + Math.floor(i / 3)) % 3];
-    paths.push({ d: `M${x} ${y}h130.5v124.5h-130.5z`, fill: mini[i] ? (lit ? P.bg : '#2b2b32') : c, tf: '' });
-    if (mini[i]) paths.push({ d: SHAPES[mini[i]], fill: lit ? P.inks[(i * 2) % 3] : P.bg, tf: `translate(${x + 8} ${y + 10}) scale(.57)` });
-    else numbers.push({ x: x + 65, y: y + 104, size: 100, text: n[i], fill: P.bg });
+    const x = (i % 3) * 130, y = top + Math.floor(i / 3) * 120, c = P.inks[(i + Math.floor(i / 3)) % 3];
+    paths.push({ d: `M${x} ${y}h130.5v120.5h-130.5z`, fill: mini[i] ? (lit ? P.bg : '#2b2b32') : c, tf: '' });
+    if (mini[i]) paths.push({ d: SHAPES[mini[i]], fill: lit ? P.inks[(i * 2) % 3] : P.bg, tf: `translate(${x + 10} ${y + 10}) scale(.55)` });
+    else numbers.push({ x: x + 65, y: y + 102, size: 100, text: n[i], fill: P.bg });
   }
   return { paths, numbers };
 }

@@ -317,3 +317,62 @@ test('tiles slide in without the parts that reach under others, and have them at
     await expect.poll(async () => (await parts()).bare).toBe(0);
   }
 });
+
+// Whatever happens during the slide, the poster at rest must be the one a phone with reduced motion shows, dot for dot.
+for (const [iso, what, main, screen] of [['2027-01-21T12:00:00', 'a weekday', 'Solve it', 'daily-poster'], ['2027-01-24T12:00:00', 'a Sunday', 'Find them', 'sunday-poster']] as const) {
+  test(`${what} interrupted in the middle of the slide always ends whole`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    const still = async (name = '') => {
+      await expect.poll(() => page.evaluate(() => [document.getAnimations().length, [...document.querySelectorAll('path[data-bare]')].filter((p) => p.getAttribute('d') === p.getAttribute('data-bare')).length]), { message: name }).toEqual([0, 0]);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      return (await page.screenshot()).toString('base64');
+    };
+    await calm(page, iso);
+    await page.goto('/');
+    await expectScreen(page, screen);
+    await page.evaluate(() => document.fonts.ready);
+    const want = await still();
+    await page.setViewportSize(SIDE);
+    await expect(art(page)).toHaveAttribute('viewBox', '0 0 844 390');
+    const wantSide = await still();
+    await page.setViewportSize(UPRIGHT);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const press = (name: string) => page.evaluate((n) => [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === n)!.click(), name);
+    const away = async (name: string) => { await press(name); await page.goBack(); await expectScreen(page, screen); };
+    const ways: Record<string, () => Promise<unknown>> = {
+      'the main button and Back': () => away(main), 'the wall and Back': () => away('Poster wall'), 'help and Back': () => away('Help'),
+      'Beat, then Daily': async () => { await press('Beat'); await expectScreen(page, 'beat-poster'); await press('Daily'); await expectScreen(page, screen); },
+      'turned and turned back': async () => { await page.setViewportSize(SIDE); await page.setViewportSize(UPRIGHT); },
+      'looked at again': () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); }),
+      'motion switched off': () => page.emulateMedia({ reducedMotion: 'reduce' }),
+    };
+    for (const [name, go] of Object.entries(ways)) for (const wait of [0, 120, 300]) {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto('/');
+      await expect.poll(() => page.evaluate(() => document.getAnimations().length), { intervals: [5] }).toBeGreaterThan(0);
+      await page.waitForTimeout(wait);
+      await go();
+      expect(await still(name) === want, `${name}, ${wait} ms into the slide`).toBe(true);
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await page.setViewportSize(SIDE); // and left like that
+    await expect(art(page)).toHaveAttribute('viewBox', '0 0 844 390');
+    expect(await still('turned') === wantSide, 'turned during the slide').toBe(true);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('Reroll pressed again and again during the slide leaves whole posters', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-05T12:00:00'));
+  await page.goto('/');
+  await btn(page, 'Beat').click();
+  for (let i = 0; i < 8; i++) {
+    // Straight from the page: a press by a person within 400 ms does not count.
+    await btn(page, 'Reroll').dispatchEvent('click');
+    await page.waitForTimeout(60 * (i % 4));
+  }
+  await expect.poll(() => page.evaluate(() => [document.getAnimations().length, [...document.querySelectorAll('path[data-bare]')].filter((p) => p.getAttribute('d') === p.getAttribute('data-bare')).length])).toEqual([0, 0]);
+  await right(page, 'after eight rerolls');
+});

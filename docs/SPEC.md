@@ -87,7 +87,7 @@ On Sundays the Daily is a different game. An army is hiding on a 6 × 6 board, a
 - The result is the number of looks: “Found in nine”. Fewer is better, and each puzzle has a par.
 - The rules screen, “How to hunt”, shows the first time only and stays available from help.
 
-Sundays always use the Black colour set. The poster hides its pieces in dark tiles and lights them up once solved. A missed Sunday stays dark on the wall until it is played.
+Sundays always use the Black colour set. The poster's 3 × 3 grid is 360 px high and stands on the same line as other days' tiles. It hides its pieces in dark tiles and lights them up once solved. A missed Sunday stays dark on the wall until it is played.
 
 ### Beat my deal
 
