@@ -218,7 +218,7 @@ Every piece is an instrument, and the board is the tune. All sound is made in co
   - An empty row faintly repeats the big pieces from two or four rows above.
 - **Sounds or music, never both.** With Music chosen, moves make no sound of their own; the tune changing is what you hear. Checkmate, a win, a loss or a draw stops the tune, then plays alone.
 - **Each colour set** has its own key, speed and four chords, so the same day sounds the same for everyone.
-- **When the tune plays:** tap the art on any poster. It plays the board twice; a second tap stops it. With Sounds chosen it never starts by itself. A player can also choose music for Beat my deal and The Run, instead of move sounds, where it follows the board and changes with every move. Never in the Daily or on Sundays.
+- **When the tune plays:** only with Music chosen. In Beat my deal and The Run it plays instead of move sounds, follows the board and changes with every move. Never on the boards of the Daily or of Sundays. A tap on the art of a poster does nothing.
 - **Sounds during play** are on to begin with. A speaker button on every poster steps through Sounds, Music and Off, and the choice is saved. Turning sound on plays the name: king, pawn, rook, bishop, queen, knight.
 - **The loading screen is silent on the website.** Browsers block sound until the first tap. Where sound is allowed it would play: six cards, the six pieces as they turn, then the day's chord as the colour fills the screen.
 - **A poster arriving** plays one soft note for each piece in the picture, so six knights are six notes, ending on the knight's own sound.
@@ -359,7 +359,7 @@ When the device asks for reduced motion, everything appears in place at once.
 
 - Every square is a real button with a label such as “e4, your knight”. Arrow keys move around the board.
 - Announce moves, check and results to screen readers.
-- Poster art has one text label: its headline. Where a tap on it plays the tune, that is a separate button, “Play today’s tune”.
+- Poster art has one text label: its headline.
 - Touch targets are at least 44 px.
 - Never rely on colour alone. Your pieces and theirs differ in lightness in every set.
 - On wide screens, keep the poster in a centred 390 to 480 px column, surrounded by the set’s opponent colour, or white in Black.
