@@ -258,7 +258,8 @@ for (const [iso, what] of [['2027-01-05T12:00:00', 'seven pawns on tiles'], ['20
     await page.waitForTimeout(700);
     const still = await right(page, 'at rest');
     for (const wait of [0, 120, 250]) {
-      await openPage(page, '/');
+      await slideTo(page, iso);
+      await expect.poll(() => page.evaluate(() => document.getAnimations().length), { intervals: [5] }).toBeGreaterThan(0);
       await page.waitForTimeout(wait);
       for (const size of [SIDE, UPRIGHT, SIDE, UPRIGHT]) { await page.setViewportSize(size); await page.waitForTimeout(40); }
       await page.waitForTimeout(700);

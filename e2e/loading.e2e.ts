@@ -48,6 +48,8 @@ for (const [what, iso, url, name, screen] of [
     const tile = TILES.findIndex((n) => rgb(bg(n)) === shown);
     expect(end.tile).toBe(tile < 0 ? 5 : tile);
     expect(end.turned, 'leaves on the pieces').toBe(6);
+    expect(end.at, 'plays in full').toBeGreaterThan(2100);
+    expect(end.at, 'and takes about three seconds').toBeLessThan(6000); // with room for a slow test machine
     expect(rgb(end.bar)).toBe(shown);
     expect(errors).toEqual([]);
   });
@@ -208,6 +210,71 @@ test('midnight, a look away and a turn of the phone while it plays: it ends in t
   await expect(page.getByText('Sat 9 January')).toBeVisible();
   expect((await seen(page)).colour).toBe(rgb(bg('Green')));
   expect(errors).toEqual([]);
+});
+
+test('taps before the poster can be seen press nothing on it', async ({ page }) => {
+  await on(page, '2027-01-08');
+  await page.addInitScript(() => { // the poster rises six times slower, so the tap lands while it is still see-through
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (k, o) { return animate.call(this, k, { ...(o as KeyframeAnimationOptions), duration: (o as { duration: number }).duration * (this.closest('#app') ? 6 : 1) }); };
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => document.getElementById('loading')?.style.zIndex === '-1');
+  expect(await page.locator('.frame').evaluate((f) => +getComputedStyle(f).opacity)).toBeLessThan(0.5);
+  await page.touchscreen.tap(280, 787); // Solve it
+  await loaded(page);
+  await expectScreen(page, 'daily-poster');
+  await button(page, 'Solve it').tap();
+  await expectScreen(page, 'daily-board');
+});
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`scrolling while it plays, at 200% zoom, still ends at the top of the poster (motion: ${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.setViewportSize({ width: 195, height: 422 });
+    await on(page, '2027-01-08');
+    await page.goto('/');
+    await expect(page.locator('#app h1')).toBeAttached();
+    await page.mouse.move(100, 200);
+    await page.mouse.wheel(0, 300);
+    await loaded(page);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+}
+
+test('left halfway for another page: Back plays it again and ends on a poster that works', async ({ page }) => {
+  await on(page, '2027-01-08');
+  for (const ms of [300, 2500]) {
+    await page.goto('/');
+    await page.waitForTimeout(ms);
+    await page.goto('about:blank');
+    await page.goBack();
+    await loaded(page);
+    await expectScreen(page, 'daily-poster');
+    await button(page, 'Solve it').click();
+    await expectScreen(page, 'daily-board');
+  }
+});
+
+test('turning the phone as the colour fills the screen leaves one whole poster', async ({ page }) => {
+  const errors = watchErrors(page);
+  await on(page, '2027-01-08');
+  await page.goto('/');
+  await page.waitForFunction(() => document.querySelector('#loading .wipe')); // looks on every frame: it is there for 400 ms
+  for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) await page.setViewportSize(size);
+  await loaded(page);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(button(page, 'Solve it')).toBeInViewport({ ratio: 1 });
+  expect(errors).toEqual([]);
+});
+
+test('a style sheet that fails late, after the script has come, also offers Try again', async ({ page }) => {
+  await page.route(STYLE, async (r) => { await new Promise((go) => setTimeout(go, 1500)); await r.abort(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(button(page, 'Try again')).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(button(page, 'Try again')).toBeVisible();
 });
 
 // Everything six times slower, so that pictures can be taken between the colour filling the screen and the poster at rest.

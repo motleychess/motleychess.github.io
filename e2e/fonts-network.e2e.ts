@@ -93,6 +93,8 @@ test('the poster still appears when the fonts never arrive', async ({ page }) =>
 
 test('the poster still appears within a few seconds when the fonts hang', async ({ page }) => {
   await page.route('**/*.woff2', () => { /* never answer */ });
+  const from = Date.now();
   await openPage(page, '/', { waitUntil: 'commit' });
-  await expect(headline(page)).toBeVisible({ timeout: 6000 });
+  await expect(headline(page)).toBeVisible();
+  expect(Date.now() - from).toBeLessThan(10_000); // 3 seconds for the fonts, then the loading screen's own round
 });
