@@ -6,7 +6,7 @@ import { armyInWords, foundParams, rulesSeen, SAMPLE_ART_DAY, SAMPLE_FOUND, SAMP
 import { headBeside, headline, HEADLINE_TOP, placeHeadline, posterFrame, tileScale, tilesBeside } from '../ui/poster';
 import { onResize, sideways } from '../ui/sideways';
 import { button, buttonRow, modeRow, shortDate } from '../ui/controls';
-import { GRID_H } from '../ui/art';
+import { TILES_H } from '../ui/art';
 import { gridArt, pieceMark, BLACK, sundayTheme } from '../ui/hidden';
 import { goMode } from '../ui/home';
 import { onLookAgain } from '../ui/look-again';
@@ -19,7 +19,7 @@ import { foundName } from './sunday-found';
 type Name = 'sunday-poster' | 'sunday-back';
 export type SundayPosterParams = { day: number; home?: boolean } | { sample: Name };
 
-const TOP = 268; // of the grid, under the high headline
+const FOOT = 640, TOP = FOOT - TILES_H; // of the grid, under the high headline
 
 // In a short window the grid shrinks evenly, so every piece the headline counts stays in the picture. Held sideways, it
 // fills the height beside the words. Returns the grid's scale.
@@ -28,15 +28,15 @@ function fitGrid(svg: SVGElement, grid: SVGGElement, head: SVGElement) {
     const box = svg.getBoundingClientRect();
     if (!box.width || !box.height) return 1;
     if (sideways(svg)) {
-      const { k, tf } = tilesBeside(svg, box, TOP + GRID_H);
+      const { k, tf } = tilesBeside(svg, box, FOOT, TILES_H);
       svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
       grid.setAttribute('transform', tf);
       headBeside(svg, box, head);
       return k;
     }
-    const H = (box.height * 390) / box.width, k = tileScale(Math.max(0.05, (H - TOP) / GRID_H), box.width / 390);
+    const H = (box.height * 390) / box.width, k = tileScale(Math.max(0.05, (H - TOP) / TILES_H), box.width / 390);
     svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
-    grid.setAttribute('transform', `translate(195 ${TOP}) scale(${k.toFixed(4)}) translate(-195 ${-TOP})`);
+    grid.setAttribute('transform', `translate(195 ${H.toFixed(2)}) scale(${k.toFixed(4)}) translate(-195 ${-FOOT})`);
     placeHeadline(head, box.width / 390, HEADLINE_TOP.high);
     return k;
   };
@@ -70,7 +70,7 @@ export const sundayPoster = (name: Name): Screen<SundayPosterParams> => ({
     };
     const findThem = () => nav.go(rulesSeen() ? 'sunday-start' : 'sunday-rules', real ?? { sample: 'sunday-start' });
 
-    const frame = h('div', { class: 'frame poster sunday side' },
+    const frame = h('div', { class: 'frame poster sunday side tiled' },
       modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day: real?.day }) }),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, svg),
       h('div', { class: 'hiding' }, h('p', {}, armyInWords(pieces)), h('div', { class: 'hiding-pieces', 'aria-hidden': 'true' }, ...[...pieces].map(pieceMark))),

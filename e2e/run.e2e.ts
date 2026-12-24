@@ -200,6 +200,7 @@ test('by keyboard only: a round won, a panel, a round lost, Share, and a new run
   if (await page.evaluate(() => document.documentElement.dataset.screen === 'run-end')) {
     await expect(headline(page)).toBeFocused();
     await press('Share');
+    await expect(page.locator('dialog[open]')).toBeVisible(); // it opens once the picture is ready
     await page.keyboard.press('Escape');
     await press('New run');
     await at(page, 'run-start');
