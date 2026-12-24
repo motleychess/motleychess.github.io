@@ -4,7 +4,8 @@ import { headline, openAt, screenName, watchErrors, openPage } from './helpers';
 // Points 5 and 6: buttons, keyboard, touch, sizes, narrow screens, zoom, motion,
 // and buttons for screens that are not built yet.
 
-const CONTROLS = ['Daily', 'Beat', 'Run', 'Poster wall', 'Help'];
+const CONTROLS = ['Daily', 'Beat', 'Run', 'Sound: sounds on', 'Poster wall', 'Help'];
+const TUNE = 'Play today’s tune';
 const DAYS = { weekday: '2027-01-02T12:00:00', sunday: '2027-01-03T12:00:00' };
 
 async function measure(page: Page) {
@@ -45,7 +46,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
       expect(info.width, info.name).toBeGreaterThanOrEqual(2);
       names.push(info.name);
     }
-    expect(names).toEqual([...CONTROLS, kind === 'sunday' ? 'Find them' : 'Solve it']);
+    expect(names).toEqual([...CONTROLS, TUNE, kind === 'sunday' ? 'Find them' : 'Solve it']);
   });
 
   for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
@@ -133,7 +134,8 @@ test('on a wide screen the poster sits in a centred column of 390 to 480 px', as
 const plain = (html: string) => html
   .replace(/-?\d+\.\d+/g, (n) => String(Number(n)))
   .replace(/ transform="translate\((\S+) (\S+)\) scale\(1\) translate\(-\1 -\2\)"/g, '');
-const UNBUILT = CONTROLS.filter((c) => c !== 'Help' && c !== 'Poster wall' && c !== 'Beat' && c !== 'Run');
+// The speaker works too, but changes its name (sound.e2e.ts).
+const UNBUILT = CONTROLS.filter((c) => !c.startsWith('Sound') && c !== 'Help' && c !== 'Poster wall' && c !== 'Beat' && c !== 'Run');
 for (const [kind, iso] of Object.entries(DAYS)) {
   const main = kind === 'sunday' ? 'Find them' : 'Solve it';
   test(`${kind}: tapping, double tapping and pressing every button leaves the page intact`, async ({ page }) => {
@@ -174,7 +176,8 @@ for (const [kind, iso] of Object.entries(DAYS)) {
         expect(page.url()).toBe(url);
         await page.goBack();
         await expect(page.locator('html')).toHaveAttribute('data-screen', `${kind === 'sunday' ? 'sunday' : 'daily'}-poster`);
-        expect(plain(await page.locator('main').innerHTML())).toBe(plain(before));
+        // The art and the tune's button over it are fitted in the first layout, just before the screen is painted.
+        await expect.poll(async () => plain(await page.locator('main').innerHTML())).toBe(plain(before));
       }
     }
     expect(errors).toEqual([]);

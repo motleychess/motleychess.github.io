@@ -6,6 +6,7 @@ import { button, buttonRow } from '../ui/controls';
 import { offerPanel } from '../ui/offer';
 import { headPicture } from '../ui/poster';
 import { dateRow } from '../ui/result';
+import { sounds } from '../ui/sounds';
 import { openStage } from '../ui/run-stage';
 import { ignoreRepeatTap } from '../ui/taps';
 import { h } from '../ui/dom';
@@ -17,7 +18,7 @@ export const runPick: Screen<RunAt> = {
   render: (at, nav) => openStage('run-pick', at, nav, (run) => {
     const { lines, left, right, offers, note, none, style } = pickView(run), P = style.palette;
     applyTheme(P);
-    const take = (piece: Piece | null) => () => { const to = takeOne(at, piece); nav.back(to.name, to.params); };
+    const take = (piece: Piece | null) => () => { sounds.take(!!piece); const to = takeOne(at, piece); nav.back(to.name, to.params); };
     const el = h('div', { class: 'frame poster pick deal side' + (style.flip ? ' flip' : '') },
       dateRow(left, right),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, headPicture(lines, P.ink)),

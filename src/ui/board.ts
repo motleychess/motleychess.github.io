@@ -10,6 +10,8 @@ import { h, s } from './dom';
 export type Cell = string | null;
 const WIDE = 0.8; // a piece's share of its square, as .piece in style.css
 export const SLIDE = 160, TIP = 600; // ms, SPEC Motion
+const WRONG = 420, STAY = 0.55; // ms: there and back again, and the part of it before the way back
+export const BACK = WRONG * STAY; // when a wrong move starts to slide home
 export type Move = [from: number, to: number];
 
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -113,7 +115,7 @@ export function createBoard(onPress: (i: number) => void, name = 'Board'): Board
     },
     slideOutAndBack(from, to) {
       const [dx, dy] = offset(to, from), there = `translate(${dx * 100 / WIDE}%, ${dy * 100 / WIDE}%)`;
-      return run(from, [{ transform: 'none' }, { transform: there, offset: 0.4 }, { transform: there, offset: 0.55 }, { transform: 'none' }], 420);
+      return run(from, [{ transform: 'none' }, { transform: there, offset: 0.4 }, { transform: there, offset: STAY }, { transform: 'none' }], WRONG);
     },
     tip(at) {
       // With reduced motion the king lies there at once, and the position stays just as long, to be seen and read out.

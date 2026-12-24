@@ -7,7 +7,9 @@ import { button, buttonRow, modeRow } from '../ui/controls';
 import { goMode } from '../ui/home';
 import { dateRow } from '../ui/result';
 import { openStage } from '../ui/run-stage';
+import { sounds } from '../ui/sounds';
 import { ignoreRepeatTap } from '../ui/taps';
+import { tuneButton } from '../ui/tune';
 import { h } from '../ui/dom';
 import type { Screen } from '../router';
 
@@ -18,11 +20,14 @@ export const runPoster = (name: 'run-start' | 'run-round'): Screen<RunAt> => ({
     const { lines, left, right, main, piece, n, style, board, lost } = roundView(run);
     applyTheme(style.palette);
     const play = button(main, 'main', () => { const to = boardRoute(at); nav.goAbove(to.name, to.params); });
+    const key = `run ${run.seed} ${run.round}`, tune = tuneButton();
     const el = h('div', { class: 'frame poster deal side' + heldAs(piece, style) },
       name === 'run-start' ? modeRow({ current: 'run', go: (to) => goMode(nav, to, { run: at }) }) : dateRow(left, right),
-      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece, n, style, lines, key: `run ${run.seed} ${run.round}` })),
+      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece, n, style, lines, key, tune })),
+      tune,
       h('div', { class: 'armies' }, armyStrip(board, true, 'You', lost), armyStrip(board, false, 'Them')),
       buttonRow(play));
+    sounds.poster({ el, key, piece, n, board });
     // Begun in another tab: "Play round five" becomes "Carry on".
     return { el: ignoreRepeatTap(el), again: (now) => { play.textContent = roundView(now).main; } };
   }),

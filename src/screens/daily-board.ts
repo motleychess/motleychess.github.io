@@ -3,17 +3,19 @@
 // data-screen on <html> follows what is on screen, so it always names the matching picture.
 import { inCheck } from '../../kit/src/chess.js';
 import {
-  answer, canSelect, NAMES, pieceOf, play, restart, sample, solvedParams, square, start, targets, triesSoFar,
+  answer, canSelect, NAMES, pieceOf, play, restart, sample, solvedParams, square, start, streakNow, targets, triesSoFar,
   type BoardSample, type Move, type PuzzleState,
 } from '../game/puzzle';
 import { dateLine } from '../game/daily';
 import { createStore, store as savedStore, type Store } from '../store';
 import { applyTheme } from '../ui/theme';
 import { button, buttonRow } from '../ui/controls';
-import { createBoard } from '../ui/board';
+import { BACK, createBoard } from '../ui/board';
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
+import { reducedMotion } from '../ui/motion';
 import { playTop } from '../ui/play';
+import { sounds } from '../ui/sounds';
 import { h } from '../ui/dom';
 import type { Nav, Screen } from '../router';
 import { dailySolved } from './daily-solved';
@@ -114,6 +116,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
     if (canSelect(st, i) && i !== selected) {
       selected = i; showWrong = false;
       paint();
+      sounds.select(st.board[i]!, i);
       say(`${cap(NAMES[st.board[i]!.toLowerCase()]!)} on ${square(i)} picked up. ${targets(st, i).length} squares to go to.`);
       return;
     }
@@ -121,7 +124,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
   }
 
   async function move(from: number, to: number) {
-    const piece = st.board[from]!;
+    const piece = st.board[from]!, before = st.board, streak = streakNow(undefined, mem);
     const r = play(st, from, to, mem);
     if (r.outcome === 'illegal') return;
     lock(true);
@@ -129,6 +132,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
     if (r.outcome === 'wrong') {
       showWrong = false;
       paint();
+      sounds.wrong(reducedMotion() ? 0 : BACK);
       await board.slideOutAndBack(from, to);
       if (solvedElsewhere()) return; // stays locked: the result takes over
       st = r.state; showWrong = true;
@@ -142,17 +146,22 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
       mating = true;
       paint();
       await board.slideIn(from, to);
+      if (frame.isConnected) sounds.landed(to, before, st.board, false, 'mate');
       say(`${moveWords([from, to], piece)}. Checkmate.`);
       await board.tip(st.board.indexOf('k'));
-      if (frame.isConnected) nav.replace('daily-solved', solvedParams(st, mem));
+      if (!frame.isConnected) return;
+      nav.replace('daily-solved', solvedParams(st, mem));
+      if (streakNow(undefined, mem) > streak) sounds.streak();
       return;
     }
     // Right first move: their turn, a pause, then the reply.
     paint();
     await board.slideIn(from, to);
+    if (frame.isConnected) sounds.landed(to, before, st.board);
     say(`${moveWords([from, to], piece)}${inCheck(st.board, false) ? ', check' : ''}. Right first move. Their turn.`);
     await wait(REPLY_WAIT);
     if (!frame.isConnected) return;
+    const asked = st.board;
     st = answer(st);
     replying = true;
     paint();
@@ -163,6 +172,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
     lock(false);
     paint();
     if (st.answer) {
+      sounds.landed(st.answer[1], asked, st.board, true);
       const p = st.board[st.answer[1]]!;
       say(`They play ${NAMES[p.toLowerCase()]} to ${square(st.answer[1])}${inCheck(st.board, true) ? ', check' : ''}. Now finish it: one more move to mate.`);
     }

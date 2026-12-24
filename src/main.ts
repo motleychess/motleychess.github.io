@@ -4,6 +4,7 @@ import { failLoading, finishLoading } from './loading';
 import { startOffline } from './offline';
 import { createRouter, register } from './router';
 import { homeRoute } from './ui/home';
+import { sounds } from './ui/sounds';
 import { dailyPoster } from './screens/daily-poster';
 import { sundayPoster } from './screens/sunday-poster';
 import { sundayRules } from './screens/sunday-rules';
@@ -38,6 +39,8 @@ register('run-board', runBoard);
 register('run-end', runEnd);
 register('help', help);
 register('wall', wall);
+
+sounds.listen();
 
 // The app opens straight on today's poster.
 const router = createRouter(document.querySelector<HTMLElement>('#app')!, homeRoute);

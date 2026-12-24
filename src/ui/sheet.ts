@@ -4,6 +4,7 @@ import { button } from './controls';
 import { h, s } from './dom';
 import { liveRegion } from './live';
 import { sideways } from './sideways';
+import { sounds } from './sounds';
 import { ignoreRepeats, ignoreRepeatTap } from './taps';
 
 export interface SheetOpts {
@@ -71,7 +72,7 @@ export function openSheet(screen: HTMLElement, { title, body, actions, from, cov
 
   // The sheet is a step in the browser's history, so Back closes it and stays on this screen. Every other way of
   // closing takes that same step back, so none is left over.
-  let step = false, leaving = false;
+  let step = false, leaving = false, going = false; // going: with its screen
   const leave = () => {
     if (!step) { sheet.close(); return; }
     if (!leaving) history.back(); // `onBack` closes it
@@ -88,6 +89,7 @@ export function openSheet(screen: HTMLElement, { title, body, actions, from, cov
   const end = () => {
     if (!open) return;
     open = false;
+    if (!going) sounds.close();
     ended?.();
     screen.removeEventListener('leave', gone);
     watch?.disconnect();
@@ -100,7 +102,7 @@ export function openSheet(screen: HTMLElement, { title, body, actions, from, cov
   };
   // Closed by the browser itself, before the step back was taken.
   sheet.addEventListener('close', () => { end(); if (step) leave(); });
-  const gone = () => { window.removeEventListener('popstate', onBack); step = false; end(); };
+  const gone = () => { window.removeEventListener('popstate', onBack); step = false; going = true; end(); };
   screen.addEventListener('leave', gone);
 
   // An on-screen keyboard covers the foot of the page without changing its size. The sheet then stands on the keyboard,
@@ -161,6 +163,7 @@ export function openSheet(screen: HTMLElement, { title, body, actions, from, cov
   if (below !== undefined && cover) cover.style.visibility = 'hidden';
   document.documentElement.classList.add('has-sheet'); // the page behind keeps still
   sheet.showModal();
+  sounds.open();
   fit();
   try { history.pushState({ ...history.state, sheet: true }, ''); step = true; } catch { /* Back then leaves the screen */ }
   window.addEventListener('popstate', onBack);

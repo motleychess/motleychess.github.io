@@ -67,7 +67,7 @@ test('Monday to Saturday by keyboard only', async ({ page }) => {
   for (const [i, d] of WEEK.entries()) {
     const p = puzzleFor(2027, 1, d);
     await openOn(page, `2027-01-0${d}T12:00:00`);
-    for (let n = 0; n < 6; n++) await page.keyboard.press('Tab');
+    for (let n = 0; n < 8; n++) await page.keyboard.press('Tab'); // past six in the top row, and the tune
     await expect(solveIt(page)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(headline(page)).toBeFocused();

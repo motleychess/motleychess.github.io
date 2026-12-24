@@ -10,6 +10,8 @@ export interface DayResult { tries: number; solved: boolean; found?: boolean; ma
 // Squares are 0 to 35. placed: [square, place in the army], oldest first. woken: which of those squares were woken.
 // checked: this army was checked and is wrong, and nothing has changed since. Left out otherwise.
 export interface SavedHunt { open: number[]; placed: [number, number][]; woken: number[]; wrong: number; checked?: true }
+export const SOUND_SETTINGS = ['sounds', 'music', 'off'] as const; // in the order of the speaker button
+export type SoundSetting = (typeof SOUND_SETTINGS)[number];
 export interface Saved {
   v: typeof VERSION;
   daily: Record<string, DayResult>; // keyed by day number
@@ -17,6 +19,7 @@ export interface Saved {
   beat: { game: unknown; best: Record<string, number> }; // game in progress, best move counts by deal
   run: { current: unknown; best: number };
   seen: { rules: boolean };
+  sound: SoundSetting;
 }
 
 export const empty = (): Saved => ({
@@ -26,6 +29,7 @@ export const empty = (): Saved => ({
   beat: { game: null, best: {} },
   run: { current: null, best: 0 },
   seen: { rules: false },
+  sound: 'sounds',
 });
 
 type Backend = Pick<Storage, 'getItem' | 'setItem'>;
@@ -79,6 +83,7 @@ export function upgrade(raw: unknown): Saved {
     if (Number.isInteger(raw.run.best) && (raw.run.best as number) >= 0) out.run.best = raw.run.best as number;
   }
   if (isObj(raw.seen) && typeof raw.seen.rules === 'boolean') out.seen.rules = raw.seen.rules;
+  if (SOUND_SETTINGS.includes(raw.sound as SoundSetting)) out.sound = raw.sound as SoundSetting;
   return out;
 }
 

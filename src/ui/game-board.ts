@@ -10,6 +10,7 @@ import { h } from './dom';
 import { liveRegion } from './live';
 import { reducedMotion } from './motion';
 import { playTop } from './play';
+import { sounds } from './sounds';
 import { ignoreRepeats, ignoreRepeatTap } from './taps';
 import type { Nav } from '../router';
 
@@ -33,6 +34,9 @@ function moveWords(game: Game, [from, to]: Move): string {
   const now = game.board[to]!.toLowerCase();
   return `${NAMES[piece]} ${taken === '.' ? 'to' : `takes ${NAMES[taken]} on`} ${square(to)}${now === piece ? '' : `, now a ${NAMES[now]}`}`;
 }
+
+// A dare can be won on the board and still be missed, so its poster decides.
+const outcome = (screen: string, result: 'won' | 'lost' | 'draw') => (screen === 'dare-even' ? 'draw' : screen === 'dare-lost' ? 'lost' : result);
 
 export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: Nav): GameBoard {
   // The opponent's wait begins once the player's piece has landed.
@@ -74,6 +78,7 @@ export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: 
     if (count) {
       selected = i;
       paint();
+      sounds.select(game.board[i]!, i);
       say(`${cap(NAMES[game.board[i]!.toLowerCase()]!)} on ${square(i)} picked up. ${count} ${count === 1 ? 'square' : 'squares'} to go to.`);
     } else if (selected !== null) {
       selected = null;
@@ -88,6 +93,7 @@ export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: 
     sliding = kind === 'reply' && !result;
     paint();
     if (!move) {
+      sounds.undo();
       say(`Move taken back. ${now().note[1]}. Your move.`);
       return;
     }
@@ -95,6 +101,7 @@ export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: 
     if (mine !== turn || !frame.isConnected) return;
     sliding = false;
     paint();
+    sounds.landed(move[1], game.line.at(-2)?.position ?? game.start, game.board, kind === 'reply', game.end ? (game.end.reason === 'mate' ? 'mate' : 'draw') : undefined);
     const words = moveWords(game, move), said = kind === 'move' ? cap(words) : `They play ${words}`;
     if (!result) {
       say(`${said}${check ? ', check' : ''}. ${kind === 'move' ? 'Their turn' : check ? 'Check on you. Your move' : 'Your move'}.`);
@@ -104,11 +111,14 @@ export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: 
     say(`${said}. ${mate ? `Checkmate. ${game.end!.result === 'won' ? 'You win' : 'You lose'}` : 'A draw. Nobody wins'}.`);
     if (mate) await board.tip(game.board.indexOf(game.end!.result === 'won' ? 'k' : 'K'));
     else await wait(TIP);
-    if (frame.isConnected) nav.replace(result.name, result.params);
+    if (!frame.isConnected) return;
+    nav.replace(result.name, result.params);
+    sounds.result(outcome(result.name, game.end!.result));
   }
 
   frame.addEventListener('leave', () => match.leave());
   paint();
+  sounds.game(frame, () => match.game.board);
   // The router names the screen after this returns; put the right name back for a position with a check.
   queueMicrotask(() => nameScreen(now()));
   return { el: ignoreRepeatTap(frame), match }; // a double tap on Play must not press a button here

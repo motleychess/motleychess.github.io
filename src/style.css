@@ -30,12 +30,19 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* Daily, Beat and Run in the 17 px line, then the wall and help. Each target is at least 44 px. */
 .mode-row { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; align-items: center; height: 52px; padding: 0 2px 0 8px; font-size: 17px; }
-.mode { min-height: 44px; min-width: 44px; padding: 0 10px; position: relative; }
-.mode[aria-current="page"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 8.5px; height: 2.5px; background: var(--ink); }
+.mode { --l: 10px; --r: 10px; min-height: 44px; min-width: 44px; padding: 0 var(--r) 0 var(--l); position: relative; }
+.mode[aria-current="page"]::after { content: ''; position: absolute; left: var(--l); right: var(--r); bottom: 8.5px; height: 2.5px; background: var(--ink); }
 .mode-gap { flex: 1; }
+.mode-icons { flex: none; display: flex; }
 .mode-icon { display: grid; place-items: center; width: 44px; height: 44px; }
 .mode-icon svg { position: relative; left: 2px; top: 2px; }
 .mode-help { font-weight: 800; font-size: 23.5px; line-height: 1; margin-left: 2px; padding-top: 5px; }
+
+/* The button over the art of a poster (ui/tune.ts puts it there). It shows only its focus: two rings, as on a wall tile. */
+.tune { position: absolute; }
+.tune button { position: relative; display: block; width: 100%; height: 100%; -webkit-tap-highlight-color: transparent; }
+.tune button:focus-visible { outline: 4px solid var(--ink); outline-offset: -4px; }
+.tune button:focus-visible::after { content: ''; position: absolute; inset: 4px; border: 3px solid var(--bg); }
 
 /* Armies and points: two columns, 16 px labels, small silhouettes in the text colour. Always eight to a row, smaller
    on a narrow phone, so an army never takes a third row, which would push the button down on some days. */
@@ -62,8 +69,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* Very narrow, such as a phone at 200% zoom: the mode row moves above the poster and everything stacks. */
 @media (max-width: 299px) {
   .mode-row { position: static; flex-wrap: wrap; height: auto; padding: 4px; }
-  .mode { padding: 0 6px; }
-  .mode[aria-current="page"]::after { left: 6px; right: 6px; }
+  .mode { --l: 6px; --r: 6px; }
   .armies { grid-template-columns: 1fr; gap: 12px; }
   .actions { flex-direction: column; align-items: stretch; gap: 16px; }
   .note + .btn-main, .btn { width: 100%; min-width: 0; flex: none; }
@@ -395,6 +401,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .side :is(.poster-art, .solved-art) { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; margin: 0; overflow: hidden; clip-path: inset(0); }
   .side > .mode-row, .side > .date-row { top: -1px; left: var(--x); right: auto; width: var(--col); height: 44px; min-height: 44px; }
   .side > .date-row { flex-wrap: nowrap; }
+  /* A column under 312 px is too narrow for all six at that size: there the words are 16 px and stand 12 px apart. */
+  .side > .mode-row { --wide: calc((var(--col) - 311.9px) * 9999); font-size: clamp(16px, var(--wide), 17px); padding-left: clamp(8px, calc(13px - var(--wide)), 13px); }
+  .side .mode { --l: clamp(5px, var(--wide), 10px); --r: var(--l); }
+  .side .mode:first-child { --r: clamp(7px, var(--wide), 10px); }
+  .side .mode:nth-child(3) { --l: clamp(7px, var(--wide), 10px); }
   .rules.side > .date-row { font-size: 16px; }
   .side .hiding-pieces { --icon: clamp(26px, calc((var(--col) - 190px) / 4), 44px); }
   .side .hiding { min-height: 63px; padding-top: calc(3px + var(--spare) * 0.4); line-height: 21px; }

@@ -6,6 +6,7 @@ import { posterPieces, TILES_H, type Shape } from './art';
 import { slideIn, isNew } from './arrive';
 import { s } from './dom';
 import { onResize, sideways } from './sideways';
+import { besideWords, placeTune, type Rect } from './tune';
 import type { Style } from '../game/daily';
 
 const TABLE = table as unknown as Record<string, [number, number, number, number, number]>;
@@ -37,7 +38,8 @@ export function placeHeadline(g: SVGElement, u: number, y: number) {
 }
 
 // key: names this poster. The first time it is shown, its pieces slide in. A result has none: it cuts in.
-export interface PosterOpts { piece: string; n: number; style: Style; lines: [string, string]; key?: string }
+// tune: its button, which is kept lying over the art.
+export interface PosterOpts { piece: string; n: number; style: Style; lines: [string, string]; key?: string; tune?: HTMLElement }
 
 // Heights in the 390 x 844 frame: the art under a high headline is about 268 to 640, above a low one 60 to 432.
 // Tiles are 360 high instead of 372: 280 to 640, or 72 to 432.
@@ -61,7 +63,7 @@ export const tileScale = (k: number, u: number) => (k > 0.9995 ? 1 : Math.min(k,
 export const heldAs = (piece: string, style: Style) => (style.flip ? ' flip' : '') + (isTiled(piece, style) ? ' tiled' : '');
 
 // The art and the headline. Its one text label is the headline.
-export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
+export function posterArt({ piece, n, style, lines, key, tune }: PosterOpts): SVGElement {
   const P = style.palette, tiled = isTiled(piece, style);
   const svg = posterFrame(lines, style.low);
   const art = posterPieces(piece, n, style);
@@ -84,6 +86,7 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
       const tf = artBeside(svg, box, piece, n, style);
       fitted.forEach((g) => g.setAttribute('transform', tf));
       headBeside(svg, box, head);
+      if (tune) placeTune(tune, inkOf(fitted, box, 1), besideWords(svg, box, style.flip));
       return;
     }
     const u = box.width / 390, H = box.height / u;
@@ -104,6 +107,10 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
       g.setAttribute('transform', `translate(${(style.flip ? 390 - 390 * k - x : x).toFixed(2)} ${(to - from * k).toFixed(2)}) scale(${k.toFixed(4)})`);
     });
     cover.setAttribute('transform', same ? '' : `translate(0 ${(to - from).toFixed(2)})`);
+    if (tune) {
+      const under = style.low ? over ? row.bottom : box.top : box.top + (y + 212) * u; // 212: the height of the headline
+      placeTune(tune, inkOf(fitted, box, u), { left: box.left, top: under, right: box.right, bottom: box.top + to * u });
+    }
   };
   onResize(svg, fit);
 
@@ -115,6 +122,19 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
     slideIn(arriving, style.flip ? -far : far);
   });
   return svg;
+}
+
+// Where the pieces stand in the window. From their shapes and transforms, as they may still be sliding in.
+function inkOf(fitted: SVGElement[], box: DOMRect, u: number): Rect {
+  const out: Rect = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+  for (const g of fitted as SVGGElement[]) {
+    const { x, y, width, height } = g.getBBox(), { a: k = 1, e = 0, f = 0 } = g.transform.baseVal.consolidate()?.matrix ?? {};
+    out.left = Math.min(out.left, box.left + (e + x * k) * u);
+    out.top = Math.min(out.top, box.top + (f + y * k) * u);
+    out.right = Math.max(out.right, box.left + (e + (x + width) * k) * u);
+    out.bottom = Math.max(out.bottom, box.top + (f + (y + height) * k) * u);
+  }
+  return out;
 }
 
 // ---- Held sideways: the art on one side of the window, the words on the other. style.css places the words.

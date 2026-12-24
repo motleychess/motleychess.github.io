@@ -102,6 +102,23 @@ describe('saved data stays in local storage as one versioned record', () => {
     expect(s.streak).toEqual({ current: 0, best: 4, lastDay: null });
     expect(s.seen.rules).toBe(true);
   });
+  test('the sound setting is on in a new record, an older one and one where it is damaged, and the rest is kept', () => {
+    expect(empty().sound).toBe('sounds');
+    const { sound: _, ...older } = { ...empty(), run: { current: null, best: 5 }, seen: { rules: true } };
+    for (const sound of [undefined, null, true, 'loud', 3, ['off']]) {
+      const s = upgrade(sound === undefined ? older : { ...older, sound });
+      expect(s).toEqual({ ...older, sound: 'sounds' });
+    }
+    for (const sound of ['sounds', 'music', 'off']) expect(upgrade({ ...older, sound })).toEqual({ ...older, sound });
+  });
+  test('the sound setting is saved, kept for the visit when storage is blocked, and seen when another tab changes it', () => {
+    const b = memory(), one = createStore(b), two = createStore(b);
+    two.update((d) => { d.sound = 'off'; });
+    expect(one.get().sound).toBe('off');
+    const s = createStore(blocked);
+    s.update((d) => { d.sound = 'music'; });
+    expect(s.get().sound).toBe('music');
+  });
   test('a failed change does not leave half a record behind', () => {
     const s = createStore(memory());
     expect(() => s.update((d) => { d.run.best = 3; throw new Error('boom'); })).toThrow();

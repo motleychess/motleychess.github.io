@@ -7,13 +7,14 @@ import {
   type HuntCell, type HuntResult, type HuntSample, type HuntState,
 } from '../game/hunt';
 import { dateLine } from '../game/daily';
-import { inWords, NAMES } from '../game/puzzle';
+import { inWords, NAMES, streakNow } from '../game/puzzle';
 import { store as savedStore, type Store } from '../store';
 import { button, buttonRow } from '../ui/controls';
 import { arrowGrid } from '../ui/grid';
 import { bigMark, inkLeft, inkRight, pieceMark, squareMark, sundayTheme, type Mark } from '../ui/hidden';
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
+import { sounds } from '../ui/sounds';
 import { fitBeside, sideways, type Longest } from '../ui/sideways';
 import { ignoreRepeatTap, ignoreRepeats } from '../ui/taps';
 import { h } from '../ui/dom';
@@ -96,7 +97,9 @@ function render(params: HuntParams, nav: Nav): HTMLElement {
   const why = h('span', { class: 'visually-hidden', id: 'check-why' });
   const check = button('Check', 'main', () => {
     if (!canCheck(st)) return say(`Place all ${count} first.`);
+    const before = streakNow(undefined, mem);
     act(checkHunt(st, mem), 'Nothing has changed since the last check.');
+    if (st.solved && streakNow(undefined, mem) > before) sounds.streak();
   });
   check.setAttribute('aria-describedby', 'check-why');
 
@@ -167,8 +170,17 @@ function render(params: HuntParams, nav: Nav): HTMLElement {
   function act({ state, outcome }: HuntResult, quiet = '') {
     const before = st;
     st = state;
-    if (st.solved) return showResult();
+    if (st.solved) {
+      showResult();
+      if (outcome === 'solved') sounds.found(st.puzzle.pieces.length);
+      return;
+    }
     paint();
+    if (st.event.kind === 'opened' && outcome === 'opened') sounds.opened(st.event.n);
+    if (outcome === 'placed') sounds.placed();
+    if (outcome === 'picked') sounds.picked();
+    if (outcome === 'woke') sounds.woke();
+    if (outcome === 'wrong') sounds.wrong();
     if (outcome === 'none' && state === before) { if (quiet) say(quiet); return; }
     if (outcome === 'put-down') return say(`${NAMES[before.puzzle.pieces[before.picked!]!]} put down.`);
     // Waking a piece whose kind was all placed takes a misplaced one off the board. The woken one uses its place in the

@@ -1,10 +1,13 @@
 import type { PALETTES } from '../../kit/src/poster.js';
 import { contrast } from '../game/palettes';
+import { sounds } from './sounds';
 
 export type Palette = (typeof PALETTES)[number];
 
-// Every colour on a screen comes from its set, through these variables.
+// Every colour on a screen comes from its set, through these variables. So does the key it sounds in, by the set's name,
+// which the sets made from it for a won or a lost game keep.
 export function applyTheme(P: Palette) {
+  sounds.colours(P.name);
   const r = document.documentElement.style;
   r.setProperty('--bg', P.bg);
   r.setProperty('--ink', P.ink);
