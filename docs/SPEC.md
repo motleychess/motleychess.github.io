@@ -219,11 +219,11 @@ Every piece is an instrument, and the board is the tune. All sound is made in co
 - **Sounds or music, never both.** With Music chosen, moves make no sound of their own; the tune changing is what you hear. Checkmate, a win, a loss or a draw stops the tune, then plays alone.
 - **Each colour set** has its own key, speed and four chords, so the same day sounds the same for everyone.
 - **When the tune plays:** only with Music chosen. In Beat my deal and The Run it plays instead of move sounds, follows the board and changes with every move. Never on the boards of the Daily or of Sundays. A tap on the art of a poster does nothing.
-- **Sounds during play** are on to begin with. A speaker button on every poster steps through Sounds, Music and Off, and the choice is saved. Turning sound on plays the name: king, pawn, rook, bishop, queen, knight.
+- **Sounds during play** are on to begin with. A speaker button steps through Sounds, Music and Off, and the choice is saved. It stands in the top row of the posters, the wall and help, and in the top right corner of every board, at the same height and margin. Turning sound on plays the name: king, pawn, rook, bishop, queen, knight.
 - **The loading screen is silent on the website.** Browsers block sound until the first tap. Where sound is allowed it would play: six cards, the six pieces as they turn, then the day's chord as the colour fills the screen.
 - **A poster arriving** plays one soft note for each piece in the picture, so six knights are six notes, ending on the knight's own sound.
 - **Menus are quiet otherwise.** Buttons tick like a card; the wall and help slide open and shut. Scrolling makes no sound.
-- **With Music chosen,** each poster plays its own tune twice as it arrives. Sundays play only the bass and brush, so nothing hidden is given away.
+- **With Music chosen,** each poster with a speaker button plays its own tune twice as it arrives. Music never plays on a screen without that button. Sundays play only the bass and brush, so nothing hidden is given away.
 - **Never sound alone.** Everything heard is also shown and announced to screen readers.
 - Reduced motion does not change sound.
 
