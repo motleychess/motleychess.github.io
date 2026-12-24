@@ -196,6 +196,37 @@ Six tiles fill the screen, one for each letter of Motley, in the wordmark’s co
 
 The tiles are drawn in the page itself, with letters as shapes, so they appear before any font or code has arrived.
 
+### Sound
+
+Every piece is an instrument, and the board is the tune. All sound is made in code while the game runs, by `src/sound.ts`: no audio files, about 8 KB compressed.
+
+| Piece | Instrument |
+| --- | --- |
+| Pawn | Woodblock |
+| Knight | Two hooves |
+| Bishop | A marimba bar that slides |
+| Rook | Drum and bass |
+| Queen | A rolled chord |
+| King | A low gong |
+
+- **A move** plays the piece's instrument. Files further right sound higher, so a game makes its own melody. The opponent sounds lower and quieter.
+- **The tune** reads the board like a page, a8 to h1, one sixteenth note per square, with a quiet bass and brush underneath.
+- **A full board** would be a drum roll, then silence. Four rules prevent that:
+  - Three or more neighbours of the same kind share a beat: the first and every third play, the rest are a soft shaker.
+  - Every second time through, pawns in a line only shake.
+  - The more pieces in two rows, the quieter each one.
+  - An empty row faintly repeats the big pieces from two or four rows above.
+- **Sounds or music, never both.** With Music chosen, moves make no sound of their own; the tune changing is what you hear. Checkmate, a win, a loss or a draw stops the tune, then plays alone.
+- **Each colour set** has its own key, speed and four chords, so the same day sounds the same for everyone.
+- **When the tune plays:** tap the art on any poster. It plays the board twice; a second tap stops it. With Sounds chosen it never starts by itself. A player can also choose music for Beat my deal and The Run, instead of move sounds, where it follows the board and changes with every move. Never in the Daily or on Sundays.
+- **Sounds during play** are on to begin with. A speaker button on every poster steps through Sounds, Music and Off, and the choice is saved. Turning sound on plays the name: king, pawn, rook, bishop, queen, knight.
+- **The loading screen is silent on the website.** Browsers block sound until the first tap. Where sound is allowed it would play: six cards, the six pieces as they turn, then the day's chord as the colour fills the screen.
+- **A poster arriving** plays one soft note for each piece in the picture, so six knights are six notes, ending on the knight's own sound.
+- **Menus are quiet otherwise.** Buttons tick like a card; the wall and help slide open and shut. Scrolling makes no sound.
+- **With Music chosen,** each poster plays its own tune twice as it arrives. Sundays play only the bass and brush, so nothing hidden is given away.
+- **Never sound alone.** Everything heard is also shown and announced to screen readers.
+- Reduced motion does not change sound.
+
 ## Poster system
 
 Every poster is one silhouette repeated in flat colour, once per piece held. It has one of two looks: stripes or tiles. The code that draws it is in the starter kit (`src/poster.js`) and should be used as it is.
@@ -328,7 +359,7 @@ When the device asks for reduced motion, everything appears in place at once.
 
 - Every square is a real button with a label such as “e4, your knight”. Arrow keys move around the board.
 - Announce moves, check and results to screen readers.
-- Poster art has one text label: its headline.
+- Poster art has one text label: its headline. Where a tap on it plays the tune, that is a separate button, “Play today’s tune”.
 - Touch targets are at least 44 px.
 - Never rely on colour alone. Your pieces and theirs differ in lightness in every set.
 - On wide screens, keep the poster in a centred 390 to 480 px column, surrounded by the set’s opponent colour, or white in Black.
@@ -382,6 +413,7 @@ The flip digit is 0 or 1, plus 2 when the poster has tiles. The leading 1 is the
 **Saved data** stays in the browser’s local storage, as one versioned record:
 
 - Daily: date, tries and solved for each day, plus the current and best streak.
+- Sound: Sounds, Music or Off. Sounds when nothing is saved.
 - Beat my deal: the game in progress and best move counts.
 - The Run: the full run after every move, and the best round.
 
