@@ -4,7 +4,7 @@ import { canUndo, targets, type Game } from '../game/game';
 import { REPLY_WAIT, type Happened, type Match, type MatchOpts } from '../game/match';
 import type { BoardLook } from '../game/beat';
 import { cap, NAMES, square, type Move } from '../game/puzzle';
-import { buttonRow } from './controls';
+import { buttonRow, cornerSpeaker } from './controls';
 import { createBoard, SLIDE, TIP } from './board';
 import { h } from './dom';
 import { liveRegion } from './live';
@@ -50,7 +50,7 @@ export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: 
   const board = createBoard(press, 'Board. You are white');
   // Looks unavailable when there is nothing to take back, and says so to screen readers, but keeps focus.
   const { undo: back, others } = buttons(match);
-  const frame = h('div', { class: 'frame play game side' }, top.el, board.el, live, ignoreRepeats(buttonRow(back || null, ...others)));
+  const frame = h('div', { class: 'frame play game side' }, cornerSpeaker(say), top.el, board.el, live, ignoreRepeats(buttonRow(back || null, ...others)));
 
   const now = () => view(match.game, selected);
   const nameScreen = ({ screen }: GameView) => { if (screen && frame.isConnected) document.documentElement.dataset.screen = screen; };

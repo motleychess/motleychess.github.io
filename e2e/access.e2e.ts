@@ -5,7 +5,6 @@ import { headline, openAt, screenName, watchErrors, openPage } from './helpers';
 // and buttons for screens that are not built yet.
 
 const CONTROLS = ['Daily', 'Beat', 'Run', 'Sound: sounds on', 'Poster wall', 'Help'];
-const TUNE = 'Play today’s tune';
 const DAYS = { weekday: '2027-01-02T12:00:00', sunday: '2027-01-03T12:00:00' };
 
 async function measure(page: Page) {
@@ -46,7 +45,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
       expect(info.width, info.name).toBeGreaterThanOrEqual(2);
       names.push(info.name);
     }
-    expect(names).toEqual([...CONTROLS, TUNE, kind === 'sunday' ? 'Find them' : 'Solve it']);
+    expect(names).toEqual([...CONTROLS, kind === 'sunday' ? 'Find them' : 'Solve it']);
   });
 
   for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
@@ -176,8 +175,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
         expect(page.url()).toBe(url);
         await page.goBack();
         await expect(page.locator('html')).toHaveAttribute('data-screen', `${kind === 'sunday' ? 'sunday' : 'daily'}-poster`);
-        // The art and the tune's button over it are fitted in the first layout, just before the screen is painted.
-        await expect.poll(async () => plain(await page.locator('main').innerHTML())).toBe(plain(before));
+        expect(plain(await page.locator('main').innerHTML())).toBe(plain(before));
       }
     }
     expect(errors).toEqual([]);

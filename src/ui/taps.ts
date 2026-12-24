@@ -36,7 +36,7 @@ export function ignoreRepeats<T extends HTMLElement>(el: T): T {
   el.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); }, true);
   el.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('button');
-    if (!b) return;
+    if (!b || b.matches('.mode-icon')) return; // the speaker goes on with every tap, as on a poster
     if (b === last) { e.stopPropagation(); e.preventDefault(); }
     last = b;
     clearTimeout(timer); // a third tap counts from the second

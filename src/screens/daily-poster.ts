@@ -11,7 +11,6 @@ import { goMode } from '../ui/home';
 import { onLookAgain } from '../ui/look-again';
 import { sounds } from '../ui/sounds';
 import { ignoreRepeatTap } from '../ui/taps';
-import { tuneButton } from '../ui/tune';
 import { h } from '../ui/dom';
 import type { Screen } from '../router';
 
@@ -29,11 +28,10 @@ export const dailyPoster: Screen<DailyPosterParams> = {
     const board = parse(p.board);
     applyTheme(p.style.palette);
     const solved = !params.sample && isSolved(day); // the sample always looks like its picture
-    const key = `daily ${day}`, tune = tuneButton();
+    const key = `daily ${day}`;
     const frame = h('div', { class: 'frame poster side' + heldAs(p.piece, p.style) },
       modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day }) }),
-      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: p.piece, n: p.n, style: p.style, lines, key, tune })),
-      tune,
+      h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: p.piece, n: p.n, style: p.style, lines, key })),
       h('div', { class: 'armies' }, armyStrip(board, true, 'You'), armyStrip(board, false, 'Them')),
       buttonRow(
         h('p', { class: 'note' }, ...shortDate(day), h('br'), 'Mate in two'),

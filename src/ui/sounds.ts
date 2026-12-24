@@ -15,42 +15,60 @@ export interface Poster {
   el: HTMLElement; // the screen
   key: string; // names the poster, so its tune carries on when the player comes back to it from the wall or help
   piece: string; n: number; // the notes it arrives with
-  board: Board; // its tune
+  board?: Board; // its tune. None on a poster without the speaker button: there music never plays
   dare?: boolean;
 }
-type Stage = Pick<Poster, 'el' | 'key'> & { board: Board | (() => Board) }; // a function: a game being played, which the tune follows
+type Stage = Pick<Poster, 'el' | 'key'> & { board?: Board | (() => Board) }; // a function: a game being played, which the tune follows
 
 export function createSounds(sound: Sound, saved: () => Store = store) {
   let known: SoundSetting = 'sounds';
   let tapped = false; // the player has tapped or pressed a key: before that, nothing sounds
   let woken = 0;
+  let ran = false; // whether the browser has ever let sound run
+  let held: { f: () => void; until: number }[] = [], watch: ReturnType<typeof setInterval> | undefined;
   let stage: Stage | null = null; // the poster or the game on screen
   let tune = ''; // the key of the tune that plays, or played last
+  let heard = ''; // the key of a poster whose tune has had its turn, until the player goes to another screen than the wall or help
+  let left = ''; // the screen before this one
   // What the latest tap has done. open: no sound yet. waiting: its sound comes with the next poster. done: one sound a tap.
   let tap: 'open' | 'waiting' | 'done' = 'done';
   let moved = false, pressing = false; // whether this tap opened another screen, and whether it is still being dealt with
   let dealt = false; // the next poster comes from a reroll
   let due: 'dare' | 'tune' | null = null; // what the first poster has to play once the player has tapped
-  let endAt = -RESULT, ringing = 0, games = 0; // endAt: when the last mate was heard, or a hunt was solved
-  const dares = new Set<string>(), soon = new Set<ReturnType<typeof setTimeout>>(), painters = new Map<string, () => void>();
+  let endAt = -Infinity, ringing = 0, games = 0; // endAt: when the last mate was heard, or a hunt was solved
+  const dares = new Set<string>(), soon = new Set<ReturnType<typeof setTimeout>>();
+  let paint = () => {}; // the speaker button on screen
 
   const now = () => performance.now();
   const setting = (): SoundSetting => saved().get().sound;
   const loading = () => !!document.querySelector('#app[inert]');
-  const refresh = () => { for (const paint of painters.values()) paint(); };
+  const isOver = (screen = '') => screen === 'wall' || screen === 'help';
   function attempt(f: () => void) {
     try { f(); } catch { try { sound.stopTune(); } catch { /* no sound at all */ } }
-    refresh();
   }
-  function play(f: () => void) {
+  // Nothing is given to a browser that is not playing (before the first tap, or during a phone call): it would keep it all
+  // and then play it at once. Sound starts a moment after a tap, so what belongs to that tap is held here for so long.
+  function play(f: () => void): boolean {
     tap = 'done';
-    // In a hidden page, or where the browser still refuses, they would wait and then all play at once.
-    if (tapped && !document.hidden && (sound.running || now() - woken < 1000)) attempt(f);
+    if (!tapped || document.hidden || known === 'off') return false;
+    if (sound.running) { ran = true; attempt(f); return true; }
+    if (now() - woken > 1000) return false;
+    held.push({ f, until: now() + (ran ? 300 : 1000) });
+    watch ??= setInterval(() => {
+      const ready = held.filter((x) => x.until > now());
+      if (ready.length && !sound.running) { held = ready; return; }
+      drop();
+      if (ready.length) ran = true;
+      for (const { f } of ready) attempt(f);
+    }, 10);
+    return true;
   }
-  const moment = (m: Moment, n?: number) => play(() => {
-    if (n === undefined) sound.moment(m); else sound.moment(m, n);
-    ringing = Math.max(ringing, now() + (RINGS[m] ?? 0));
-  });
+  function drop() { held = []; clearInterval(watch); watch = undefined; }
+  // Silences what is left of the sounds so far. A tune plays on.
+  function cut() { drop(); ringing = 0; attempt(() => sound.cut()); }
+  function moment(m: Moment, n?: number) {
+    if (play(() => { if (n === undefined) sound.moment(m); else sound.moment(m, n); })) ringing = Math.max(ringing, now() + (RINGS[m] ?? 0));
+  }
   // Whatever is still to come is dropped when the screen goes.
   function later(ms: number, f: () => void) {
     if (ms <= 0) return f();
@@ -59,17 +77,17 @@ export function createSounds(sound: Sound, saved: () => Store = store) {
   }
   const cancel = () => { soon.forEach(clearTimeout); soon.clear(); };
 
-  function startTune(loud: number) {
-    if (!stage || !tapped || document.hidden || known === 'off' || (sound.playing && tune === stage.key)) return;
+  function startTune() {
+    if (!stage?.board || !tapped || document.hidden || known === 'off' || (sound.playing && tune === stage.key)) return;
     const { board, key } = stage;
     tune = key;
-    attempt(() => sound.playTune(board, { loops: typeof board === 'function' ? Infinity : 2, loud, onEnd: refresh }));
+    attempt(() => sound.playTune(board, { loops: typeof board === 'function' ? Infinity : 2, loud: 0.7, onEnd: () => { heard = key; } }));
   }
   const stopTune = () => { if (sound.playing) attempt(() => sound.stopTune()); };
   // With Music chosen, the tune begins by itself.
   function startMusic() {
-    if (known !== 'music' || !stage) return;
-    if (tapped) later(ringing - now(), () => startTune(0.7)); else due ??= 'tune';
+    if (known !== 'music' || !stage?.board || stage.key === heard) return;
+    if (tapped) later(ringing - now(), startTune); else due ??= 'tune';
   }
 
   // Shows what is on screen once the router has put it there.
@@ -78,24 +96,24 @@ export function createSounds(sound: Sound, saved: () => Store = store) {
       if (!next.el.isConnected) return;
       stage = next;
       if (due === 'tune') due = null;
-      if (tune !== next.key) stopTune();
+      if (tune !== next.key) stopTune(); // from before the wall or help it plays on
+      if (heard !== next.key || !isOver(left)) heard = '';
       then();
       startMusic();
-      refresh(); // its tune may still be playing, from before the wall or help
     });
   }
 
-  function change(to: SoundSetting, quietly: boolean) {
+  function change(to: SoundSetting) {
     const from = known;
     known = to;
     if (!tapped) sound.on = to !== 'off'; // setOn would wake it
-    else attempt(() => sound.setOn(to !== 'off', quietly));
-    if (to === 'off') cancel();
+    else attempt(() => sound.setOn(to !== 'off', true));
+    if (to === 'off') { cancel(); cut(); }
     if (from === 'music' && to !== 'music') stopTune();
     startMusic();
-    refresh();
+    paint();
   }
-  const sync = () => { const to = setting(); if (to !== known) change(to, true); }; // changed in another tab
+  const sync = () => { const to = setting(); if (to !== known) change(to); }; // changed in another tab
 
   const api = {
     // Call once, before anything is on screen.
@@ -108,9 +126,11 @@ export function createSounds(sound: Sound, saved: () => Store = store) {
         woken = now();
         try { sound.wake(); } catch { /* no sound at all */ }
       };
-      let held = false; // Enter held down presses a button again and again
-      document.addEventListener('pointerdown', wake, true);
-      document.addEventListener('keydown', (e) => { held = e.repeat; wake(); }, true);
+      // A new press. Where sound was taken away, what was still to be heard then is dropped before it comes back.
+      const press = () => { if (!sound.running) { drop(); if (ran) attempt(() => sound.cut()); } wake(); };
+      let repeats = false; // Enter held down presses a button again and again
+      document.addEventListener('pointerdown', press, true);
+      document.addEventListener('keydown', (e) => { repeats = e.repeat; press(); }, true);
       // On a touch screen browsers allow sound only once the finger is lifted.
       for (const up of ['pointerup', 'keyup']) document.addEventListener(up, () => {
         wake();
@@ -120,9 +140,9 @@ export function createSounds(sound: Sound, saved: () => Store = store) {
 
       // Around everything a press does. A press that has made no sound by then gets the one of its button.
       window.addEventListener('click', () => {
-        tap = held ? 'done' : 'open';
+        tap = repeats ? 'done' : 'open';
         pressing = true;
-        moved = held = false;
+        moved = repeats = false;
         setTimeout(() => { pressing = false; if (tap === 'open') tap = 'done'; });
       }, true);
       window.addEventListener('click', (e) => queueMicrotask(() => {
@@ -131,25 +151,26 @@ export function createSounds(sound: Sound, saved: () => Store = store) {
         const b = (e.target as Element).closest('button');
         if (due === 'dare') firstTap();
         else if (!b || b.getAttribute('aria-disabled') === 'true') return;
-        else if (moved && b.matches('.mode-icon')) moment('open');
+        else if (moved && (b.matches('.mode-icon') || (isOver(document.documentElement.dataset.screen) && !isOver(left)))) moment('open');
         else if (moved || b.matches('.btn')) moment('tap');
       }));
 
       // The router sends "leave" to the screen that goes.
       window.addEventListener('leave', () => {
-        const from = document.documentElement.dataset.screen, back = !pressing;
+        const back = !pressing;
+        left = document.documentElement.dataset.screen ?? '';
         cancel();
         stage = null;
         moved = true;
         if (due === 'tune') due = null;
         queueMicrotask(() => {
-          const over = ['wall', 'help'].includes(document.documentElement.dataset.screen ?? '');
-          if (!stage && !(over && known === 'music')) stopTune(); // a poster's tune goes on over the wall and help
-          if (back && (from === 'wall' || from === 'help')) moment('close');
+          if (!stage && !(isOver(document.documentElement.dataset.screen) && known === 'music')) stopTune(); // a poster's tune goes on over the wall and help
+          if (back && isOver(left)) moment('close');
         });
       }, true);
 
       document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { if (sound.playing && typeof stage?.board !== 'function') heard = tune; cut(); }
         attempt(() => sound.setHidden(document.hidden));
         if (document.hidden) return;
         sync();
@@ -165,21 +186,15 @@ export function createSounds(sound: Sound, saved: () => Store = store) {
       const to = SOUND_SETTINGS[(SOUND_SETTINGS.indexOf(known) + 1) % SOUND_SETTINGS.length]!;
       tap = 'done';
       due = null;
+      heard = '';
       saved().update((d) => { d.sound = to; });
-      change(to, to !== 'sounds'); // sound coming back on plays the name
-      if (to === 'sounds' && tapped) ringing = now() + RINGS.name!;
+      if (now() > endAt + RINGS.mate!) cut(); // a mate just now is heard to its end
+      change(to);
+      if (to === 'sounds') moment('name'); // sound is back on
       return to;
     },
-    // The button on a poster's art.
-    toggleTune() {
-      tap = 'done';
-      due = null;
-      cancel();
-      if (sound.playing) stopTune(); else startTune(1);
-    },
-    playing: () => sound.playing && stage !== null && tune === stage.key,
-    // Shows a button as it should be now and whenever that changes. One for each name: the screen that comes takes it over.
-    follow(name: 'speaker' | 'tune', paint: () => void) { painters.set(name, paint); paint(); },
+    // Shows the speaker button as it should be now and whenever that changes. The screen that comes takes this over.
+    follow(show: () => void) { paint = show; show(); },
     // The name of the colour set on screen. Won and lost results keep the name of the set they come from.
     colours(name: string) { attempt(() => sound.setColours(name)); },
 
@@ -192,7 +207,7 @@ export function createSounds(sound: Sound, saved: () => Store = store) {
         if (opens) {
           dares.add(key);
           if (tapped) moment('dare'); else due = 'dare';
-        } else if (byTap && known !== 'music') later(wait, () => play(() => sound.poster(piece as Piece, n)));
+        } else if (byTap) later(wait, () => { if (known !== 'music' || !board) play(() => sound.poster(piece as Piece, n)); }); // or else its tune
       });
     },
     // A game of Beat my deal or The Run. The tune follows it; it never plays on the boards of the Daily.
@@ -226,7 +241,7 @@ export function createSounds(sound: Sound, saved: () => Store = store) {
     woke: () => moment('woke'),
 
     // --- Menus
-    deal() { moment('deal'); dealt = true; tap = 'waiting'; },
+    deal() { cut(); moment('deal'); dealt = true; tap = 'waiting'; },
     posterComes() { tap = 'waiting'; }, // a moment after this tap, so it needs no sound of its own
     take: (one: boolean) => moment(one ? 'take' : 'refuse'),
     open: () => moment('open'),

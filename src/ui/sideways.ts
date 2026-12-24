@@ -26,10 +26,20 @@ function widest(el: Element, words: string[]): number {
   return pen ? Math.max(...words.map((t) => pen.measureText(t).width)) : 0;
 }
 
+// How far below the top of `top` the picture beside the words of a board may begin where it stands under the speaker, which
+// is in the same corner: 8 px below its icon. Its box is 2 px higher than what is drawn in it.
+export const underSpeaker = (top: HTMLElement) => {
+  const icon = top.parentElement?.querySelector('.corner svg');
+  return icon ? icon.getBoundingClientRect().bottom - 2 + 8 - top.getBoundingClientRect().top : 0;
+};
+// The highest that any piece reaches at its right, where the speaker is: the rook, in its 200 x 200 box.
+export const HIGHEST = 14;
+
 export function fitBeside(top: HTMLElement, title: HTMLElement, note: HTMLElement, longest: Longest, art: SVGElement, ink: Ink) {
   const at = top.getBoundingClientRect(), style = getComputedStyle(top);
   const left = at.left + parseFloat(style.paddingLeft), right = at.right - parseFloat(style.paddingRight), foot = at.bottom - parseFloat(style.paddingBottom);
   let k = Math.min((foot - at.top - parseFloat(style.paddingTop)) / HIGH, (right - left) / WIDE);
+  k = Math.min(k, (foot - at.top - underSpeaker(top)) / (HIGH - HIGHEST)); // the same for every piece
   // Beside each block of words, or below it.
   for (const [el, words] of [[title, longest.title], [note, longest.note]] as const) {
     k = Math.min(k, Math.max((right - left - widest(el, words) - AWAY) / WIDE, (foot - el.getBoundingClientRect().bottom - AWAY) / HIGH));

@@ -4,6 +4,7 @@ import { sundayPieces } from './art';
 import { drawShape } from './poster';
 import { applyTheme } from './theme';
 import { s } from './dom';
+import { HIGHEST } from './sideways';
 
 export const BLACK = PALETTES.find((x) => x.name === 'Black')!;
 const PAPER = PALETTES.find((x) => x.name === 'Paper')!;
@@ -44,13 +45,13 @@ function profile(t: string): number[] {
   }
   return p;
 }
-// How far the ink of a number reaches from its middle, at 125: to the left, and to the right.
-function numberInk(n: number): [number, number] {
+// How far the ink of a number reaches from its middle, at 125: to the left, to the right, and up from its foot at 178.
+function numberInk(n: number): [number, number, number] {
   const ctx = document.createElement('canvas').getContext('2d')!;
   ctx.font = '400 210px Anton, Impact, sans-serif';
   ctx.textAlign = 'center';
   const m = ctx.measureText(String(n));
-  return [m.actualBoundingBoxLeft, m.actualBoundingBoxRight];
+  return [m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent];
 }
 // Left edge of the ink between two heights. A number counts as a box.
 export function inkLeft(m: Mark, from = 0, to = 200): number {
@@ -58,6 +59,9 @@ export function inkLeft(m: Mark, from = 0, to = 200): number {
   return Math.min(200, ...profile(m.piece).filter((_, i) => (i + 1) * STEP > from && i * STEP < to));
 }
 export const inkRight = (m: Mark): number => ('piece' in m ? ({ n: 178, r: 170, b: 166 } as Record<string, number>)[m.piece] ?? 168 : 125 + numberInk(m.number)[1]);
+
+// Top of the ink at the right side: one height for all pieces and one for all numbers, so neither changes size.
+export const inkTop = (m: Mark): number => ('piece' in m ? HIGHEST : 178 - numberInk(8)[2]);
 
 // The 3 x 3 grid from poster y `top`: one <g class="grid-tile"> for each of the nine tiles, in reading order.
 // onWall: the tile of the wall cuts it off at the sides and the foot, so it goes on past them and needs no cover.

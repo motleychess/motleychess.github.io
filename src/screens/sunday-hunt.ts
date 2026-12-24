@@ -9,13 +9,13 @@ import {
 import { dateLine } from '../game/daily';
 import { inWords, NAMES, streakNow } from '../game/puzzle';
 import { store as savedStore, type Store } from '../store';
-import { button, buttonRow } from '../ui/controls';
+import { button, buttonRow, cornerSpeaker } from '../ui/controls';
 import { arrowGrid } from '../ui/grid';
-import { bigMark, inkLeft, inkRight, pieceMark, squareMark, sundayTheme, type Mark } from '../ui/hidden';
+import { bigMark, inkLeft, inkRight, inkTop, pieceMark, squareMark, sundayTheme, type Mark } from '../ui/hidden';
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
 import { sounds } from '../ui/sounds';
-import { fitBeside, sideways, type Longest } from '../ui/sideways';
+import { fitBeside, sideways, underSpeaker, type Longest } from '../ui/sideways';
 import { ignoreRepeatTap, ignoreRepeats } from '../ui/taps';
 import { h } from '../ui/dom';
 import type { Nav, Screen } from '../router';
@@ -35,7 +35,7 @@ function describe(c: HuntCell): string {
 }
 
 // The large figure stands on the board, whole, its visible part ending 18 px from the side, and as large as it can be
-// without touching the words or the top. It is decoration, so where even the smallest size does not fit (200% zoom) it
+// without touching the words, the speaker or the top. It is decoration, so where even the smallest size does not fit (200% zoom) it
 // is left out.
 // The longest lines, for the layout held sideways.
 const LONGEST: Longest = { title: ['Woke the', 'the rook', 'Nobody', 'to place'], note: ['Red numbers don’t fit.', 'Every number fits.', 'Tap a closed square.', 'You woke the bishop.', 'Twenty-seven looks,'] };
@@ -57,8 +57,9 @@ function fitFigure(top: HTMLElement, words: HTMLElement[], svg: SVGSVGElement, m
     const y0 = box.height + 2 - 200 * k; // it stands 2 px below the edge
     return rows.every((r) => r.end <= at(k) + k * inkLeft(m, (r.top - y0) / k, (r.bottom - y0) / k));
   };
+  const most = (box.height + 2 - underSpeaker(top)) / (200 - inkTop(m));
   let k = Math.min(1, (box.height - NATURAL_TOP) / 198);
-  while (k >= SMALLEST && !clear(k)) k -= 0.01;
+  while (k >= SMALLEST && (k > most || !clear(k))) k -= 0.01;
   if (k < SMALLEST) k = 0;
   svg.style.display = k ? '' : 'none';
   svg.style.left = `${at(k).toFixed(2)}px`;
@@ -104,7 +105,7 @@ function render(params: HuntParams, nav: Nav): HTMLElement {
   check.setAttribute('aria-describedby', 'check-why');
 
   const frame = h('div', { class: 'frame play hunt side' },
-    top, board,
+    cornerSpeaker(say), top, board,
     h('div', { class: 'tray', role: 'group', 'aria-label': 'Pieces to place', style: `--slots: ${slots.length}` }, ...slots),
     live, why,
     buttonRow(

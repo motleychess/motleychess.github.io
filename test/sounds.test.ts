@@ -17,9 +17,10 @@ const PLAYS = ['select', 'move', 'moment', 'poster', 'playTune'];
 class Fake {
   calls: { at: number; text: string }[] = [];
   playing = false; running = true; on = true;
-  board: unknown; loops = 0; fail = false;
+  board: unknown; loops = 0; fail = false; onEnd = () => {};
   private note(name: string, ...args: unknown[]) { this.calls.push({ at: performance.now(), text: [name, ...args].join(' ') }); if (this.fail) throw new Error('broken'); }
   wake() { this.note('wake'); }
+  cut() { this.note('cut'); }
   setColours(name: string) { this.note('setColours', name); }
   setOn(on: boolean, quietly = false) { this.on = on; this.note('setOn', on, quietly); if (!on) this.playing = false; }
   setHidden(hidden: boolean) { this.note('setHidden', hidden); if (hidden) this.playing = false; }
@@ -27,7 +28,7 @@ class Fake {
   move(p: string, sq: number, theirs = false) { this.note('move', p, sq, theirs ? 'theirs' : 'mine'); }
   poster(p: string, n: number) { this.note('poster', p, n); }
   moment(m: string, n?: number) { this.note('moment', m, ...(n === undefined ? [] : [n])); if (['mate', 'won', 'lost', 'draw', 'deal', 'dare', 'found'].includes(m)) this.playing = false; }
-  playTune(board: unknown, o: { loops: number; loud: number }) { this.board = board; this.loops = o.loops; this.playing = true; this.note('playTune', o.loops, o.loud); }
+  playTune(board: unknown, o: { loops: number; loud: number; onEnd: () => void }) { this.board = board; this.onEnd = () => { this.playing = false; o.onEnd(); }; this.loops = o.loops; this.playing = true; this.note('playTune', o.loops, o.loud); }
   stopTune() { this.playing = false; this.note('stopTune'); }
 }
 
@@ -251,7 +252,7 @@ describe('a dare', () => {
     for (const does of ['blank', 'btn'] as const) {
       setUp('sounds', false);
       doc.loading = true;
-      await poster('dare a', { dare: true });
+      await poster('dare a', { dare: true, board: undefined });
       doc.dispatchEvent(new Event('pointerdown')); // on the loading screen
       await wait(500);
       doc.loading = false;
@@ -259,12 +260,12 @@ describe('a dare', () => {
       await press(does, does === 'btn' ? () => show('beat-board', (el) => sounds.game(el, () => [])) : undefined);
       await wait(3000);
       expect(heard()).toEqual(['moment dare']);
-      await press('btn', () => poster('dare a', { dare: true }));
+      await press('btn', () => poster('dare a', { dare: true, board: undefined }));
       expect(heard()).toEqual(['poster n 6']);
     }
   });
   test('opened in a page where sound is on, it sounds at once', async () => {
-    await poster('dare b', { dare: true });
+    await poster('dare b', { dare: true, board: undefined });
     expect(heard()).toEqual(['moment dare']);
   });
   test('a real link gives a board that can be played as a tune', () => {
@@ -352,10 +353,9 @@ describe('menus: one sound for each tap', () => {
     expect(heard()).toEqual(['playTune 2 0.7']);
     for (const name of ['wall', 'help']) await press('mode-icon', () => show(name));
     expect(fake.playing).toBe(true);
-    let label = false;
-    await press('mode', () => { sounds.follow('tune', () => { label = sounds.playing(); }); return poster('deal a'); });
-    expect([fake.playing, label]).toEqual([true, true]);
     heard();
+    await press('mode', () => poster('deal a'));
+    expect([fake.playing, heard()]).toEqual([true, []]);
     await press('mode', () => poster('daily 1'));
     expect(heard(true).filter((c) => /Tune/.test(c))).toEqual(['stopTune', 'playTune 2 0.7']);
     await press('btn', () => show('daily-board'));
@@ -389,7 +389,7 @@ describe('the buttons', () => {
     await poster();
     expect(sounds.setting()).toBe('sounds');
     let icon = '';
-    sounds.follow('speaker', () => { icon = sounds.setting(); });
+    sounds.follow(() => { icon = sounds.setting(); });
     await press('mode-icon', () => { sounds.next(); });
     expect([icon, saved.get().sound, fake.playing]).toEqual(['music', 'music', true]);
     expect(heard(true)).toContain('setOn true true');
@@ -397,22 +397,52 @@ describe('the buttons', () => {
     expect([icon, saved.get().sound, fake.playing, fake.on]).toEqual(['off', 'off', false, false]);
     heard();
     await press('mode-icon', () => { sounds.next(); });
-    expect(heard(true)).toContain('setOn true false'); // plays the name
+    expect(heard()).toEqual(['moment name']);
     expect([icon, saved.get().sound, fake.playing]).toEqual(['sounds', 'sounds', false]);
   });
-  test('a tap on the art plays the tune twice through, a second one stops it, and so does leaving', async () => {
+  test('fast taps: each cuts off what the one before began, and the tune does not wait for the name', async () => {
+    await show('beat-board', (el) => sounds.game(el, () => []));
+    heard();
+    for (let i = 0; i < 6; i++) await press('mode-icon', () => { sounds.next(); });
+    const all = heard(true).filter((c) => /^(cut|moment|playTune|stopTune)/.test(c));
+    expect(all.filter((c) => !c.startsWith('stop'))).toEqual(['cut', 'playTune Infinity 0.7', 'cut', 'cut', 'cut', 'moment name', 'cut', 'playTune Infinity 0.7', 'cut', 'cut', 'cut', 'moment name']);
+  });
+  test('Rerolls by keyboard, one after the other: each cuts off the cards of the one before, and only the last poster has its notes', async () => {
     await poster();
-    await press('art', () => sounds.toggleTune());
-    expect(heard()).toEqual(['playTune 2 1']);
-    expect([sounds.playing(), fake.board]).toEqual([true, POSTER.board]);
-    await press('art', () => sounds.toggleTune());
-    expect([sounds.playing(), fake.playing]).toEqual([false, false]);
-    for (const to of ['daily-board', 'wall', 'help']) {
-      await poster();
-      await press('art', () => sounds.toggleTune());
-      await press('btn', () => show(to));
-      expect(fake.playing, to).toBe(false);
-    }
+    for (const key of 'bcdefg') await press('btn', () => { sounds.deal(); return poster('deal ' + key); });
+    await wait(3000);
+    expect(heard(true).filter((c) => /^(cut|moment|poster)/.test(c))).toEqual([...Array(6).fill(['cut', 'moment deal']).flat(), 'poster n 6']);
+  });
+  test('Music chosen just after a Reroll: its tune at once, and never its notes', async () => {
+    await poster();
+    await press('btn', () => { sounds.deal(); return poster('deal b'); });
+    await wait(200);
+    await press('mode-icon', () => { sounds.next(); });
+    await wait(3000);
+    expect(heard()).toEqual(['moment deal', 'playTune 2 0.7']);
+  });
+  test('in the middle of a game: what was still to come goes on, except when it goes off', async () => {
+    const g = mine(setOut({ e8: 'k', a1: 'R', h1: 'K' }), 'a1', 'a8');
+    await show('beat-board', (el) => sounds.game(el, () => g.board));
+    landed(g);
+    await press('mode-icon', () => { sounds.next(); });
+    await wait(300);
+    expect(heard()).toEqual([`move r ${sq('a8')} mine`, 'playTune Infinity 0.7', 'moment check']); // Sound leaves the check out under a tune
+    landed(g);
+    await press('mode-icon', () => { sounds.next(); });
+    await wait(300);
+    expect(heard()).toEqual([`move r ${sq('a8')} mine`]);
+  });
+  test('a mate just heard is not cut off by the speaker, but by Off it is', async () => {
+    const g = mine(setOut({ a7: 'R', b6: 'R', e1: 'K', h8: 'k', h2: 'p' }), 'b6', 'b8');
+    await show('beat-board', (el) => sounds.game(el, () => g.board));
+    landed(g);
+    await wait(400);
+    heard(true);
+    await press('mode-icon', () => { sounds.next(); });
+    expect(heard(true).filter((c) => /cut|Tune \d|Tune I/.test(c))).toEqual([]); // no tune either: the game is over
+    await press('mode-icon', () => { sounds.next(); });
+    expect(heard(true)).toContain('cut');
   });
   test('another tab changes the setting, quietly', async () => {
     await poster();
@@ -436,7 +466,6 @@ test('off: nothing is woken, and turning it off drops what was still to come', a
   expect(fake.on).toBe(false); // so Sound itself does nothing at all
   await poster();
   await press('blank');
-  sounds.toggleTune();
   expect(fake.playing).toBe(false);
 });
 
@@ -458,21 +487,87 @@ test('a hidden page is silent, and nothing has piled up when it is shown; the tu
   }
 });
 
-test('nothing piles up while the browser still refuses sound', async () => {
+test('while the browser refuses sound, or takes it away, nothing is given to it; the first tap still sounds', async () => {
+  setUp('sounds', false);
   fake.running = false;
-  await wait(2000);
-  sounds.select('n', 3);
+  await show('beat-board');
+  await press('btn');
   expect(heard()).toEqual([]);
-  await press('btn'); // a tap may start it
+  await wait(200); // sound starts a moment after the tap
+  fake.running = true;
+  await wait(20);
+  expect(heard()).toEqual(['moment tap']);
+  // A call comes in, and the game goes on through it.
+  fake.running = false;
+  for (let i = 0; i < 5; i++) {
+    await press('sq', () => { sounds.select('n', 3); });
+    await wait(1100);
+    sounds.select('q', 4); // seen without a tap, as a reply is
+  }
+  fake.running = true;
+  await wait(2000);
+  expect(heard()).toEqual([]);
+  // The call ends: the next tap brings sound back, with its own sound only.
+  fake.running = false;
+  await press('sq', () => { sounds.select('r', 5); });
+  doc.dispatchEvent(new Event('pointerdown'));
+  sounds.select('b', 6);
+  await wait(50);
+  fake.running = true;
+  await wait(20);
+  expect(heard()).toEqual(['select b 6']);
+});
+
+test('music only where the speaker button is: not on a poster with a date row, whose own sounds stay', async () => {
+  setUp('music');
+  await poster('deal a');
+  heard();
+  await press('btn', () => poster('run 3', { board: undefined }));
+  expect(fake.playing).toBe(false);
+  await wait(3000);
+  expect(heard()).toEqual(['poster n 6']);
+  await show('beat-board', (el) => sounds.game(el, () => []));
+  expect(heard()).toEqual(['playTune Infinity 0.7']);
+  await poster('dare z', { dare: true, board: undefined });
+  await wait(3000);
+  expect([fake.playing, heard()]).toEqual([false, ['moment dare']]);
+});
+
+test('a poster’s tune that has ended does not begin again after help or the wall, but does after another screen', async () => {
+  setUp('music');
+  await poster('deal a');
+  await press('mode-icon', () => show('help'));
+  fake.onEnd();
+  heard();
+  await press('mode', () => poster('deal a'));
+  await wait(3000);
+  expect(heard()).toEqual([]);
+  await press('btn', () => show('daily-board'));
+  await press('btn', () => poster('deal a'));
+  expect(heard()).toEqual(['moment tap', 'playTune 2 0.7']);
+  fake.onEnd();
+  await press('mode', () => poster('daily 1'));
+  await press('mode', () => poster('deal a'));
+  expect(heard()).toEqual(['playTune 2 0.7', 'playTune 2 0.7']);
+  // Chosen again, it plays again.
+  fake.onEnd();
+  for (let i = 0; i < 3; i++) await press('mode-icon', () => { sounds.next(); });
+  expect(heard()).toEqual(['moment name', 'playTune 2 0.7']);
+});
+
+test('“Your posters” opens the wall as its icon does', async () => {
+  await show('daily-solved');
+  await press('btn', () => show('wall'));
+  expect(heard()).toEqual(['moment open']);
+  await press('btn', () => show('wall')); // last month
   expect(heard()).toEqual(['moment tap']);
 });
 
 test('sound that breaks does not break the game', async () => {
   fake.fail = true;
-  expect(() => { sounds.select('n', 3); sounds.undo(); sounds.colours('Pink'); sounds.next(); sounds.next(); sounds.next(); sounds.toggleTune(); }).not.toThrow();
+  expect(() => { sounds.select('n', 3); sounds.undo(); sounds.colours('Pink'); sounds.next(); sounds.next(); sounds.next(); }).not.toThrow();
   await poster();
   await press('btn');
-  expect(sounds.playing()).toBe(false);
 });
 
 test('won and lost colours keep the name of the set they come from', () => {

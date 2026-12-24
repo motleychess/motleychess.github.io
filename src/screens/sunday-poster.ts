@@ -13,7 +13,6 @@ import { onLookAgain } from '../ui/look-again';
 import { isNew, slideIn } from '../ui/arrive';
 import { sounds } from '../ui/sounds';
 import { ignoreRepeatTap } from '../ui/taps';
-import { besideWords, placeTune, tuneButton } from '../ui/tune';
 import { h } from '../ui/dom';
 import type { Screen } from '../router';
 import { foundName } from './sunday-found';
@@ -25,7 +24,7 @@ const FOOT = 640, TOP = FOOT - TILES_H; // of the grid, under the high headline
 
 // In a short window the grid shrinks evenly, so every piece the headline counts stays in the picture. Held sideways, it
 // fills the height beside the words. Returns the grid's scale.
-function fitGrid(svg: SVGElement, grid: SVGGElement, head: SVGElement, tune: HTMLElement) {
+function fitGrid(svg: SVGElement, grid: SVGGElement, head: SVGElement) {
   const fit = () => {
     const box = svg.getBoundingClientRect();
     if (!box.width || !box.height) return 1;
@@ -34,15 +33,12 @@ function fitGrid(svg: SVGElement, grid: SVGGElement, head: SVGElement, tune: HTM
       svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
       grid.setAttribute('transform', tf);
       headBeside(svg, box, head);
-      placeTune(tune, { left: box.right - 390 * k, top: box.bottom - TILES_H * k, right: box.right, bottom: box.bottom }, besideWords(svg, box));
       return k;
     }
     const H = (box.height * 390) / box.width, k = tileScale(Math.max(0.05, (H - TOP) / TILES_H), box.width / 390);
     svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
     grid.setAttribute('transform', `translate(195 ${H.toFixed(2)}) scale(${k.toFixed(4)}) translate(-195 ${-FOOT})`);
     placeHeadline(head, box.width / 390, HEADLINE_TOP.high);
-    const u = box.width / 390, side = 195 * (1 - k) * u;
-    placeTune(tune, { left: box.left + side, top: box.bottom - TILES_H * k * u, right: box.right - side, bottom: box.bottom }, box);
     return k;
   };
   onResize(svg, fit);
@@ -61,12 +57,12 @@ export const sundayPoster = (name: Name): Screen<SundayPosterParams> => ({
     const lines: [string, string] = [WORDS[pieces.length]!, 'hidden'];
     sundayTheme();
 
-    const key = real ? `sunday ${day}` : 'sunday sample', tune = tuneButton();
+    const key = real ? `sunday ${day}` : 'sunday sample';
     const svg = posterFrame(lines, false);
     const grid = gridArt(pieces, real ? day : SAMPLE_ART_DAY, lit, TOP);
     const head = headline(lines, HEADLINE_TOP.high, BLACK.ink);
     svg.append(grid, head);
-    const fit = fitGrid(svg, grid, head, tune);
+    const fit = fitGrid(svg, grid, head);
     // The tiles arrive one by one from beyond the right edge, however small the grid is.
     if (isNew(key)) queueMicrotask(() => slideIn([...grid.querySelectorAll<SVGElement>('.grid-tile')], 195 + 195 / fit()));
 
@@ -79,7 +75,6 @@ export const sundayPoster = (name: Name): Screen<SundayPosterParams> => ({
     const frame = h('div', { class: 'frame poster sunday side tiled' },
       modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day: real?.day }) }),
       h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, svg),
-      tune,
       h('div', { class: 'hiding' }, h('p', {}, armyInWords(pieces)), h('div', { class: 'hiding-pieces', 'aria-hidden': 'true' }, ...[...pieces].map(pieceMark))),
       buttonRow(
         h('p', { class: 'note' }, ...shortDate(day), h('br'), 'Sunday special'),

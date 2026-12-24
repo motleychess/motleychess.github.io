@@ -38,11 +38,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mode-icon svg { position: relative; left: 2px; top: 2px; }
 .mode-help { font-weight: 800; font-size: 23.5px; line-height: 1; margin-left: 2px; padding-top: 5px; }
 
-/* The button over the art of a poster (ui/tune.ts puts it there). It shows only its focus: two rings, as on a wall tile. */
-.tune { position: absolute; }
-.tune button { position: relative; display: block; width: 100%; height: 100%; -webkit-tap-highlight-color: transparent; }
-.tune button:focus-visible { outline: 4px solid var(--ink); outline-offset: -4px; }
-.tune button:focus-visible::after { content: ''; position: absolute; inset: 4px; border: 3px solid var(--bg); }
+/* The speaker alone, in the top right corner of a board. Its box ends 18 px from the side, as the widest of its three icons
+   does, and its middle is 28 px from the top, as in the row. */
+.corner { position: absolute; z-index: 2; top: 4px; right: 9px; }
 
 /* Armies and points: two columns, 16 px labels, small silhouettes in the text colour. Always eight to a row, smaller
    on a narrow phone, so an army never takes a third row, which would push the button down on some days. */
@@ -66,10 +64,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 @media (max-height: 600px) { .frame { padding-bottom: 22px; } }
 
+/* From here the row is just wide enough for all six. */
+@media (min-width: 300px) and (max-width: 311.98px) { .mode-row { padding-left: 11px; } .mode { --l: 7px; --r: 7px; } }
 /* Very narrow, such as a phone at 200% zoom: the mode row moves above the poster and everything stacks. */
 @media (max-width: 299px) {
-  .mode-row { position: static; flex-wrap: wrap; height: auto; padding: 4px; }
+  .mode-row { position: static; flex-wrap: wrap; height: auto; padding: 4px 2px 4px 12px; }
   .mode { --l: 6px; --r: 6px; }
+  .mode-icons { margin-left: auto; }
   .armies { grid-template-columns: 1fr; gap: 12px; }
   .actions { flex-direction: column; align-items: stretch; gap: 16px; }
   .note + .btn-main, .btn { width: 100%; min-width: 0; flex: none; }
@@ -89,8 +90,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .play-title:focus { outline: none; }
 .play-note { position: relative; z-index: 1; margin-top: auto; font-size: 17px; line-height: 21px; }
 /* The silhouette stands on the board, whole, 18 px from the side: --ink-end is where its visible part ends. One size for
-   every piece: the last limit keeps the knight's nose 16 px from "to move", whatever the width. */
-.play-art { --size: min(224px, var(--top) - 28px, 100vw * 4 / 3 - 309px + max(0px, (var(--top) - 254px) * 0.23)); position: absolute; bottom: 0; right: calc(18px - (1 - var(--ink-end)) * var(--size)); width: var(--size); height: var(--size); color: var(--stripe); }
+   every piece: the limit by width keeps the knight's nose 16 px from "to move", the last one keeps the highest piece at
+   that side, the rook, 8 px below the speaker (45 px; 0.93 of the size is below the rook's top). */
+.play-art { --size: min(224px, var(--top) - 28px, 100vw * 4 / 3 - 309px + max(0px, (var(--top) - 254px) * 0.23), (var(--top) - 45px) / 0.93); position: absolute; bottom: 0; right: calc(18px - (1 - var(--ink-end)) * var(--size)); width: var(--size); height: var(--size); color: var(--stripe); }
 
 .board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, max(calc(var(--win) - 311px), 352px)); margin: 0 auto; flex: none; }
 .sq { position: relative; aspect-ratio: 1; min-width: 0; }
@@ -128,7 +130,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .play .play-note { line-height: 19px; }
 }
 /* 200% zoom on a phone (195 px): a narrower margin, so the longest in-game headline line ("to move") still fits. */
-@media (max-width: 299px) { .play-top { padding-left: 10px; padding-right: 10px; } }
+@media (max-width: 299px) {
+  .play-top { padding-left: 10px; padding-right: 10px; }
+  /* "Not that", 3.15 times as wide as its size, ends 8 px before the speaker. */
+  .play:not(.hunt) .play-title { font-size: min(50px, calc((100vw - 57px) / 3.15)); }
+}
 
 /* ---- Result poster ---------------------------------------------------------------------------- */
 .date-row { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; flex-wrap: wrap; column-gap: 12px; justify-content: space-between; align-items: center; min-height: 52px; white-space: nowrap; padding: 3px 18px 0; font-size: 17px; }
@@ -449,6 +455,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   /* Boards: as high as the window, at the right. */
   .play.side { --gutter: clamp(12px, 3vw, 25px); --board: min(calc(var(--tall) - var(--safe-b)), calc(100vw - var(--left) - var(--safe-r) - var(--gutter) - 230px));
     display: grid; grid-template: 1fr auto / minmax(0, 1fr) var(--board); height: var(--tall); padding: 0 var(--safe-r) 0 var(--left); }
+  .side > .corner { top: -1px; right: calc(var(--safe-r) + var(--board) + var(--gutter) - 9px); }
   .side .play-top { height: auto; padding: 10px var(--gutter) clamp(4px, calc(var(--tall) - 280px), 14px) 18px; }
   .play.side .play-title { font-size: clamp(32px, calc((var(--tall) - var(--foot) - 112px) / 2.36), 56px); line-height: 1.18; }
   .play.side .play-note { margin-top: 4px; line-height: 21px; }

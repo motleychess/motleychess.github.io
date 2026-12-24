@@ -60,6 +60,8 @@ export class Voices {
   private bus: GainNode;
   private room: GainNode;
   readonly out: GainNode;
+  private gates: [GainNode, GainNode]; // everything played goes through these, dry and to the room, so cut() can close them
+  private live = new Map<AudioScheduledSourceNode, number>(); // everything planned, and when it starts
   key: Key = KEYS.Cobalt!;
 
   constructor(private ctx: BaseAudioContext) {
@@ -86,7 +88,24 @@ export class Voices {
     this.bus.connect(squash);
     this.room.connect(verb).connect(squash);
     squash.connect(this.out).connect(ctx.destination);
+    this.gates = this.gate();
   }
+  private gate(): [GainNode, GainNode] {
+    const dry = this.ctx.createGain(), wet = this.ctx.createGain();
+    dry.connect(this.bus); wet.connect(this.room);
+    return [dry, wet];
+  }
+  /** Drops everything planned so far, fading what is heard just now. What is played next is not touched. */
+  cut() {
+    const now = this.ctx.currentTime;
+    for (const g of this.gates) g.gain.setTargetAtTime(0, now, 0.01);
+    this.live.forEach((_, n) => n.stop(now + 0.06));
+    this.live.clear();
+    this.gates = this.gate();
+  }
+  /** Drops only what has not started yet. */
+  hold() { const now = this.ctx.currentTime; this.live.forEach((at, n) => { if (at > now) n.stop(now); }); }
+  private run(n: AudioScheduledSourceNode, at: number) { this.live.set(n, at); n.onended = () => this.live.delete(n); }
 
   /** The nth step of today's scale, as a frequency. Steps past 7 carry on into the next octave. */
   step(n: number, octave = 0): number {
@@ -97,8 +116,8 @@ export class Voices {
   safe(n: number, octave = 0): number { const o = Math.floor(n / 5); return this.step(PENTA[n - o * 5]! + 7 * o, octave); }
 
   private send(node: AudioNode, wet: number) {
-    node.connect(this.bus);
-    if (wet > 0) { const g = this.ctx.createGain(); g.gain.value = wet; node.connect(g).connect(this.room); }
+    node.connect(this.gates[0]);
+    if (wet > 0) { const g = this.ctx.createGain(); g.gain.value = wet; node.connect(g).connect(this.gates[1]); }
   }
   tone(f: number, at: number, o: { wave?: OscillatorType; hold: number; loud: number; to?: number; glide?: number; attack?: number; wet?: number }) {
     const osc = this.ctx.createOscillator(), g = this.ctx.createGain(), a = o.attack ?? 0.003;
@@ -110,7 +129,7 @@ export class Voices {
     g.gain.exponentialRampToValueAtTime(0.0001, at + a + o.hold);
     osc.connect(g);
     this.send(g, o.wet ?? 0.6);
-    osc.start(at); osc.stop(at + a + o.hold + 0.02);
+    osc.start(at); osc.stop(at + a + o.hold + 0.02); this.run(osc, at);
   }
   hiss(at: number, o: { hold: number; loud: number; f: number; to?: number; q?: number; type?: BiquadFilterType; attack?: number; wet?: number }) {
     const src = this.ctx.createBufferSource(), flt = this.ctx.createBiquadFilter(), g = this.ctx.createGain(), a = o.attack ?? 0.001;
@@ -123,7 +142,7 @@ export class Voices {
     g.gain.exponentialRampToValueAtTime(0.0001, at + a + o.hold);
     src.connect(flt).connect(g);
     this.send(g, o.wet ?? 0.3);
-    src.start(at, (at * 0.37) % 0.9); src.stop(at + a + o.hold + 0.02);
+    src.start(at, (at * 0.37) % 0.9); src.stop(at + a + o.hold + 0.02); this.run(src, at);
   }
   /** A struck wooden bar. */
   private bar(f: number, at: number, loud: number, hold = 0.42) {
@@ -286,6 +305,7 @@ export class Sound {
   private day = 'Cobalt';
   private timer = 0;
   private hush?: GainNode;
+  private band?: Voices; // those of the tune
   private busy = false;
   private hushedAt = 0;
   constructor(public on = true) {}
@@ -303,6 +323,8 @@ export class Sound {
   setColours(name: string): void { this.day = name; if (this.v) this.v.key = KEYS[name] ?? KEYS.Cobalt!; }
   /** Turning sound on plays the name, unless quietly is true. */
   setOn(on: boolean, quietly = false): void { this.on = on; if (on) { this.wake(); if (!quietly) this.moment('name'); } else { this.stopTune(); this.fade(0); } if (on) this.fade(1); }
+  /** Drops what is left of the sounds so far. A tune has its own voices and plays on. */
+  cut(): void { this.v?.cut(); }
   /** Call when the page is hidden or shown again. */
   setHidden(hidden: boolean): void {
     if (!this.ctx) return;
@@ -339,6 +361,7 @@ export class Sound {
     v.key = shared.key;
     v.out.gain.value = o.loud ?? 1;
     this.hush = v.out;
+    this.band = v;
     this.busy = true;
     const now64 = typeof board === 'function' ? board : () => board;
     const total = 64 * (o.loops ?? 1), start = ctx.currentTime + 0.08;
@@ -361,5 +384,7 @@ export class Sound {
     const h = this.hush;
     if (h && this.ctx) { h.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03); setTimeout(() => h.disconnect(), 400); }
     this.hush = undefined;
+    this.band?.hold();
+    this.band = undefined;
   }
 }

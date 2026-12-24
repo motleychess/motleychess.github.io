@@ -9,7 +9,7 @@ import {
 import { dateLine } from '../game/daily';
 import { createStore, store as savedStore, type Store } from '../store';
 import { applyTheme } from '../ui/theme';
-import { button, buttonRow } from '../ui/controls';
+import { button, buttonRow, cornerSpeaker } from '../ui/controls';
 import { BACK, createBoard } from '../ui/board';
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
@@ -73,7 +73,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
   const { el: live, say } = liveRegion();
   const board = createBoard(press, 'Board. White to play');
   const frame = h('div', { class: 'frame play side' },
-    top.el, board.el, live,
+    cornerSpeaker(say), top.el, board.el, live,
     buttonRow(
       button('Poster', 'second', () => {
         const to = 'day' in params && params.home ? homeRoute() : { name: 'daily-poster', params: { day: st.day } };

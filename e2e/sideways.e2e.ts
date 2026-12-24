@@ -42,11 +42,9 @@ const faults = (page: Page, scrolls = false) => page.evaluate((scrolls) => {
       if (r.width > 2) things.push({ name: `"${n.textContent!.trim().slice(0, 30)}"`, box: { l: r.left, r: r.right, t: r.top + r.height / 4, b: r.bottom - r.height / 4 }, e });
     }
   }
-  // The tune's button lies over the art, and on a Sunday the art has numbers in it. It may not touch the headline.
-  const inArt = (a: Element, b: Element) => !!a.closest('.tune') && !!b.closest('h1 svg') && !b.closest('.headline');
   for (const [i, a] of things.entries()) {
     if (a.box.l < -0.5 || a.box.r > innerWidth + 0.5) out.push(`${a.name} runs off the side`);
-    for (const b of things.slice(i + 1)) if (!a.e.contains(b.e) && !b.e.contains(a.e) && !inArt(a.e, b.e) && hit(a.box, b.box)) out.push(`${a.name} on ${b.name}`);
+    for (const b of things.slice(i + 1)) if (!a.e.contains(b.e) && !b.e.contains(a.e) && hit(a.box, b.box)) out.push(`${a.name} on ${b.name}`);
   }
   return [...new Set(out)];
 }, scrolls);
