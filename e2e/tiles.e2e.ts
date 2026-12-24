@@ -1,0 +1,267 @@
+import { test, expect, type Page } from '@playwright/test';
+import { styleOfTheDay } from '../kit/src/poster.js';
+import { fitting, seen } from './art';
+import { btn, copyDare, DATE, GAMES, linkOf, look, move, phone, replied, savedGame, turn } from './beat';
+import { dayNumber, expectedFor, expectScreen, headline, readBoard, watchErrors } from './helpers';
+import { at, openBefore, pause, ROUNDS } from './run';
+
+// Step 8, tile posters. "Done when": every piece and count shows the number in its headline.
+
+const art = (page: Page) => page.locator('svg.poster-art').first();
+const SIDE = { width: 844, height: 390 }, UPRIGHT = { width: 390, height: 844 };
+const calm = async (page: Page, iso = DATE) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await page.clock.setFixedTime(new Date(iso)); };
+const WIN = GAMES.win, FIRST = [WIN.line[0]! >> 6, WIN.line[0]! % 64];
+/** The dare with another flip digit: 0 and 1 have stripes, 2 and 3 tiles. */
+const flipTo = (digit: string | number, moves = 24) => linkOf(WIN, moves, 'Sam').replace(/\.(\d+)\d(\d)\.Sam$/, `.$1${digit}$2.Sam`);
+
+/** The picture shows what the headline says, and each piece can be told from its tile. */
+async function right(page: Page, what: string, tiles?: boolean) {
+  const s = await seen(art(page));
+  if (/^Beat \d/.test(s.label)) expect(new Set(s.pieces).size, what).toBe(1); // a dare: only the army says how many
+  else expect(fitting(s.pieces), what).toBe(s.label);
+  expect([s.faint, s.uneven], `${what}: faint pieces, uneven tiles`).toEqual([0, 0]);
+  const rook = s.pieces[0] === 'r';
+  if (tiles !== undefined) expect(s.tiled, `${what}: tiles`).toBe(tiles || rook);
+  if (s.tiled) expect(s.least, `${what}: every piece is whole, but for the soft pixels at its edge`).toBeGreaterThan(0.85);
+  // The label of the player's army, "You: 38 points. king, 2 queens, 7 pawns".
+  const name = fitting(s.pieces).split(' ')[1]!.replace(/s$/, ''), army = (await page.locator('.army').first().getAttribute('aria-label'))!;
+  expect(+(new RegExp(`(\\d+) ${name}`).exec(army)?.[1] ?? 1), `${what}: ${army}`).toBe(s.pieces.length);
+  return s;
+}
+
+for (let quarter = 0; quarter < 4; quarter++) {
+  test(`done when: every Daily and every deal of the day shows the number in its headline, quarter ${quarter + 1} of 2027`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await calm(page);
+    for (let day = dayNumber(2027, quarter * 3 + 1, 1); day < dayNumber(2027, quarter * 3 + 4, 1); day++) {
+      const d = new Date(day * 86_400_000), iso = d.toISOString().slice(0, 10), tiles = styleOfTheDay(day).tiles;
+      await page.clock.setFixedTime(new Date(`${iso}T12:00:00`));
+      await page.goto('/');
+      const want = expectedFor(2027, d.getUTCMonth() + 1, d.getUTCDate());
+      await expect(headline(page)).toHaveAccessibleName(want.headline);
+      if (!want.sunday) await right(page, `${iso} Daily`, tiles);
+      await btn(page, 'Beat').click();
+      await expectScreen(page, 'beat-poster');
+      await right(page, `${iso} Beat`, tiles);
+    }
+  });
+}
+
+test('rerolled deals show the number in their headline, some with tiles and some with stripes', async ({ page }) => {
+  test.setTimeout(60_000);
+  await calm(page);
+  await page.goto('/');
+  await btn(page, 'Beat').click();
+  const kinds = { tiles: 0, stripes: 0 };
+  for (let n = 0; n < 40; n++) {
+    await page.waitForTimeout(410); // a second press within 400 ms does not count
+    await btn(page, 'Reroll').click();
+    const s = await right(page, `reroll ${n + 1}`);
+    if (s.pieces[0] !== 'r') kinds[s.tiled ? 'tiles' : 'stripes']++;
+  }
+  expect(kinds.tiles).toBeGreaterThan(0);
+  expect(kinds.stripes).toBeGreaterThan(kinds.tiles);
+});
+
+test('a day has the same look on its poster, on the wall and held sideways', async ({ page }) => {
+  test.setTimeout(60_000);
+  await calm(page, '2027-01-31T12:00:00');
+  await page.goto('/');
+  await btn(page, 'Poster wall').click();
+  await expectScreen(page, 'wall');
+  const wall = new Map<number, string>();
+  for (const tile of await page.locator('button.tile').all()) {
+    const day = +(await tile.getAttribute('data-day'))!;
+    if ((day + 4) % 7) wall.set(day, (await seen(tile.locator('svg'))).look); // not the Sundays
+  }
+  expect(wall.size).toBe(26);
+  for (const [day, onWall] of wall) {
+    const iso = new Date(day * 86_400_000).toISOString().slice(0, 10);
+    await page.clock.setFixedTime(new Date(`${iso}T12:00:00`));
+    await page.setViewportSize(UPRIGHT);
+    await page.goto('/');
+    const s = await right(page, iso);
+    expect(onWall, `${iso}, wall`).toBe(s.look);
+    await page.setViewportSize(SIDE);
+    await expect(art(page)).toHaveAttribute('viewBox', '0 0 844 390');
+    expect((await right(page, `${iso}, sideways`)).look, `${iso}, sideways`).toBe(s.look);
+  }
+});
+
+for (const digit of [2, 3]) {
+  test(`a tiled dare (flip digit ${digit}) is the same on two phones, and sending it back keeps the look`, async ({ browser }) => {
+    const open = async (link: string) => {
+      const page = await phone(browser), errors = watchErrors(page);
+      await page.goto(link);
+      await expectScreen(page, 'dare-open');
+      return { page, errors, art: await right(page, link, true), colours: await look(page) };
+    };
+    const play = async (link: string) => {
+      const p = await open(link), boards: string[] = [];
+      await btn(p.page, 'Take the dare').tap();
+      boards.push(await readBoard(p.page), (await turn(p.page, FIRST))!);
+      return { ...p, boards };
+    };
+    const [a, b] = [await play(flipTo(digit, 5)), await play(flipTo(digit, 5))];
+    expect([b.art, b.colours, b.boards]).toEqual([a.art, a.colours, a.boards]);
+    expect((await open(flipTo(5 - digit, 5))).art.look, 'the other way round').not.toBe(a.art.look);
+    await move(a.page, WIN.last);
+    await expectScreen(a.page, 'dare-won');
+    await btn(a.page, 'Send it back').tap();
+    const link = await copyDare(a.page);
+    expect(link).toContain(`.2.1${digit}0.`);
+    expect((await open(link)).art.look).toBe(a.art.look);
+    expect([...a.errors, ...b.errors]).toEqual([]);
+    for (const c of browser.contexts()) await c.close();
+  });
+}
+
+test('links from before tiles open with stripes, and a damaged look gives Broken link', async ({ page }) => {
+  const errors = watchErrors(page);
+  await calm(page);
+  for (const digit of [0, 1]) {
+    await page.goto('about:blank');
+    await page.goto(flipTo(digit));
+    await expectScreen(page, 'dare-open');
+    await right(page, `flip digit ${digit}`, false);
+  }
+  const link = flipTo(2);
+  for (const bad of [flipTo(4), flipTo(9), flipTo('-1'), flipTo('x'), flipTo(''), flipTo('%32'), flipTo('²'), link.replace('.120.', '.122.'), link.replace('.120.', '.1200.'), link.replace('.120.', '.99920.'), link.replace('.120.', '.920.')]) {
+    await page.goto('about:blank');
+    await page.goto(bad);
+    await expectScreen(page, 'dare-broken');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a game saved before tiles came carries on, with stripes', async ({ page }) => {
+  const errors = watchErrors(page);
+  await calm(page, '2027-01-05T12:00:00'); // a day with tiles
+  expect(savedGame(WIN)).not.toContain('tiles');
+  await page.addInitScript((v) => { if (!localStorage.getItem('motley')) localStorage.setItem('motley', v); }, savedGame(WIN));
+  await page.goto('/');
+  await btn(page, 'Beat').tap();
+  const before = await right(page, 'saved', false);
+  await btn(page, 'Carry on').tap();
+  await expectScreen(page, 'beat-board');
+  await page.reload();
+  await btn(page, 'Beat').tap();
+  expect(await right(page, 'after a reload', false)).toEqual(before);
+  await btn(page, 'Carry on').tap();
+  await move(page, WIN.last);
+  await expectScreen(page, 'beat-won');
+  await page.waitForTimeout(450);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { (window as unknown as { copied: string }).copied = t; } } });
+  });
+  await btn(page, 'Dare a friend').tap();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await copyDare(page)).toContain('.2.100.');
+  expect(errors).toEqual([]);
+});
+
+test('a tiled deal keeps its look through a reload in the middle of the game and the next day', async ({ page }) => {
+  const errors = watchErrors(page);
+  await calm(page, '2027-01-02T12:00:00');
+  await page.goto('/');
+  await btn(page, 'Beat').tap();
+  const before = await right(page, 'the deal', true), label = before.label;
+  await btn(page, /^Play for/).tap();
+  await expectScreen(page, 'beat-board');
+  // The first piece of theirs that has a move: any pawn or knight.
+  const own = page.locator('.sq[aria-label*="your"]:not([aria-disabled="true"])');
+  for (let i = 0; i < await own.count(); i++) {
+    await own.nth(i).tap();
+    const to = page.locator('.sq[aria-label*="can move here"], .sq[aria-label*="can take"]').first();
+    if (await to.count()) { await to.tap(); break; }
+    await page.waitForTimeout(410);
+  }
+  await replied(page);
+  for (const day of ['2027-01-02T12:00:00', '2027-01-04T12:00:00']) { // the 4th has stripes
+    await page.clock.setFixedTime(new Date(day));
+    await page.reload();
+    await btn(page, 'Beat').tap();
+    await expect(btn(page, 'Carry on')).toBeVisible();
+    expect((await right(page, day, true)).look).toBe(before.look);
+    await expect(headline(page)).toHaveAccessibleName(label);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('The Run has stripes, except for rooks, also when its saved look asks for tiles', async ({ page }) => {
+  for (const [i, tiles] of [undefined, true].entries()) {
+    const fix = { ...ROUNDS.win, look: { ...ROUNDS.win.look, ...(tiles && { tiles }) } };
+    if (i) await page.evaluate(() => localStorage.clear());
+    await openBefore(page, fix);
+    await page.goBack();
+    await at(page, /run-(start|round)/);
+    await pause(page);
+    const s = await seen(art(page));
+    expect(s.tiled).toBe(s.pieces[0] === 'r');
+  }
+});
+
+test('new runs on a day with tiles have stripes, except for rooks', async ({ page }) => {
+  await calm(page, '2027-01-05T12:00:00');
+  const kinds = new Set<string>();
+  for (let n = 0; n < 15; n++) {
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await btn(page, 'Run').tap();
+    await at(page, 'run-start');
+    const s = await seen(art(page)), rook = s.pieces[0] === 'r';
+    expect(s.tiled, s.look).toBe(rook);
+    kinds.add(rook ? 'tiles' : 'stripes');
+  }
+  expect(kinds).toContain('stripes');
+});
+
+test('a tiled poster sounds the same as a striped one, and works with the keyboard only', async ({ page }) => {
+  await calm(page);
+  const heard: string[] = [];
+  for (const digit of [0, 2]) {
+    await page.goto('about:blank');
+    await page.goto(flipTo(digit));
+    await expectScreen(page, 'dare-open');
+    heard.push(await page.locator('body').ariaSnapshot());
+  }
+  expect(heard[1]).toBe(heard[0]);
+  for (let i = 0; i < 12 && !(await btn(page, 'Take the dare').evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expectScreen(page, 'beat-board');
+});
+
+for (const size of [{ width: 320, height: 568 }, { width: 195, height: 422 }, { width: 568, height: 320 }]) {
+  test(`tiled posters are whole at ${size.width} x ${size.height}`, async ({ page }) => {
+    await calm(page);
+    await page.setViewportSize(size);
+    for (const day of ['02', '05', '13', '21', '26', '28']) {
+      await page.clock.setFixedTime(new Date(`2027-01-${day}T12:00:00`));
+      await page.goto('/');
+      const s = await right(page, `${day} January`, true);
+      expect(s.pieces.length).toBeGreaterThan(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+for (const [iso, what] of [['2027-01-05T12:00:00', 'seven pawns on tiles'], ['2027-01-04T12:00:00', 'queens in stripes']] as const) {
+  test(`turning the phone while the pieces slide in leaves one whole poster: ${what}`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.clock.setFixedTime(new Date(iso));
+    await page.goto('/');
+    await page.waitForTimeout(700);
+    const still = await right(page, 'at rest');
+    for (const wait of [0, 120, 250]) {
+      await page.goto('/');
+      await page.waitForTimeout(wait);
+      for (const size of [SIDE, UPRIGHT, SIDE, UPRIGHT]) { await page.setViewportSize(size); await page.waitForTimeout(40); }
+      await page.waitForTimeout(700);
+      await expect(page.locator('h1')).toHaveCount(1);
+      expect(await right(page, `turned after ${wait} ms`)).toEqual(still);
+    }
+    expect(errors).toEqual([]);
+  });
+}

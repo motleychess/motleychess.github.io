@@ -202,6 +202,7 @@ Every poster is one silhouette repeated in flat colour, once per piece held. It 
 - Each piece has its own coloured tile. All tiles on a poster are the same size, and so are all pieces.
 - Every other piece is upside down, like playing cards. The one at the bottom left stands upright (bottom right when the poster faces the other way).
 - The grid, across and down: 1 × 1 for one piece, 1 × 2 for two, 2 × 2 up to four, 3 × 2 up to six, 3 × 3 up to nine, 4 × 3 up to twelve, 5 × 3 up to fifteen.
+- The grid is 360 px high and stands on the same line as striped art: y 280 to 640, or 72 to 432 with the headline low. The gap to the headline is then at least 14 px in both.
 - Rows fill from the bottom. Places left over show the background, at the top.
 - Each piece is centred on its foot, so two pieces standing foot to foot meet exactly.
 - A piece has at least 3.5:1 contrast with its tile, in every set.

@@ -74,12 +74,13 @@ function draw(t, n, I) {
   return out;
 }
 
-// Tiles from the bottom row up, left to right: a tile, then its piece. Same place and height as rows of knights.
+// Tiles from the bottom row up, left to right: a tile, then its piece. The grid is 360 high, from 280 to 640, which
+// leaves 14 below a headline with a descender, as above a low one.
 function drawTiles(t, n, I) {
-  const [C, R] = gridOf(n), w = 390 / C, h = 372 / R, [a, b] = EDGES[t], z = Math.min(h * 0.92, w * 160 / (b - a)), out = [], rule = t === 'b' ? 'evenodd' : 'nonzero';
+  const [C, R] = gridOf(n), w = 390 / C, h = 360 / R, [a, b] = EDGES[t], z = Math.min(h * 0.92, w * 160 / (b - a)), out = [], rule = t === 'b' ? 'evenodd' : 'nonzero';
   for (let r = R - 1; r >= 0; r--) for (let c = 0; c < C; c++) {
     if (r * C + c < C * R - n) continue;
-    const k = (r + c) % 3, x = c * w, y = 268 + r * h, turned = (R - 1 - r + c) % 2, off = (a + b) / 400 * z, cx = x + w / 2;
+    const k = (r + c) % 3, x = c * w, y = 280 + r * h, turned = (R - 1 - r + c) % 2, off = (a + b) / 400 * z, cx = x + w / 2;
     out.push({ d: 'M' + x + ' ' + y + 'h' + (w + 0.6) + 'v' + (h + 0.6) + 'h' + -(w + 0.6) + 'z', rule: 'nonzero', fill: I.inks[k], tf: 'translate(0 0)' });
     out.push({ d: SHAPES[t], rule, fill: pair(I, k), tf: 'translate(' + (turned ? cx + off : cx - off).toFixed(2) + ' ' + (turned ? y + z : y + h - z).toFixed(2) + ') ' + (turned ? 'rotate(180) ' : '') + 'scale(' + (z / 200).toFixed(4) + ')' });
   }
