@@ -1,7 +1,7 @@
 // node tools/check.mjs  -> proves the shipped data is sound. Run it in CI.
 import fs from 'node:fs';
 import { parse, mateInTwo, matesNow, inCheck, points, reply } from '../src/chess.js';
-import { SHAPES, PALETTES, compose, headline, dealOfTheDay, styleOfTheDay, dayNumber } from '../src/poster.js';
+import { SHAPES, PALETTES, LOOKS, compose, contrast, headline, dealOfTheDay, styleOfTheDay, dayNumber } from '../src/poster.js';
 import { encodeDeal, decodeDeal } from '../src/link.js';
 const read = (f) => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url)));
 const { firstDay, puzzles } = read('puzzles.json'), table = read('headlines.json');
@@ -29,6 +29,25 @@ for (let d = firstDay; d < firstDay + 365; d++) {
 }
 for (const h of ['', '#d=1.x', '#d=1.' + 'p'.repeat(32) + '.24.300.', '#d=1.ppppkppppppppppppppppppppppppkppp.24.300.%E0%A4%A']) if (decodeDeal(h)) fail('accepted bad link', h);
 for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) for (const palette of PALETTES) for (const tiles of [false, true]) if (compose(t, n, { palette, flip: false, low: true, tiles }).some((a) => /NaN|undefined/.test(a.d + a.fill + a.tf))) fail(t, n);
+// Every look, piece, count and set draws whole, with one piece per count (Sixteen: sixteen places; Board: its squares too).
+const SQUARES = (n) => (n < 4 ? 6 : n < 9 ? 12 : 20);
+for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) for (const palette of PALETTES) for (const look of LOOKS) for (const [flip, low] of [[false, false], [true, true]]) {
+  const art = compose(t, n, { palette, flip, low, look }), want = { parade: n, sixteen: 16, bands: n + 1, board: SQUARES(n) + n }[look];
+  if (art.some((a) => /NaN|undefined/.test(a.d + a.fill + a.tf))) fail(look, t, n, palette.name);
+  if (want && art.length !== want) fail(look, t, n, 'shapes', art.length);
+  if (look === 'sixteen' && art.filter((a) => a.fill !== palette.tone).length !== n) fail(look, t, n, palette.name, 'count');
+}
+// Contrast in every set: text, buttons, pieces on board squares (both sides), pieces on tiles and on the Board look's squares.
+for (const P of PALETTES) {
+  const low = (what, x, min) => { if (contrast(...x) < min - 0.005) fail(P.name, what, contrast(...x).toFixed(2)); };
+  low('text', [P.ink, P.bg], 5.88); low('button', [P.on, P.btn], 4.5);
+  for (const sq of [P.light, P.dark]) { low('opponent on square', [P.them, sq], 3.1); low('player on square', ['#ffffff', sq], 3.1); }
+  const tiles = compose('p', 9, { palette: P, flip: false, low: false, look: 'tiles' });
+  for (let i = 0; i < tiles.length; i += 2) low('piece on tile', [tiles[i].fill, tiles[i + 1].fill], 3.5);
+  const board = compose('p', 12, { palette: P, flip: false, low: false, look: 'board' }).slice(0, 20), pieces = compose('p', 12, { palette: P, flip: false, low: false, look: 'board' }).slice(20);
+  pieces.forEach((a, i) => low('piece on Board square', [a.fill, board[Math.floor(i / 5) * 5 + (i % 5)].fill], 3.1));
+  low('Sixteen tone', [P.tone, P.bg], 1.4);
+}
 if (Object.keys(SHAPES).length !== 6) fail('shapes');
 console.log(bad ? bad + ' problems' : 'All good: ' + puzzles.length + ' puzzles, ' + Object.keys(table).length + ' headlines, worst deal is ' + worst.toFixed(3) + ' off its target');
 process.exit(bad ? 1 : 0);

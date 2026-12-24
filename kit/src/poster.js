@@ -14,15 +14,24 @@ export const SHAPES = {
 // inks[0] is the front piece; inks[1] and inks[2] are the stripes. light/dark are board squares.
 // ink is text on bg. them is the opponent's pieces. on is text on btn.
 export const PALETTES = [
-    { name: 'Cobalt', bg: '#2f3ce0', ink: '#ffffff', inks: ['#0e1145', '#ffc53d', '#ffffff'], them: '#0e1145', light: '#5f6dff', dark: '#4351f0', btn: '#ffc53d', on: '#0e1145' },
-    { name: 'Yellow', bg: '#ffc53d', ink: '#0e1145', inks: ['#e2431f', '#0e1145', '#ffffff'], them: '#0e1145', light: '#5f6dff', dark: '#4351f0', btn: '#0e1145', on: '#ffc53d' },
-    { name: 'Violet', bg: '#6a2fd0', ink: '#ffffff', inks: ['#1b0840', '#ff9ede', '#ffffff'], them: '#1b0840', light: '#9060e6', dark: '#8250dc', btn: '#ff9ede', on: '#1b0840' },
-    { name: 'Vermilion', bg: '#ff5a36', ink: '#2a0a12', inks: ['#2a0a12', '#ffd3de', '#ffffff'], them: '#2a0a12', light: '#e2431f', dark: '#cf3816', btn: '#2a0a12', on: '#ffd3de' },
-    { name: 'Green', bg: '#0b6b43', ink: '#e3ff8f', inks: ['#06281a', '#d6f56b', '#ffffff'], them: '#06281a', light: '#2b8c61', dark: '#248058', btn: '#d6f56b', on: '#06281a' },
-    { name: 'Black', bg: '#111114', ink: '#ffffff', inks: ['#ff5a36', '#ffffff', '#ffc53d'], them: '#111114', light: '#e2431f', dark: '#cf3816', btn: '#ff5a36', on: '#111114' },
-    { name: 'Pink', bg: '#f7a8c4', ink: '#3d0616', inks: ['#b3123a', '#ffffff', '#3d0616'], them: '#3d0616', light: '#d8486f', dark: '#c93a62', btn: '#3d0616', on: '#ffd9e6' },
-    { name: 'Sky', bg: '#8fd3ff', ink: '#0b1d4d', inks: ['#0b1d4d', '#ffffff', '#ff5a36'], them: '#0b1d4d', light: '#3f83c9', dark: '#3272b6', btn: '#0b1d4d', on: '#ffffff' },
-    { name: 'Paper', bg: '#f3f3ee', ink: '#141414', inks: ['#e2231a', '#141414', '#f7b500'], them: '#141414', light: '#7a7a76', dark: '#686864', btn: '#141414', on: '#ffffff' }
+    { name: 'Cobalt', bg: '#2f3ce0', ink: '#ffffff', inks: ['#0e1145', '#ffc53d', '#ffffff'], them: '#0e1145', light: '#5f6dff', dark: '#4351f0', btn: '#ffc53d', on: '#0e1145', tone: '#545ee5' },
+    { name: 'Yellow', bg: '#ffc53d', ink: '#0e1145', inks: ['#e2431f', '#0e1145', '#ffffff'], them: '#0e1145', light: '#5f6dff', dark: '#4351f0', btn: '#0e1145', on: '#ffc53d', tone: '#d3a43e' },
+    { name: 'Violet', bg: '#6a2fd0', ink: '#ffffff', inks: ['#1b0840', '#ff9ede', '#ffffff'], them: '#1b0840', light: '#9060e6', dark: '#8250dc', btn: '#ff9ede', on: '#1b0840', tone: '#8454d8' },
+    { name: 'Vermilion', bg: '#ff5a36', ink: '#2a0a12', inks: ['#2a0a12', '#ffd3de', '#ffffff'], them: '#2a0a12', light: '#e2431f', dark: '#cf3816', btn: '#2a0a12', on: '#ffd3de', tone: '#d0482e', squares: ['#ffd3de', '#cf3816'] },
+    { name: 'Green', bg: '#0b6b43', ink: '#e3ff8f', inks: ['#06281a', '#d6f56b', '#ffffff'], them: '#06281a', light: '#2b8c61', dark: '#248058', btn: '#d6f56b', on: '#06281a', tone: '#328651' },
+    { name: 'Black', bg: '#111114', ink: '#ffffff', inks: ['#ff5a36', '#ffffff', '#ffc53d'], them: '#111114', light: '#e2431f', dark: '#cf3816', btn: '#ff5a36', on: '#111114', tone: '#313133' },
+    { name: 'Pink', bg: '#f7a8c4', ink: '#3d0616', inks: ['#b3123a', '#ffffff', '#3d0616'], them: '#3d0616', light: '#d8486f', dark: '#c93a62', btn: '#3d0616', on: '#ffd9e6', tone: '#d388a2' },
+    { name: 'Sky', bg: '#8fd3ff', ink: '#0b1d4d', inks: ['#0b1d4d', '#ffffff', '#ff5a36'], them: '#0b1d4d', light: '#3f83c9', dark: '#3272b6', btn: '#0b1d4d', on: '#ffffff', tone: '#75afdc' },
+    { name: 'Paper', bg: '#f3f3ee', ink: '#141414', inks: ['#e2231a', '#141414', '#f7b500'], them: '#141414', light: '#7a7a76', dark: '#686864', btn: '#141414', on: '#ffffff', tone: '#ccccc8', squares: ['#c4c4be', '#686864'] },
+    { name: 'Lilac', bg: '#c7b5ff', ink: '#24104f', inks: ['#24104f', '#ffffff', '#ff5a36'], them: '#24104f', light: '#8f78e0', dark: '#806ad4', btn: '#24104f', on: '#ffffff', tone: '#a794dc' },
+    { name: 'Mint', bg: '#9fe3c3', ink: '#0c3326', inks: ['#0c3326', '#ffffff', '#2f3ce0'], them: '#0c3326', light: '#419473', dark: '#368767', btn: '#0c3326', on: '#9fe3c3', tone: '#80bea2' },
+    { name: 'Maroon', bg: '#6e1023', ink: '#ffd3de', inks: ['#ffd3de', '#2a0510', '#ff9ede'], them: '#2a0510', light: '#cc5c74', dark: '#bd4d66', btn: '#ff9ede', on: '#2a0510', tone: '#873143' },
+    { name: 'Peach', bg: '#ffc2a8', ink: '#3b1208', inks: ['#3b1208', '#ffffff', '#e2431f'], them: '#3b1208', light: '#c36f52', dark: '#b76146', btn: '#3b1208', on: '#ffc2a8', tone: '#d9a089' },
+    { name: 'Lemon', bg: '#f4ec5a', ink: '#1d2a12', inks: ['#1d2a12', '#ffffff', '#2f9e5a'], them: '#1d2a12', light: '#8e8820', dark: '#827b1a', btn: '#1d2a12', on: '#f4ec5a', tone: '#cac64c' },
+    { name: 'Ice', bg: '#dfe7ee', ink: '#0f1b2d', inks: ['#0f1b2d', '#e2231a', '#ffffff'], them: '#0f1b2d', light: '#778799', dark: '#697b8d', btn: '#0f1b2d', on: '#ffffff', tone: '#b9c1ca' },
+    { name: 'Olive', bg: '#555f1c', ink: '#f4f1c9', inks: ['#1f2408', '#f4f1c9', '#ff8a1f'], them: '#1f2408', light: '#8a9640', dark: '#7c8836', btn: '#f4f1c9', on: '#1f2408', tone: '#707839' },
+    { name: 'Rust', bg: '#a03d19', ink: '#fff1e0', inks: ['#3a1206', '#fff1e0', '#ffc53d'], them: '#3a1206', light: '#d66a40', dark: '#c95e36', btn: '#fff1e0', on: '#3a1206', tone: '#b25f3e' },
+    { name: 'Plum', bg: '#4a1a5c', ink: '#ffd84d', inks: ['#ffd84d', '#1c0624', '#ff9ede'], them: '#1c0624', light: '#a86cc0', dark: '#975cae', btn: '#ffd84d', on: '#1c0624', tone: '#67395a' }
   ];
 
 export const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'];
@@ -33,7 +42,7 @@ export const headline = (piece, n) => [WORDS[n], NAMES[piece] + (n > 1 ? 's' : '
 export const dayNumber = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
 
 const light = (h) => [1, 3, 5].reduce((s, i, j) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return s + (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][j]; }, 0);
-const contrast = (a, b) => { const x = light(a), y = light(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+export const contrast = (a, b) => { const x = light(a), y = light(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 // The piece on a tile of colour k: the set's darkest ink, or its next one on the darkest tile. Where that is hard to see,
 // as in Black and Pink, the ink or opponent colour that stands out most.
 function pair(I, k) {
@@ -87,15 +96,96 @@ function drawTiles(t, n, I) {
   return out;
 }
 
-export const isTiled = (piece, style) => piece === 'r' || !!style.tiles;
+// The four looks beside stripes and tiles. Each fills the same art area as tiles, 280 to 640, and the pieces of each
+// keep their own shape: one size for all of them on a poster, never stretched. Sizes, feet and edges fall on whole
+// pixels; where shapes touch, the one behind reaches 0.6 under the next, as tiles do, so no line shows between them.
+// BOX: the left and right end of each silhouette, its middle being the middle of what is seen.
+const BOX = { p: [34, 166], b: [34, 166], q: [32, 168], r: [30, 170], n: [28, 178] };
+const YOU = '#ffffff'; // the player's pieces, in every set
+const ruleOf = (t) => (t === 'b' || t === 'n' ? 'evenodd' : 'nonzero');
+// One piece, z high, its left end at x and its foot on y.
+const stand = (t, x, y, z, fill) => ({ d: SHAPES[t], rule: ruleOf(t), fill, tf: 'translate(' + (x - BOX[t][0] * z / 200).toFixed(2) + ' ' + (y - z) + ') scale(' + (z / 200).toFixed(4) + ')' });
+// A block of colour. It reaches 0.6 to the right, under the next one, but never below the line the art stands on.
+const block = (x, y, w, h, fill) => { const W = w + 0.6, H = y + h < 640 ? h + 0.6 : h; return { d: 'M' + x + ' ' + y + 'h' + W + 'v' + H + 'h' + -W + 'z', rule: 'nonzero', fill, tf: 'translate(0 0)' }; };
+// The set's colours that stand clear of its background, by at least `min`, the inks first. Never fewer than two.
+function clear(I, min) {
+  const all = [...new Set([...I.inks, I.them, I.ink])], out = all.filter((c) => contrast(c, I.bg) >= min);
+  return out.length > 1 ? out : all.sort((a, b) => contrast(b, I.bg) - contrast(a, I.bg)).slice(0, 2);
+}
 
-// style = { palette, flip, low, tiles }. low = headline under the art. tiles = tiles instead of stripes; rooks always have them. Returns [{ d, fill, rule, tf }] for <path>.
+// Parade: the pieces side by side in rows, apart, in the set's inks. Every way of making 1 to 5 even rows is tried
+// (the fuller ones at the front) and the one with the largest pieces is kept. Each row is centred between the margins.
+function parade(t, n, I) {
+  const w = (BOX[t][1] - BOX[t][0]) / 200, C = clear(I, 1.6), out = [];
+  let best = null;
+  for (let R = 1; R <= Math.min(5, n); R++) {
+    const rows = Array.from({ length: R }, (_, r) => Math.floor(n / R) + (r < n % R ? 1 : 0)), M = rows[0];
+    const z = Math.min(360, Math.floor(Math.min(360 / (R + 0.08 * (R - 1)), 354 / (M * w + 0.08 * (M - 1)))));
+    if (!best || z > best.z) best = { rows, z };
+  }
+  const { rows, z } = best, gap = Math.round(z * 0.08), wide = Math.round(w * z);
+  rows.forEach((k, r) => {
+    const x0 = Math.round(195 - (k * wide + (k - 1) * gap) / 2);
+    for (let c = 0; c < k; c++) out.push(stand(t, x0 + c * (wide + gap), 640 - r * (z + gap), z, C[(r + c) % C.length]));
+  });
+  return out;
+}
+
+// Sixteen: an army's sixteen places, four ranks of four, filled from the front rank. The pieces held are in the set's
+// inks, the rest in its tone, a quiet shade of the background.
+function sixteen(t, n, I) {
+  const z = 84, gap = 8, wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z), step = (354 - wide) / 3, C = clear(I, 2.2), out = [];
+  for (let k = 0; k < 16; k++) {
+    const r = Math.floor(k / 4), c = k % 4;
+    out.push(stand(t, Math.round(18 + c * step), 640 - r * (z + gap), z, k < n ? C[(r + c) % Math.min(2, C.length)] : I.tone));
+  }
+  return out;
+}
+
+// Bands: one band of colour for each piece, side by side across the poster, and one large piece cut out of them in the
+// background colour, standing on their foot. Its head stays at least 52 px below their top, so every band can be counted.
+function bands(t, n, I) {
+  const C = clear(I, 1.6), out = [], z = 300, wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z);
+  for (let i = 0; i < n; i++) {
+    const x = Math.round(i * 390 / n), x2 = Math.round((i + 1) * 390 / n);
+    out.push(block(x, 280, x2 - x, 360, C[i % C.length]));
+  }
+  out.push(stand(t, Math.round(195 - wide / 2), 640, z, I.bg));
+  return out;
+}
+
+// Board: a corner of a chessboard, its first square dark at the bottom left, the pieces on it filling from the front
+// rank. Each square is a whole number of pixels, and the board runs the width of the poster, with at least one empty
+// rank above the pieces. On a dark square a piece is the player's white, on a light one the opponent's colour, so none
+// stands on a square of its own colour. Sets whose board colours are too close to their background have their own.
+function board(t, n, I) {
+  const [C, R, s] = n < 4 ? [3, 2, 130] : n < 9 ? [4, 3, 98] : [5, 4, 78], [light, dark] = I.squares || [I.light, I.dark], out = [];
+  const z = Math.round(s * 0.84), foot = Math.round(s * 0.06), wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z);
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) out.push(block(c * s, 640 - (r + 1) * s, s, s, (r + c) % 2 ? light : dark));
+  for (let k = 0; k < n; k++) {
+    const r = Math.floor(k / C), c = k % C;
+    out.push(stand(t, c * s + Math.round((s - wide) / 2), 640 - r * s - foot, z, (r + c) % 2 ? I.them : YOU));
+  }
+  return out;
+}
+
+export const LOOKS = ['stripes', 'tiles', 'parade', 'sixteen', 'bands', 'board'];
+// The look a piece is drawn in. Without `look`, tiles: true means tiles, as before. Rooks are never striped.
+export const lookOf = (piece, style) => {
+  const look = style.look || (style.tiles ? 'tiles' : 'stripes');
+  return piece === 'r' && look === 'stripes' ? 'tiles' : look;
+};
+export const isTiled = (piece, style) => lookOf(piece, style) === 'tiles';
+
+// style = { palette, flip, low, look }. low = headline under the art. look = one of LOOKS; tiles: true still stands for
+// 'tiles' where look is missing. Returns [{ d, fill, rule, tf }] for <path>, back to front.
 export function compose(piece, n, style) {
-  const tiled = isTiled(piece, style), nativeLow = !tiled && (piece === 'b' || piece === 'p');
+  const look = lookOf(piece, style), nativeLow = look === 'stripes' && (piece === 'b' || piece === 'p');
   const shift = style.low === nativeLow ? 0 : style.low ? -208 : 208;
   const pre = (style.flip ? 'translate(390 0) scale(-1 1) ' : '') + 'translate(0 ' + shift + ') ';
-  const out = (tiled ? drawTiles : draw)(piece, n, style.palette).map((a) => ({ ...a, tf: pre + a.tf }));
-  if (piece === 'n' && !tiled) out.push({ d: 'M-4 640H394V900H-4z', rule: 'nonzero', fill: style.palette.bg, tf: pre });
+  const fn = look === 'tiles' ? drawTiles : look === 'parade' ? parade : look === 'sixteen' ? sixteen : look === 'bands' ? bands : look === 'board' ? board : draw;
+  const out = fn(piece, n, style.palette).map((a) => ({ ...a, tf: pre + a.tf }));
+  if (piece === 'n' && look === 'stripes') out.push({ d: 'M-4 640H394V900H-4z', rule: 'nonzero', fill: style.palette.bg, tf: pre });
   return out;
 }
 
