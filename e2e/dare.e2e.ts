@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { expectScreen, headline, readBoard, watchErrors, openPage, reloadPage, SITE } from './helpers';
-import { btn, copied, copyDare, DATE, GAMES, linkOf, move, phone, replied, resume } from './beat';
+import { btn, copied, copyDare, DATE, GAMES, linkOf, move, oldLinkOf, phone, replied, resume } from './beat';
 import { note } from './hunt';
 
 // Step 5, dares: the link, the sheet that makes it, and how a dare ends.
@@ -38,11 +38,12 @@ for (const [kind, url] of Object.entries(broken)) {
   });
 }
 
-test('a link from another version says so', async ({ page }) => {
+test('a link from another version says so, also a real one from before step 10 (version 1)', async ({ page }) => {
   await calm(page);
-  for (const v of ['2', '0', '15']) {
+  expect(good).toContain('#d=2.');
+  for (const link of [oldLinkOf(WIN, 24, 'Sam'), ...['1', '0', '3', '15'].map((v) => good.replace('#d=2.', `#d=${v}.`))]) {
     await page.goto('about:blank');
-    await openPage(page, good.replace('#d=1.', `#d=${v}.`));
+    await openPage(page, link);
     await expectScreen(page, 'dare-broken');
     await expect(page.getByText(/another version of the game/)).toBeVisible();
   }
@@ -249,7 +250,7 @@ test('Send it back makes a new link with the better score, which opens as the sa
   await expect(dialog(page)).toContainText('2 moves to beat');
   await page.getByLabel('Your name (optional)').fill('J.R. <b>');
   const link = await copyDare(page);
-  expect(link).toContain(`#d=1.${WIN.armies}.2.100.`);
+  expect(link).toContain(`#d=2.${WIN.armies}.2.01000.`);
   expect(await copied(page)).toContain('I won this deal in 2 moves.');
   const back = await phone(browser);
   await openPage(back, link);
@@ -291,7 +292,7 @@ test('Send dare hands the link to the phone once, also when tapped twice; cancel
   await page.waitForTimeout(700);
   const shared = await page.evaluate(() => (window as any).shared);
   expect(shared).toHaveLength(1);
-  expect(shared[0].url).toContain(`.2.100.${encodeURIComponent('Zoë')}`);
+  expect(shared[0].url).toContain(`.2.01000.${encodeURIComponent('Zoë')}`);
   await page.evaluate(() => { (window as any).fail = 'AbortError'; });
   await btn(page, 'Send dare').tap();
   await page.waitForTimeout(700);
@@ -300,7 +301,7 @@ test('Send dare hands the link to the phone once, also when tapped twice; cancel
   await page.evaluate(() => { (window as any).fail = 'NotAllowedError'; });
   await btn(page, 'Send dare').tap();
   await expect(btn(page, 'Copied')).toBeVisible();
-  expect(await copied(page)).toContain('#d=1.');
+  expect(await copied(page)).toContain('#d=2.');
   await page.evaluate(() => { (window as any).fail = ''; });
   await page.waitForTimeout(450);
   await page.getByLabel('Your name (optional)').press('Enter');

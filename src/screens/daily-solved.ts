@@ -1,5 +1,5 @@
 // Daily result: "Second try". The mating piece large, the fallen king at its foot, the note and the streak.
-import { puzzleOf, type DailyPuzzle } from '../game/daily';
+import { puzzleOf, samplePuzzle, type DailyPuzzle } from '../game/daily';
 import { resultHeadline, SAMPLE_SOLVED, solvedNote, streakNote, type SolvedParams } from '../game/puzzle';
 import { dailyCard } from '../game/share';
 import { applyTheme } from '../ui/theme';
@@ -11,7 +11,7 @@ export const dailySolved: Screen<SolvedParams> = {
   sample: () => SAMPLE_SOLVED,
   title: (p) => resultHeadline(p.tries).join(' '),
   render(p, nav) {
-    const P = (puzzleOf(p.day) as DailyPuzzle).style.palette;
+    const P = ((p.sample ? samplePuzzle : puzzleOf)(p.day) as DailyPuzzle).style.palette;
     applyTheme(P);
     return ignoreRepeatTap(resultPoster({
       label: 'Daily', day: p.day, lines: resultHeadline(p.tries), ink: P.ink,

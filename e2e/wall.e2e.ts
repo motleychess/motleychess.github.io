@@ -52,7 +52,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
 test('a weekday not solved yet is dark like a Sunday not found, and brightens once solved', async ({ page }) => {
   const errors = watchErrors(page);
   await openWall(page, NOON, { [jan(18)]: 1, [jan(19)]: 2 });
-  for (const [date, what] of [['Friday 15 January', 'three rooks'], ['Tuesday 12 January', ''], ['Monday 11 January', '']] as const) {
+  for (const [date, what] of [['Saturday 9 January', 'six knights'], ['Friday 15 January', 'three rooks'], ['Tuesday 12 January', ''], ['Monday 11 January', '']] as const) {
     const t = tile(page, date);
     if (what) await expect(t).toHaveAccessibleName(`${date}, ${what}, not solved yet`);
     await expect(t).toHaveAccessibleName(/not solved yet$/);
@@ -66,21 +66,21 @@ test('a weekday not solved yet is dark like a Sunday not found, and brightens on
   expect(solved.shut).toBe(0);
   expect(solved.bg).not.toBe(BLACK_BG);
   expect(solved.result).toBe('First');
-  // The rooks have tiles: dark squares with the pieces cut out of them in the background, as on a Sunday not found.
-  expect((await paint(tile(page, 'Friday 15 January'))).fills).toEqual([BLACK_BG, FRONT]);
-  const tiles = await tile(page, 'Friday 15 January').evaluate((b) => [...b.querySelectorAll('.tile-art [data-shut]')].map((e) => e.getAttribute('data-shut')));
+  // The knights of the 9th have tiles (step 10 day rule): dark squares with the pieces cut out of them in the background, as on a Sunday not found.
+  expect((await paint(tile(page, 'Saturday 9 January'))).fills).toEqual([BLACK_BG, FRONT]);
+  const tiles = await tile(page, 'Saturday 9 January').evaluate((b) => [...b.querySelectorAll('.tile-art [data-shut]')].map((e) => e.getAttribute('data-shut')));
   expect(tiles.length).toBeGreaterThan(0);
   expect(tiles.filter((_, i) => i % 2 === 0).every((v) => v === '0'), 'squares').toBe(true);
   expect(tiles.filter((_, i) => i % 2 === 1).every((v) => v === 'bg'), 'pieces').toBe(true);
-  await tile(page, 'Friday 15 January').tap();
+  await tile(page, 'Saturday 9 January').tap();
   await expectScreen(page, 'daily-poster');
   await settle(page);
   await solveIt(page).tap();
-  await solvePuzzle(page, 2027, 1, 15);
+  await solvePuzzle(page, 2027, 1, 9);
   await settle(page);
   await button(page, 'Your posters').tap();
   await expectScreen(page, 'wall');
-  const now = await paint(tile(page, 'Friday 15 January'));
+  const now = await paint(tile(page, 'Saturday 9 January'));
   expect(now.shut).toBe(0);
   expect(now.bg).not.toBe(BLACK_BG);
   expect(now.result).toBe('First');
@@ -383,7 +383,8 @@ test('no line of the row above shows when the wall opens at 360 x 800', async ({
 });
 
 // SPEC "Poster system": about one day in three has tiles, each with one piece, on the poster and on the wall.
-for (const [d, words, n] of [[2, 'five bishops', 5], [5, 'seven pawns', 7]] as const) {
+// By the step 10 day rule, 9 and 25 January 2027 have tiles.
+for (const [d, words, n] of [[9, 'six knights', 6], [25, 'two queens', 2]] as const) {
   test(`a day with tiles shows ${words} on the poster and on the wall`, async ({ page }) => {
     const errors = watchErrors(page);
     const shown = (art: Locator) => art.locator('path').evaluateAll((all) => {
@@ -391,7 +392,7 @@ for (const [d, words, n] of [[2, 'five bishops', 5], [5, 'seven pawns', 7]] as c
       const turned = all.filter((p) => p.getAttribute('transform')?.includes('rotate(180)'));
       return { pieces: silhouettes.length, turned: turned.length };
     });
-    await openWall(page, `2027-01-0${d}T12:00:00`);
+    await openWall(page, `2027-01-${String(d).padStart(2, '0')}T12:00:00`);
     const onWall = await shown(page.locator(`.tile[data-day="${jan(d)}"] .tile-art`));
     expect(onWall.pieces).toBe(n);
     expect(onWall.turned).toBe(Math.floor(n / 2));

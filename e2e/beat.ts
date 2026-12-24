@@ -1,10 +1,14 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { apply, allMoves, ending, matesNow, parse, points, reply } from '../kit/src/chess.js';
 import { expectScreen, headline, readBoard, square, openPage } from './helpers';
+import { encodeDare } from '../src/game/link';
+import type { LookName } from '../src/game/daily';
+import type { Cell } from '../src/game/puzzle';
 
 // Helpers for Beat my deal.
 
-export interface Fix { armies: string; look: { paletteIndex: number; flip: boolean; low: boolean }; line: number[]; moves: number; last: number[] }
+/** look.art: one of the kit's LOOKS; without it, stripes. */
+export interface Fix { armies: string; look: { paletteIndex: number; flip: boolean; low: boolean; art?: LookName }; line: number[]; moves: number; last: number[] }
 /** Real deals, each one player's move before something happens. line: legal moves so far, from * 64 + to. last: the move that does it. */
 export const GAMES = {
   win: { armies: 'prppkprpqpqpppbbpqnqbrbbqnpqkprp', look: {"paletteIndex": 1, "flip": false, "low": false}, line: [3359,945], moves: 1, last: [31, 13] },
@@ -18,7 +22,12 @@ export const GAMES = {
 } satisfies Record<string, Fix>;
 
 export const startOf = (armies: string) => armies.slice(0, 16) + '.'.repeat(32) + armies.slice(16).toUpperCase();
+/** A dare link in the site's own format, version 2 (src/game/link.ts). The name goes in as it is given, so a test can
+ *  send one that is badly encoded. */
 export const linkOf = ({ armies, look }: Fix, moves: number, name = '') =>
+  '/' + encodeDare({ board: parse(startOf(armies)) as Cell[], moves, paletteIndex: look.paletteIndex, art: look.art ?? 'stripes', flip: look.flip, low: look.low }) + name;
+/** The same dare in the kit's version 1, from before step 10. The site no longer reads it. */
+export const oldLinkOf = ({ armies, look }: Fix, moves: number, name = '') =>
   `/#d=1.${armies}.${moves}.${look.paletteIndex}${+look.flip}${+look.low}.${name}`;
 
 /** The record a player would have in local storage with this game in progress. */

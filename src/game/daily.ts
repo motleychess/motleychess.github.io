@@ -75,3 +75,17 @@ export function dayMonth(day: number): string {
 export function dateLine(day: number): string {
   return `${WEEKDAYS[((day % 7) + 7) % 7]} ${dayMonth(day)}`;
 }
+
+// --- Sample data for /?screen=<name>, matching design/screens/ --------------------------------
+// The pictures are older than step 10 and than tiles: they show the nine sets of then, the date picking
+// PALETTES[(day * 4) % 9], in stripes (rooks on tiles), facing and headline as the kit gives them. The samples keep
+// that look, so they can be compared with their pictures. Real days use styleOfDay.
+export function pictureStyle(day: number, piece?: string): Style {
+  const { flip, low } = styleOfTheDay(day), look: LookName = piece === 'r' ? 'tiles' : 'stripes';
+  return { palette: PALETTES[(day * 4) % 9]!, flip, low, look, tiles: look === 'tiles' };
+}
+// A day as its sample shows it.
+export function samplePuzzle(day: number): DailyPuzzle | SundayPuzzle {
+  const p = puzzleOf(day);
+  return p.kind === 'daily' ? { ...p, style: pictureStyle(day, p.piece) } : p;
+}

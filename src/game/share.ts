@@ -1,6 +1,6 @@
 // What a shared poster and its message say. Pure; the drawing is done elsewhere.
 import { headline } from '../../kit/src/poster.js';
-import { dayMonth, puzzleOf, type DailyPuzzle, type Piece, type Style } from './daily';
+import { dayMonth, puzzleOf, samplePuzzle, type DailyPuzzle, type Piece, type Style } from './daily';
 import { foundHeadline, type FoundParams } from './hunt';
 import type { Palette } from './palettes';
 import { resultHeadline, type SolvedParams } from './puzzle';
@@ -43,7 +43,7 @@ function card(day: number, href: string, result: string, lines: [string, string]
 
 // href: location.href
 export function dailyCard(p: SolvedParams, href: string): ShareCard {
-  const { piece, n, style } = puzzleOf(p.day) as DailyPuzzle, result = resultHeadline(p.tries).join(' ');
+  const { piece, n, style } = (p.sample ? samplePuzzle : puzzleOf)(p.day) as DailyPuzzle, result = resultHeadline(p.tries).join(' ');
   return card(p.day, href, result, headline(piece, n) as [string, string], { kind: 'daily', piece, n, style }, `Mate in two. ${result}.`);
 }
 

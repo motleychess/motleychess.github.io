@@ -1,7 +1,7 @@
 // Daily poster: "Six knights", both armies, the date and Solve it.
 import { headline as words } from '../../kit/src/poster.js';
 import { parse } from '../../kit/src/chess.js';
-import { dateLine, puzzleOf, type DailyPuzzle } from '../game/daily';
+import { dateLine, puzzleOf, samplePuzzle, type DailyPuzzle } from '../game/daily';
 import { isSolved, solvedParams, start } from '../game/puzzle';
 import { applyTheme } from '../ui/theme';
 import { heldAs, posterArt } from '../ui/poster';
@@ -23,7 +23,7 @@ export const dailyPoster: Screen<DailyPosterParams> = {
   title: ({ day }) => dateLine(day),
   render(params, nav) {
     const { day, home } = params;
-    const p = puzzleOf(day) as DailyPuzzle;
+    const p = (params.sample ? samplePuzzle : puzzleOf)(day) as DailyPuzzle; // a sample in the colours of its picture
     const lines = words(p.piece, p.n) as [string, string];
     const board = parse(p.board);
     applyTheme(p.style.palette);

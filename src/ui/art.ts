@@ -3,12 +3,15 @@
 // edges rarely fall on whole pixels. So here each shape reaches a little way under whatever is drawn after it, and
 // `cover`, in the background colour, hides what reaches below the line the poster stands on. What shows is the kit's
 // art, in the same place.
-import { compose, isTiled, PALETTES } from '../../kit/src/poster.js';
+import { compose, lookOf, PALETTES } from '../../kit/src/poster.js';
 import { sundayArt } from '../../kit/src/hidden.js';
 import type { Style } from '../game/daily';
 
 // bare: the same shape, reaching just 1 unit under others, for while it slides in and they do not cover it yet.
-export interface Shape { d: string; fill: string; rule: 'evenodd' | 'nonzero'; tf: string; bare?: string }
+// dark: what it becomes on the wall while its day is not solved (wall.ts, style.css): "bg", the background, or "0" to "2",
+// the grey that stands for the front piece and the two stripes.
+export interface Shape { d: string; fill: string; rule: 'evenodd' | 'nonzero'; tf: string; bare?: string; dark?: Dark }
+export type Dark = 'bg' | '0' | '1' | '2';
 export interface Digit { x: number; y: number; size: number; text: number; fill: string }
 // nth: its place in the kit's own order, from the back.
 export interface Piece { nth: number; shapes: Shape[]; digit?: Digit }
@@ -75,26 +78,69 @@ const cover = (foot: number, fill: string): Shape => ({ d: `M-400 ${foot}H790V${
 const shape = (a: { d: string; fill: string; rule?: string; tf?: string }): Shape =>
   ({ d: a.d, fill: a.fill, rule: a.rule === 'evenodd' ? 'evenodd' : 'nonzero', tf: a.tf ?? '' });
 
+// Every look but stripes fills the same box as tiles: 390 wide and TILES_H high, from 280 to 640 (72 to 432 with the
+// headline low). On the poster, on the wall, in the shared image and held sideways they are laid out as tiles are, so a
+// reroll from one to another moves nothing but the art.
+export const isBoxed = (piece: string, style: Style) => lookOf(piece, style) !== 'stripes';
+
 // Weekdays and deals. pieces: in the order they are drawn, each over the ones before.
 export function posterPieces(piece: string, n: number, style: Style, bleed = false): Art {
-  const all = compose(piece, n, style).map(shape), foot = cover(style.low ? 432 : 640, style.palette.bg);
-  if (!isTiled(piece, style)) {
+  const look = lookOf(piece, style), P = style.palette;
+  const all = compose(piece, n, style).map(shape), foot = cover(style.low ? 432 : 640, P.bg);
+  if (look === 'stripes') {
     const step = n > 1 ? (atX(all[1]!) - atX(all[0]!)) / sizeOf(all[0]!) : 0; // from one piece to the next, in its own units
     const pieces = all.slice(0, n).map((a, nth): Piece => ({ nth, shapes: nth < n - 1 ? behind(piece, deeper(a), step) : [deeper(a)] }));
     // The front bishop's notch goes behind it, a little larger, so no stripe shows around it.
     if (piece === 'b') pieces[n - 1]!.shapes.unshift({ ...all[n]!, d: 'M127 34L126 36L94 72L111 88L140 53L142 52z' });
+    // Dark: each ink stays itself, in grey.
+    for (const a of pieces.flatMap((p) => p.shapes)) { const ink = P.inks.indexOf(a.fill); a.dark = a.fill === P.bg || ink < 0 ? 'bg' : String(ink) as Dark; }
     return { pieces, cover: foot };
   }
+  if (look !== 'tiles') return { pieces: boxed(look, piece, n, all, P, bleed), cover: foot };
   // Tiles: a tile and a piece each. The kit goes row by row, from the bottom up. Here they go column by column, each
   // from the top down, so an upright foot reaches under the tile below it, and a turned foot lies on the one above.
+  // Dark: grey tiles, with their pieces cut out.
   const tiles = Array.from({ length: n }, (_, nth) => {
     const at = all[2 * nth]!, a = all[2 * nth + 1]!, turned = a.tf.includes('rotate(180)');
-    const [x, y, w, h] = /^M(\S+) (\S+)h([\d.]+)v([\d.]+)/.exec(at.d)!.slice(1).map(Number) as [number, number, number, number];
-    const under = tile(at, x, y, w - 0.6, h - 0.6, bleed, turned ? HALF_FOOT[piece]! * sizeOf(a) : 0);
-    return { x, y, piece: { nth, shapes: [under, turned ? a : { ...deeper(a), bare: deeper(a, 1).d }] } };
+    const { x, y, w, h } = blockOf(at);
+    const under: Shape = { ...tile(at, x, y, w, h, bleed, turned ? HALF_FOOT[piece]! * sizeOf(a) : 0), dark: '0' };
+    return { x, y, piece: { nth, shapes: [under, turned ? { ...a, dark: 'bg' as const } : { ...deeper(a), bare: deeper(a, 1).d, dark: 'bg' as const }] } };
   });
   tiles.sort((a, b) => a.x - b.x || a.y - b.y);
   return { pieces: tiles.map((t) => t.piece), cover: foot };
+}
+
+// A block of colour as the kit draws it: it reaches 0.6 to the right and, unless it stands on the foot, 0.6 down.
+function blockOf(a: Shape) {
+  const [x, y, W, H] = /^M(\S+) (\S+)h([\d.]+)v([\d.]+)/.exec(a.d)!.slice(1).map(Number) as [number, number, number, number];
+  return { x, y, w: W - 0.6, h: y + H > 639.9 ? H : H - 0.6 };
+}
+const isBlock = (a: Shape) => /^M[\d.-]+ [\d.-]+h[\d.]+v/.test(a.d);
+// Where a piece stands, in the kit's frame: the foot of "translate(x y) scale(s)", which is 200 units high.
+const footOf = (a: Shape) => { const m = /translate\(\S+ (\S+)\) scale\(([\d.]+)\)$/.exec(a.tf); return m ? Number(m[1]) + 200 * Number(m[2]) : 0; };
+
+// Parade, Sixteen, Bands and Board. Blocks of colour (bands, squares) reach under the ones drawn after them, as tiles
+// do, so no line shows between two. Pieces standing on the foot of the art reach a little below it, under the cover.
+// Dark, on the wall: what is in colour on the poster takes the front grey and the lighter stripe in turn, a quiet place
+// in Sixteen the darker stripe, and a piece on bands or squares is cut out of them in the background.
+function boxed(look: string, piece: string, n: number, all: Shape[], P: Style['palette'], bleed: boolean): Piece[] {
+  const blocks = all.filter(isBlock), standing = all.filter((a) => !isBlock(a)), low = Math.max(...standing.map(footOf));
+  const stood = (a: Shape): Shape => (Math.abs(footOf(a) - low) < 0.5 && (look === 'parade' || look === 'sixteen' || look === 'bands') ? deeper(a) : a);
+  const greys = [...new Set(standing.filter((a, k) => look !== 'sixteen' || k < n).map((a) => a.fill))];
+  const inTurn = (fill: string): Dark => (greys.indexOf(fill) % 2 ? '1' : '0');
+  if (look === 'parade' || look === 'sixteen') {
+    return standing.map((a, nth) => ({ nth, shapes: [{ ...stood(a), dark: look === 'sixteen' && nth >= n ? '2' : inTurn(a.fill) }] }));
+  }
+  const placed = blocks.map((a, nth) => { const b = blockOf(a); return { ...b, nth, shape: tile(a, b.x, b.y, b.w, b.h, bleed) }; });
+  if (look === 'bands') {
+    return [...placed.map((b, i): Piece => ({ nth: b.nth, shapes: [{ ...b.shape, dark: i % 2 ? '1' : '0' }] })),
+      { nth: n, shapes: standing.map((a) => ({ ...stood(a), dark: 'bg' as const })) }];
+  }
+  // Board: each piece with its square, column by column, each from the top down, so a square reaches under the next.
+  const light = (P as { squares?: string[] }).squares?.[0] ?? P.light;
+  return placed.map((b) => ({ b, piece: {
+    nth: b.nth, shapes: [{ ...b.shape, dark: b.shape.fill === light ? '1' : '0' } as Shape, ...(standing[b.nth] ? [{ ...standing[b.nth]!, dark: 'bg' as const }] : [])],
+  } })).sort((p, q) => p.b.x - q.b.x || p.b.y - q.b.y).map((p) => p.piece);
 }
 
 export const TILES_H = 360; // the height of every grid of tiles

@@ -1,5 +1,7 @@
-// Colour sets derived from one of the nine, for loss and dare results. Same shape as PALETTES, so applyTheme and the
+// Colour sets derived from one of PALETTES, for loss and dare results. Same shape as PALETTES, so applyTheme and the
 // posters take them as they are. The jobs stay the same: inks[0] is the front piece, inks[1] and inks[2] the stripes.
+// tone, the quiet colour of Sixteen's empty places, is the new background: no colour of a set is quiet beside the
+// background of its loss or win, so there the empty places are left out and only the pieces held show.
 import type { Style } from './daily';
 
 export type Palette = Style['palette'];
@@ -32,7 +34,7 @@ function inks(bg: string, front: string, from: string[]): string[] {
 // art in the original background colour, or the front piece's in Black. The fallen king: see lostKing.
 export function lostPalette(P: Palette): Palette {
   const bg = P.them, art = P.bg === bg ? P.inks[0]! : P.bg;
-  return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art) };
+  return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art), tone: bg };
 }
 
 // Your king when you have lost. He lies in front of the piece that beat him, so of white and the set's own inks he
@@ -61,5 +63,5 @@ const DRAW_LEAST = 2.5;
 // there it is stripe 2.
 export function wonPalette(P: Palette): Palette {
   const bg = P.inks[1] === P.them ? P.inks[2]! : P.inks[1]!, ink = readable(P, bg);
-  return { ...P, bg, ink, inks: inks(bg, P.bg, [P.them, WHITE, P.inks[2]!, P.inks[0]!]), btn: ink, on: bg };
+  return { ...P, bg, ink, inks: inks(bg, P.bg, [P.them, WHITE, P.inks[2]!, P.inks[0]!]), btn: ink, on: bg, tone: bg };
 }

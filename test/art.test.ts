@@ -44,3 +44,37 @@ test('the same day has the same look, the one the day rule gives its piece (the 
     expect(a.style).toEqual(styleOfDay(day, a.piece));
   }
 });
+
+// Step 10: Parade, Sixteen, Bands and Board, drawn through the kit's compose.
+const NEW_LOOKS = ['parade', 'sixteen', 'bands', 'board'] as const;
+const isBlock = (a: Shape) => !/scale\([\d.]+\)$/.test(a.tf); // a silhouette is always scaled last
+test('the new looks show the count: n pieces in colour, or n bands with one piece cut out of them', () => {
+  for (const look of NEW_LOOKS) for (const P of PALETTES) for (const piece of KINDS) for (let n = 1; n <= 15; n++) {
+    const s = style({ palette: P, look, flip: n % 2 === 0, low: n % 3 === 0 }), { pieces } = posterPieces(piece, n, s), what = `${look} ${P.name} ${n}${piece}`;
+    const shapes = pieces.flatMap((p) => p.shapes), silhouettes = shapes.filter((a) => !isBlock(a));
+    expect(shapes.every((a) => a.dark), `${what}: each says what it becomes on a dark day`).toBe(true);
+    if (look === 'bands') {
+      expect(shapes.filter(isBlock).length, what).toBe(n);
+      expect(silhouettes.map((a) => a.fill), what).toEqual([P.bg]);
+    } else if (look === 'sixteen') {
+      expect(silhouettes.length, what).toBe(16);
+      expect(silhouettes.filter((a) => a.fill !== P.tone).length, what).toBe(n);
+      expect(silhouettes.filter((a) => a.dark === '2').length, `${what}: the quiet places stay quiet`).toBe(16 - n);
+    } else expect(silhouettes.length, what).toBe(n);
+    // Every silhouette is the kit's, at most reaching a little further down: never redrawn or stretched.
+    for (const a of silhouettes) expect(a.d.slice(0, 12), what).toBe(SHAPES[piece].slice(0, 12));
+  }
+});
+test('on Board each piece stands on its own square, and squares and bands reach under the next, so no line shows', () => {
+  for (const piece of KINDS) for (let n = 1; n <= 15; n++) {
+    for (const p of posterPieces(piece, n, style({ look: 'board' })).pieces) {
+      expect(isBlock(p.shapes[0]!)).toBe(true);
+      expect(p.shapes.length).toBeLessThanOrEqual(2);
+      expect(p.shapes[0]!.bare, 'it can slide in as tiles do').toBeTruthy();
+    }
+    for (const look of ['board', 'bands'] as const) {
+      const blocks = posterPieces(piece, n, style({ look })).pieces.flatMap((p) => p.shapes).filter(isBlock);
+      expect(blocks.every((a) => /l4 4|l-4 4/.test(a.d)), `${look} ${n}${piece}`).toBe(true); // tile() in art.ts
+    }
+  }
+});

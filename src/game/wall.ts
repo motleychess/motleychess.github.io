@@ -1,6 +1,6 @@
 // The poster wall: one month of days, with the result on each. Pure, no page code.
 import { headline } from '../../kit/src/poster.js';
-import { dateLine, FIRST_DAY, isSunday, MONTHS, puzzleOf, today, type Piece, type Style, type SundayPuzzle } from './daily';
+import { dateLine, FIRST_DAY, isSunday, MONTHS, puzzleOf, samplePuzzle, today, type Piece, type Style, type SundayPuzzle } from './daily';
 import { foundHeadline, SAMPLE_ART_DAY, SAMPLE_PUZZLE, SAMPLE_SUNDAY, start } from './hunt';
 import { cap, inWords, resultHeadline, streakNow } from './puzzle';
 import { createStore, store, type Store } from '../store';
@@ -94,7 +94,7 @@ export function wallSample(): WallMonth {
     d.streak = { current: 7, best: 14, lastDay: SAMPLE_SUNDAY };
   });
   // The pictures use a made-up Sunday puzzle, and its own art.
-  const w = wallMonth(undefined, mem, SAMPLE_SUNDAY, (day) => (isSunday(day) ? { ...SAMPLE_PUZZLE, day } as SundayPuzzle : puzzleOf(day)));
+  const w = wallMonth(undefined, mem, SAMPLE_SUNDAY, (day) => (isSunday(day) ? { ...SAMPLE_PUZZLE, day } as SundayPuzzle : samplePuzzle(day)));
   const days = w.days.map((d): WallDay => {
     const route = { ...d.route, params: { day: d.day } }; // the sample's today is not the real one
     return d.kind === 'sunday' ? { ...d, artDay: SAMPLE_ART_DAY, route } : { ...d, route };

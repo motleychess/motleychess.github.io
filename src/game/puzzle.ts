@@ -4,7 +4,7 @@
 // A wrong move at 'first' or 'finish' slides back: the board stays as it was, `wrong` names the move,
 // and the try counts. The tries shown on the result are the wrong moves plus the one that worked.
 import { apply, isWhite, movesFrom, parse, reply as opponentReply, ending } from '../../kit/src/chess.js';
-import { puzzleOf, today, type DailyPuzzle, type Piece } from './daily';
+import { pictureStyle, puzzleOf, today, type DailyPuzzle, type Piece } from './daily';
 import { createStore, store, type Saved, type Store } from '../store';
 
 export type Cell = string | null;
@@ -186,7 +186,8 @@ export function solvedNote(firstPiece: string, firstTo: number, matePiece: strin
 export const streakNote = (n: number) => (n > 0 ? `Streak: ${inWords(n)} ${n === 1 ? 'day' : 'days'}.` : '');
 
 // What the result screen needs. Carried as screen params, so /?screen=daily-solved works without saved data.
-export interface SolvedParams { day: number; tries: number; firstPiece: string; firstTo: number; matePiece: string; streak: number }
+// sample: opened with ?screen=, in the colours of its picture (daily.ts pictureStyle).
+export interface SolvedParams { day: number; tries: number; firstPiece: string; firstTo: number; matePiece: string; streak: number; sample?: true }
 
 export function solvedParams(st: PuzzleState, s: Store = store()): SolvedParams {
   if (st.phase !== 'solved' || !st.first || !st.mate) throw new Error('Not solved');
@@ -207,6 +208,7 @@ export type BoardSample = 'daily-board' | 'daily-selected' | 'daily-wrong' | 'da
 export function sample(name: BoardSample): { state: PuzzleState; selected: number | null } {
   const mem = createStore(null);
   let st = start(SAMPLE_DAY, mem);
+  st = { ...st, puzzle: { ...st.puzzle, style: pictureStyle(SAMPLE_DAY, st.puzzle.piece) } }; // the colours of its picture
   if (name === 'daily-selected') return { state: st, selected: 5 }; // the queen on f8
   if (name === 'daily-wrong') return { state: play(st, 5, 40, mem).state, selected: null }; // queen to a3, one try
   if (name === 'daily-finish') {
@@ -216,4 +218,4 @@ export function sample(name: BoardSample): { state: PuzzleState; selected: numbe
   return { state: st, selected: null };
 }
 
-export const SAMPLE_SOLVED: SolvedParams = { day: SAMPLE_DAY, tries: 2, firstPiece: 'q', firstTo: 21, matePiece: 'n', streak: 6 };
+export const SAMPLE_SOLVED: SolvedParams = { day: SAMPLE_DAY, tries: 2, firstPiece: 'q', firstTo: 21, matePiece: 'n', streak: 6, sample: true };

@@ -1,8 +1,8 @@
 // Poster art and headline, drawn only with the kit. The SVG covers the top 640 px of the 390 x 844 frame,
 // or 664 with a low headline, whose block ends at 658. The armies then follow at 664.
-import { isTiled, SHAPES } from '../../kit/src/poster.js';
+import { lookOf, SHAPES } from '../../kit/src/poster.js';
 import table from '../../kit/data/headlines.json';
-import { posterPieces, TILES_H, type Shape } from './art';
+import { isBoxed, posterPieces, TILES_H, type Shape } from './art';
 import { slideIn, isNew } from './arrive';
 import { s } from './dom';
 import { onResize, sideways } from './sideways';
@@ -57,13 +57,15 @@ const noseOf = (n: number) => Math.max(SIDE, (390 - KNIGHT - knightStep(n) * (n 
 // u: px per poster unit.
 export const tileScale = (k: number, u: number) => (k > 0.9995 ? 1 : Math.min(k, 1 - (2 * SIDE) / (390 * u)));
 
-// For the frame of a poster, held sideways: how wide the art is (style.css). It is always at the left.
-export const heldAs = (piece: string, style: Style) => (isTiled(piece, style) ? ' tiled' : '');
+// For the frame of a poster, held sideways: how wide the art is (style.css). It is always at the left. Every look but
+// stripes is laid out as tiles are (art.ts isBoxed).
+export const heldAs = (piece: string, style: Style) => (isBoxed(piece, style) ? ' tiled' : '');
 
 // The art and the headline. Its one text label is the headline.
 export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
-  const P = style.palette, tiled = isTiled(piece, style);
+  const P = style.palette, tiled = isBoxed(piece, style); // tiles, or another look laid out as they are
   const svg = posterFrame(lines, style.low);
+  svg.setAttribute('data-look', lookOf(piece, style)); // for tests and pictures
   const art = posterPieces(piece, n, style);
   // One group for each piece: on tiles it has its tile, the front striped bishop its notch.
   // The inner group is fitted to the window; the outer one is free to slide in.
@@ -109,7 +111,8 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
 
   // Each piece stands in front of the one before and further along, so it comes from that side and crosses nothing.
   // Held sideways they come from the side of the window, the left, and never pass behind the words.
-  // Tiles arrive row by row from the bottom, each with its piece.
+  // Tiles arrive row by row from the bottom, each with its piece, and so do the other looks in their box: Parade's and
+  // Sixteen's pieces, Board's squares each with its piece, and Bands' bands, with the piece cut out of them last.
   const arriving = pieces.map((g, at) => ({ g, nth: art.pieces[at]!.nth })).sort((a, b) => a.nth - b.nth).map((p) => p.g);
   if (key && isNew(key)) queueMicrotask(() => {
     const beside = sideways(svg);
@@ -151,7 +154,15 @@ export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, high: n
 
 function artBeside(svg: SVGElement, box: DOMRect, piece: string, n: number, style: Style): string {
   const foot = style.low ? 432 : 640, H = box.height;
-  if (isTiled(piece, style)) return tilesBeside(svg, box, foot, TILES_H).tf;
+  if (isBoxed(piece, style)) {
+    // Parade and Sixteen are pieces standing apart, not blocks of colour, so they keep the margin of striped art at the
+    // top, TOP_PX, rather than reaching the edge of the window as tiles do.
+    const look = lookOf(piece, style);
+    if (look !== 'parade' && look !== 'sixteen') return tilesBeside(svg, box, foot, TILES_H).tf;
+    const k = Math.min((H - TOP_PX) / TILES_H, roomBeside(svg, box) / 390);
+    sheetMeets(svg, 390 * k);
+    return `translate(0 ${(H - foot * k).toFixed(2)}) scale(${k.toFixed(5)})`;
+  }
   const room = roomBeside(svg, box), margin = sideMargin(svg);
   let left: number, right: number; // of all the pieces together, as the kit draws them before it flips them
   if (piece === 'n') [left, right] = [noseOf(n), noseOf(n) + knightStep(n) * (n - 1) + KNIGHT];

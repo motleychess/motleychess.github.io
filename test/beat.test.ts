@@ -365,6 +365,9 @@ describe('colours of results', () => {
       for (const c of [style.palette.bg, art!.fill]) expect(contrast(art!.king, c), P.name).toBeGreaterThan(1.9);
     });
   });
+  test('on a lost or won dare, Sixteen shows only the pieces held: no colour of the set is quiet beside the new background', () => {
+    for (const P of PALETTES) for (const D of [lostPalette(P), wonPalette(P)]) expect(D.tone, P.name).toBe(D.bg);
+  });
   test('a won dare never has the background of a lost one', () => {
     for (const P of PALETTES) expect(wonPalette(P).bg, P.name).not.toBe(lostPalette(P).bg);
     expect(wonPalette(PALETTES[1]!)).toMatchObject({ bg: '#ffffff', ink: '#0e1145' });
