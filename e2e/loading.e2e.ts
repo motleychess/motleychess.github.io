@@ -9,15 +9,17 @@ const SCRIPT = '**/assets/index-*.js', STYLE = '**/assets/*.css';
 const on = (page: Page, iso: string) => page.clock.setFixedTime(new Date(`${iso}T12:00:00`));
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
-interface Seen { tile: number; turned: number; colour: string; bar: string; at: number }
+interface Seen { tile: number; turned: number; sunk: number; colour: string; bar: string; at: number }
 /** Notes the moment the colour starts to fill the screen: from which tile, over how many pieces, in what colour. */
 const watchEnd = (page: Page) => page.addInitScript(() => {
   new MutationObserver((_, me) => {
     const wipe = document.querySelector<HTMLElement>('#loading .wipe');
     if (!wipe) return;
     me.disconnect();
-    const tiles = [...document.querySelectorAll('#loading .t')];
-    (window as unknown as { seen: Seen }).seen = { tile: tiles.findIndex((t) => t.classList.contains('gone')), turned: tiles.filter((t) => t.classList.contains('turned')).length,
+    const tiles = [...document.querySelectorAll('#loading .t')], piece = document.querySelector('#loading .gone .p')!;
+    // How far the piece has sunk out of its tile, from 0 to 1.
+    const sunk = new DOMMatrix(getComputedStyle(piece).transform).f / piece.parentElement!.clientHeight;
+    (window as unknown as { seen: Seen }).seen = { tile: tiles.findIndex((t) => t.classList.contains('gone')), turned: tiles.filter((t) => t.classList.contains('turned')).length, sunk,
       colour: wipe.style.background, bar: document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content, at: performance.now() };
   }).observe(document, { childList: true, subtree: true });
 });
@@ -48,6 +50,7 @@ for (const [what, iso, url, name, screen] of [
     const tile = TILES.findIndex((n) => rgb(bg(n)) === shown);
     expect(end.tile).toBe(tile < 0 ? 5 : tile);
     expect(end.turned, 'leaves on the pieces').toBe(6);
+    expect(end.sunk, 'the tile empties first').toBeGreaterThan(0.5);
     expect(end.at, 'plays in full').toBeGreaterThan(2100);
     expect(end.at, 'and takes about three seconds').toBeLessThan(6000); // with room for a slow test machine
     expect(rgb(end.bar)).toBe(shown);

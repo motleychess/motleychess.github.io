@@ -28,7 +28,7 @@ html { background: #111114; }
 #loading .t.in { transform: none; }
 #loading svg { position: absolute; left: 0; top: 0; width: calc(100% - var(--right)); height: calc(100% - var(--below)); transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
 #loading .t .p { top: 1px; } /* a foot reaches just past its tile, which cuts it off, so none of the tile shows under it */
-#loading .p, #loading .gone .p { transform: translateY(101%); }
+#loading .p, #loading .t.gone .p { transform: translateY(101%); }
 #loading .turned .l { transform: translateY(-115%); }
 #loading .turned .p { transform: none; }
 #loading .wipe { position: absolute; }
