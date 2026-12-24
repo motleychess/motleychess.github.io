@@ -1,7 +1,8 @@
 // Result posters, shared by all modes: the art, a low headline, a note and the buttons.
-import { drawShape, headBeside, headline, placeHeadline, roomBeside, sideMargin, tileScale, tilesBeside } from './poster';
+import { drawShape, headBeside, headline, placeHeadline, roomBeside, sideMargin, tileScale, tilesBeside, UNDER_ROW } from './poster';
 import { onResize, sideways } from './sideways';
 import { drawArt, GROUND, HEAD, mateArt, type ArtBox, type ResultArt } from './result-art';
+import { TILES_H } from './art';
 import { button, buttonRow } from './controls';
 import { shareButton } from './share-button';
 import { h, s } from './dom';
@@ -75,7 +76,7 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
       if (x1 > L && x0 < R && y1 > T && y0 < B) rises = false;
     }
   }
-  if (!rises) a = placed(P.top, D + GAP);
+  if (!rises) a = placed(P.top, D + (P.tiles === TILES_H ? UNDER_ROW / u : GAP)); // Sundays as tiled posters
   a = P.tiles ? tileScale(a, u) : Math.min(a, wide);
   svg.setAttribute('viewBox', `0 0 390 ${H.toFixed(2)}`);
   art.setAttribute('transform', `translate(195 ${ground.toFixed(2)}) scale(${a.toFixed(4)}) translate(-195 ${-GROUND})`);
@@ -86,7 +87,7 @@ function fit(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, row: HTMLE
 function fitSideways(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, box: DOMRect, P: ArtBox) {
   svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
   headBeside(svg, box, head);
-  if (P.tiles) return art.setAttribute('transform', tilesBeside(svg, box, GROUND).tf);
+  if (P.tiles) return art.setAttribute('transform', tilesBeside(svg, box, GROUND, P.tiles).tf);
   const { x, y, width, height } = art.getBBox(); // without its own transform
   const room = roomBeside(svg, box, false), margin = sideMargin(svg);
   const k = Math.min((box.height - 11) / height, (room - margin) / width);
@@ -125,6 +126,7 @@ export function resultFrame({ row, lines, ink, picture: p, note, actions }: Resu
     svg = s('svg', { viewBox: `0 0 390 ${HEAD + HEAD_H}`, class: 'solved-art', role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: 'xMidYMax meet' });
     const head = headline(lines, HEAD, ink) as SVGGElement;
     svg.append(p.art, head);
+    if (p.box.tiles === TILES_H) held = ' tiled';
     onResize(svg, () => fit(svg as SVGSVGElement, p.art as SVGGElement, head, row, p.box));
   } else {
     svg = p;

@@ -266,9 +266,9 @@ for (const [iso, what] of [['2027-01-05T12:00:00', 'seven pawns on tiles'], ['20
   });
 }
 
-/** The top of the tiles, in px from the top of the window. Tiles have straight sides only, pieces do not. */
+/** The top of the tiles, in px from the top of the window. Tiles, and only they, reach 1 unit under others from a corner. */
 const tilesTop = (page: Page) => art(page).evaluate((el) => Math.min(...[...el.querySelectorAll('path[data-bare]')]
-  .filter((p) => /^M\S+ \S+H.*H\S+z$/.test(p.getAttribute('data-bare')!)).map((p) => p.getBoundingClientRect().top)));
+  .filter((p) => /l-?1 1/.test(p.getAttribute('data-bare')!)).map((p) => p.getBoundingClientRect().top)));
 
 test('a high headline keeps 14 from the tiles, also below its longest letters', async ({ page }) => {
   await calm(page);
@@ -298,7 +298,7 @@ test('held sideways, tiles fill the height or clearly keep a margin above', asyn
   }
 });
 
-test('tiles slide in without the parts that reach under others, and have them at rest', async ({ page }) => {
+test('tiles slide in with hardly anything reaching under others, and have all of it at rest', async ({ page }) => {
   const parts = () => page.evaluate(() => {
     const all = [...document.querySelectorAll('path[data-bare]')];
     return { all: all.length, bare: all.filter((p) => p.getAttribute('d') === p.getAttribute('data-bare')).length, moving: document.getAnimations().length > 0 };
@@ -375,4 +375,20 @@ test('Reroll pressed again and again during the slide leaves whole posters', asy
   }
   await expect.poll(() => page.evaluate(() => [document.getAnimations().length, [...document.querySelectorAll('path[data-bare]')].filter((p) => p.getAttribute('d') === p.getAttribute('data-bare')).length])).toEqual([0, 0]);
   await right(page, 'after eight rerolls');
+});
+
+test('on the wall the tiles of Sundays and other days begin and end at the same height', async ({ page }) => {
+  await calm(page, '2027-01-31T12:00:00');
+  for (const size of [UPRIGHT, { width: 412, height: 915 }, SIDE]) {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await btn(page, 'Poster wall').click();
+    await expectScreen(page, 'wall');
+    const tops = await page.locator('button.tile').evaluateAll((all) => all.flatMap((tile) => {
+      const grid = [...tile.querySelectorAll('path[data-bare]')].filter((p) => /l-?1 1/.test(p.getAttribute('data-bare')!));
+      return grid.length ? [Math.min(...grid.map((p) => p.getBoundingClientRect().top)) - tile.getBoundingClientRect().top] : [];
+    }));
+    expect(tops.length).toBeGreaterThan(9);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(0.5);
+  }
 });

@@ -290,6 +290,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   padding: 0 clamp(6px, calc(min(100vw, 430px) * 0.0571 - 12.3px), 10px); }
 .tile-head > * { flex: none; }
 .tile-art { position: absolute; left: 0; bottom: 1px; width: calc(100% - 1px); height: auto; aspect-ratio: 130 / 146; overflow: visible; }
+.snapped .tile-art { aspect-ratio: auto; height: var(--art-high); } /* the same in every column, so all tiles begin on one line */
 /* Two rings, in the set's text and background colours, so one of them always stands out from the art. */
 .tile:focus-visible { outline: none; }
 .tile:focus-visible::after { content: ''; position: absolute; inset: 0 1px 1px 0; border: 4px solid var(--ink); outline: 3px solid var(--bg); outline-offset: -7px; }

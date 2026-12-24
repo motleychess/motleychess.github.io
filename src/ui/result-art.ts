@@ -8,8 +8,8 @@ import type { Shape } from './art';
 export const HEAD = 446, GROUND = 432;
 
 // The top of the art, and the span (x0 to x1) of whatever rises above the date row's bottom.
-// tiles: it runs from side to side.
-export interface ArtBox { top: number; rise: [number, number] | null; tiles?: true }
+// tiles: it runs from side to side, and is this high.
+export interface ArtBox { top: number; rise: [number, number] | null; tiles?: number }
 export interface ResultArt { shapes: Shape[]; box: ArtBox }
 
 const pieceShape = (t: string, fill: string, tf: string): Shape =>
@@ -42,7 +42,7 @@ export function mateArt(piece: string, fill: string, king: string): ResultArt {
 
 // A draw: two kings of the same size, in one of three pictures (drawLook). For the colours see drawColours.
 export function drawArt(yours: string, theirs: string, moves: number): ResultArt {
-  const look = drawLook(moves), box: ArtBox = { top: 60, rise: null, tiles: true };
+  const look = drawLook(moves), box: ArtBox = { top: 60, rise: null, tiles: 372 };
   // Both have fallen.
   if (look === 0) return { box: { top: 60, rise: null }, shapes: [fallenKing(yours, 18, 60, 1.34), fallenKing(theirs, 372, 432, 1.34, true)] };
   // Two tiles. The first reaches a little way under the second, starting 1 unit in from the corners, and where a foot

@@ -20,7 +20,7 @@ type Palette = (typeof PALETTES)[number];
 // A tile shows the poster's art at one third of its size, from side to side, standing on the tile's foot.
 function tileArt(d: WallDay): SVGElement {
   const foot = d.kind === 'daily' && d.style.low ? 432 : 640;
-  const art = d.kind === 'sunday' ? [gridArt(d.pieces, d.artDay, d.lit, 268, true)]
+  const art = d.kind === 'sunday' ? [gridArt(d.pieces, d.artDay, d.lit, 280, true)]
     : posterPieces(d.piece, d.n, d.style, true).pieces.flatMap((p) => p.shapes).map(drawShape);
   return s('svg', { viewBox: `0 ${foot - 438} 390 438`, class: 'tile-art', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMax slice' }, ...art);
 }
@@ -146,11 +146,13 @@ export const wall: Screen<WallParams | null> = {
       area.removeAttribute('style');
       const ratio = window.devicePixelRatio || 1, px = Number.isInteger(ratio) ? 1 : ratio; // whole CSS px where those are whole too
       const snap = (v: number) => Math.round(v * px) / px;
-      const tracks = (count: number, size: number) => Array.from({ length: count }, (_, i) => `${snap((i + 1) * size) - snap(i * size)}px`).join(' ');
+      const tracks = (count: number, size: number) => Array.from({ length: count }, (_, i) => snap((i + 1) * size) - snap(i * size));
       const columns = getComputedStyle(list).gridTemplateColumns.split(' ').length, row = snap(first.getBoundingClientRect().height);
       first.style.gridColumnStart = `var(--from-${columns})`;
       const top = area.getBoundingClientRect().top + window.scrollY;
-      list.style.gridTemplateColumns = tracks(columns, area.clientWidth / columns);
+      const wide = tracks(columns, area.clientWidth / columns);
+      list.style.gridTemplateColumns = wide.map((w) => `${w}px`).join(' ');
+      list.style.setProperty('--art-high', `${(Math.max(...wide) * 146) / 130}px`); // the art fits the widest column
       list.style.gridAutoRows = `${row}px`;
       let above = 0;
       if (scrolls()) {

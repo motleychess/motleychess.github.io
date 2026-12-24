@@ -14,7 +14,7 @@ const ANTON = 'Anton, Impact, sans-serif';
 
 // Poster units. The poster ends at 640 and the foot starts below it. A low headline ends at 658, so that whole poster
 // moves up by 18. Under a high one everything is placed as in design/shared-images: the headline starts at 40, or 32 on
-// Sundays, whose grid starts at 262.
+// Sundays, whose grid starts at 274.
 const LOW_UP = 18;
 const TEXT = { size: 16, left: 18, right: 372, line1: 664.5, line2: 682.5 };
 
@@ -82,7 +82,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, card: ShareCard) {
   ctx.translate(0, -up);
   ctx.textAlign = 'center';
   if (art.kind === 'run') putResult(ctx, art.art ? mateArt(art.art.piece, art.art.fill, art.art.king) : drawArt(...art.draw!));
-  else putPoster(ctx, art.kind === 'daily' ? posterPieces(art.piece, art.n, art.style, true) : sundayPieces(art.pieces, art.artDay, true, 262, true));
+  else putPoster(ctx, art.kind === 'daily' ? posterPieces(art.piece, art.n, art.style, true) : sundayPieces(art.pieces, art.artDay, true, 274, true));
   ctx.restore();
 
   const m = TABLE[lines.join('|')];

@@ -81,7 +81,7 @@ export function openSheet(screen: HTMLElement, { title, body, actions, from, cov
   const onBack = () => {
     step = false;
     window.removeEventListener('popstate', onBack);
-    if (open) sheet.close();
+    if (open) { sheet.close(); end(); } // at once: the close event comes later, and would take the focus back from where Tab has moved it
   };
   sheet.addEventListener('cancel', (e) => { if (step) { e.preventDefault(); leave(); } }); // Escape
 

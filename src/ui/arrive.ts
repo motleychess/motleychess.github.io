@@ -13,8 +13,8 @@ export function isNew(key: string): boolean {
 
 // from: how far to the right they start, in poster units (negative for the left). They only move sideways, so they
 // never cross the headline, and the poster's own frame hides what is outside it. The elements themselves are not
-// moved, so at any moment the poster can be pressed, resized or left. Until all have arrived, tiles go without the parts
-// that reach under each other (data-bare, from ui/art.ts), which would show beside them on the way.
+// moved, so at any moment the poster can be pressed, resized or left. Until all have arrived, tiles reach just 1
+// unit under each other (data-bare, from ui/art.ts): enough to show no line, and too little to be seen on the way.
 export function slideIn(pieces: SVGElement[], from: number) {
   if (reducedMotion()) return;
   const paths = pieces.flatMap((p) => [...p.querySelectorAll<SVGElement>('[data-bare]')]), whole = paths.map((p) => p.getAttribute('d')!);

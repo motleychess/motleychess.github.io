@@ -573,10 +573,10 @@ describe('the samples match the pictures', () => {
   });
   test('the art is the pictured grid: 1 knight 1, queen 2 rook, 2 1 knight', () => {
     const art = sundayArt(SAMPLE_PUZZLE, SAMPLE_ART_DAY, true), grid: string[] = Array(9).fill('');
-    for (const n of art.numbers) grid[(n.x - 65) / 130 + (3 * (n.y - 372)) / 124] = String(n.text);
+    for (const n of art.numbers) grid[(n.x - 65) / 130 + (3 * (n.y - 382)) / 120] = String(n.text);
     for (const p of art.paths) {
       const m = p.tf.match(/^translate\((\d+) (\d+)\)/);
-      if (m) grid[(Number(m[1]) - 8) / 130 + (3 * (Number(m[2]) - 278)) / 124] = Object.entries(SHAPES).find(([, d]) => d === p.d)![0];
+      if (m) grid[(Number(m[1]) - 10) / 130 + (3 * (Number(m[2]) - 290)) / 120] = Object.entries(SHAPES).find(([, d]) => d === p.d)![0];
     }
     expect(grid.join(' ')).toBe('1 n 1 q 2 r 2 1 n');
   });

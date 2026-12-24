@@ -2,7 +2,7 @@
 // or 664 with a low headline, whose block ends at 658. The armies then follow at 664.
 import { isTiled, SHAPES } from '../../kit/src/poster.js';
 import table from '../../kit/data/headlines.json';
-import { posterPieces, type Shape } from './art';
+import { posterPieces, TILES_H, type Shape } from './art';
 import { slideIn, isNew } from './arrive';
 import { s } from './dom';
 import { onResize, sideways } from './sideways';
@@ -43,7 +43,8 @@ export interface PosterOpts { piece: string; n: number; style: Style; lines: [st
 // Tiles are 360 high instead of 372: 280 to 640, or 72 to 432.
 const HEAD_H = 218; // from the top of a low headline to the bottom of its frame
 const GAP = 14; // between the art and a low headline
-const ROW = 52, OVER = 4, UNDER_ROW = 2; // px: the words and icons of the mode row end at 40, and the row itself at 52. Pieces may stand OVER it, tiles start UNDER_ROW
+const ROW = 52, OVER = 4; // px: the words and icons of the mode row end at 40, and the row itself at 52. Pieces may reach 4 into it
+export const UNDER_ROW = 2; // px: tiles start this far below it
 // Highest point of each striped piece in the low layout, and of tiles; 208 lower in the high one.
 const TOP: Record<string, number> = { n: 68, b: 71, p: 75, q: 64 }, TILES_TOP = 72;
 
@@ -118,7 +119,7 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
 
 // ---- Held sideways: the art on one side of the window, the words on the other. style.css places the words.
 
-const BAND = 372, TILES = 360; // the height of the art, which fills the window, and of tiled posters
+const BAND = 372; // the height of the art, which fills the window. Tiles: TILES_H
 const CLEAR = 12; // px between the art and the words, at least
 // The left and right ends of the first piece when it stands in the middle, and the room for the others beside it, in
 // poster units. (Tiles: see tilesBeside. Knights: see noseOf.)
@@ -137,7 +138,7 @@ const sheetMeets = (svg: SVGElement, px: number) => svg.closest<HTMLElement>('.f
 
 // Tiles and Sundays fill the height, whole, from the outer side. foot: the poster line they stand on. high: their height.
 // Where the words leave too little room for that, they keep the margin at the top too: a thin strip would look like a mistake.
-export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, flip = false, high = BAND) {
+export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, high: number, flip = false) {
   let k = Math.min(box.height / high, roomBeside(svg, box, flip) / 390);
   const strip = box.height - high * k;
   if (strip > 0.5 && strip < SIDE) k = (box.height - SIDE) / high;
@@ -147,7 +148,7 @@ export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, flip = 
 
 function artBeside(svg: SVGElement, box: DOMRect, piece: string, n: number, style: Style): string {
   const { flip } = style, foot = style.low ? 432 : 640, W = box.width, H = box.height;
-  if (isTiled(piece, style)) return tilesBeside(svg, box, foot, flip, TILES).tf;
+  if (isTiled(piece, style)) return tilesBeside(svg, box, foot, TILES_H, flip).tf;
   const room = roomBeside(svg, box, flip), margin = sideMargin(svg);
   let left: number, right: number; // of all the pieces together
   if (piece === 'n') [left, right] = [noseOf(n), noseOf(n) + knightStep(n) * (n - 1) + KNIGHT];
