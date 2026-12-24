@@ -4,7 +4,7 @@
 // That is then done to the latest saved hunt, so two tabs add to each other's work. If another tab has made it
 // impossible, nothing happens and nothing is charged; the returned state shows the latest hunt.
 import { armyOf, check, clues, look, SIZE } from '../../kit/src/hidden.js';
-import { puzzleOf, today, type Piece, type SundayPuzzle } from './daily';
+import { puzzleOf, styleOfDay, today, type Piece, type SundayPuzzle } from './daily';
 import { cap, countStreak, inWords, NAMES, streakNote, streakNow } from './puzzle';
 import { createStore, store, type DayResult, type Store } from '../store';
 
@@ -370,7 +370,7 @@ export function foundNote(r: FoundParams): string[] {
 
 // The pictures use a made-up puzzle, not the one for 10 January 2027.
 export const SAMPLE_SUNDAY = 20828;
-export const SAMPLE_PUZZLE: SundayPuzzle = { kind: 'sunday', day: SAMPLE_SUNDAY, pieces: 'qrnn', at: [9, 25, 13, 28], open: [0, 14, 23, 32], par: 10 };
+export const SAMPLE_PUZZLE: SundayPuzzle = { kind: 'sunday', day: SAMPLE_SUNDAY, pieces: 'qrnn', at: [9, 25, 13, 28], open: [0, 14, 23, 32], par: 10, style: styleOfDay(SAMPLE_SUNDAY) };
 // No order of these pieces gives the pictured poster on day 20828; the art for this day number does.
 export const SAMPLE_ART_DAY = 21014;
 

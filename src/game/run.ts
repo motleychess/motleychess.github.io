@@ -10,9 +10,9 @@ import { VALUE, apply, ending, inCheck, allMoves } from '../../kit/src/chess.js'
 import { PALETTES, rng } from '../../kit/src/poster.js';
 import type { Route } from '../router';
 import { createStore, store, type Saved, type Store } from '../store';
-import { boardLook, featured, styleOf, type BoardLook, type Lines, type Look } from './beat';
-import type { Piece, Style } from './daily';
-import { newGame, points, reroll, restore, save, startBoard, type Game, type SavedGame } from './game';
+import { artOf, boardLook, featured, styleOf, type BoardLook, type Lines, type Look } from './beat';
+import { styleOfDay, type Piece, type Style } from './daily';
+import { newGame, points, reroll, rerollDay, restore, save, startBoard, type Game, type SavedGame } from './game';
 import { drawColours, lostKing, lostPalette } from './palettes';
 import { cap, inWords, NAMES, type Cell, type Move } from './puzzle';
 
@@ -22,7 +22,7 @@ export interface RunAt { seed: number; round: number; sample?: true; picked?: nu
 
 export interface Run {
   seed: number; // every deal and offer comes from this and the round
-  look: Look; // the colours and direction of the whole run; the headline is always high
+  look: Look; // the colours, art and direction of the whole run; the headline is always high
   round: number;
   score: number; // of the rounds won so far
   double: boolean; // this round counts twice, after taking none
@@ -109,8 +109,8 @@ const begin = (seed: number, round: number, mine: Cell[]) => newGame(against(min
 
 // "Round one starts with a normal 16-piece random army": the player's side of one of the kit's random deals.
 function firstRound(seed: number): Run {
-  const { board, style } = reroll(seed), mine = (board as Cell[]).map((p, i) => (i < 48 ? null : p));
-  const look = { paletteIndex: PALETTES.indexOf(style.palette!), flip: style.flip, low: false };
+  const { board, piece } = reroll(seed), mine = (board as Cell[]).map((p, i) => (i < 48 ? null : p)), style = styleOfDay(rerollDay(seed), piece);
+  const look = { paletteIndex: PALETTES.indexOf(style.palette), flip: style.flip, low: false, art: style.look! };
   return { seed, look, round: 1, score: 0, double: false, army: yours(mine), lost: '', game: begin(seed, 1, mine) };
 }
 
@@ -139,7 +139,8 @@ function read(record: Pick<Saved, 'run'>): Run | null {
   const won = raw.game ? round - 1 : round, least = won * (won + 1) / 2;
   if (!Number.isInteger(score) || score < least || score > Math.max(0, 2 * least - 1)) return null;
   if (typeof double !== 'boolean' || (double && (round === 1 || !raw.game))) return null;
-  const run = { seed, look: { paletteIndex: look.paletteIndex!, flip: look.flip, low: false }, round, score, double, army, lost };
+  // A run saved before step 10 has no art: stripes, as then (and so tiles for rooks). Runs never saved tiles.
+  const run = { seed, look: { paletteIndex: look.paletteIndex!, flip: look.flip, low: false, art: artOf({ art: look.art }) }, round, score, double, army, lost };
   if (raw.game === null) return { ...run, game: null };
   const game = restore(raw.game);
   if (!game || game.end || game.undoAllowed) return null;
@@ -322,7 +323,7 @@ export function endView({ look, round, score, best, piece, left, moves, resigned
 
 // --- Sample data for /?screen=<name>, matching design/screens/ --------------------------------
 
-const VERMILION: Look = { paletteIndex: 3, flip: false, low: false };
+const VERMILION: Look = { paletteIndex: 3, flip: false, low: false, art: 'stripes' };
 const game = (theirs: string, mine: string) => newGame([...theirs, ...'.'.repeat(32), ...mine].map((c) => (c === '.' ? null : c)), { undo: false });
 const LOST = 'bbnnnnnppp';
 // The seeds only tell the samples apart, except the one of "Take one": it offers a rook, a bishop and a queen.

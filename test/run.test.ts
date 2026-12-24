@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import headlines from '../kit/data/headlines.json';
 import { allMoves, inCheck, matesNow } from '../kit/src/chess.js';
-import { PALETTES, rng } from '../kit/src/poster.js';
-import { featured } from '../src/game/beat';
+import { LOOKS, lookOf, PALETTES, rng } from '../kit/src/poster.js';
+import { featured, freshDeal } from '../src/game/beat';
 import { answer, newGame, play, points, reroll, startBoard, targets, ticket, type End, type Game } from '../src/game/game';
 import { createMatch, type Happened } from '../src/game/match';
 import type { Cell, Move } from '../src/game/puzzle';
@@ -458,18 +458,40 @@ describe('words', () => {
     for (const p of Object.values(SAMPLES)) expect(structuredClone(p)).toEqual(p); // history can hold them
   });
   test('the run’s own colours and direction, in every set', () => {
-    for (let paletteIndex = 0; paletteIndex < PALETTES.length; paletteIndex++) expect(roundView(run({ look: { paletteIndex, flip: true, low: false } })).style).toEqual({ palette: PALETTES[paletteIndex], flip: true, low: false, tiles: false });
-  });
-  test('"The Run always uses stripes", also where the deal it starts from has tiles', () => {
-    let tiled = 0;
-    for (let seed = 0; seed < 60; seed++) {
-      const s = memory(), at = deal(s, seed), one = runAt('run-start', at, s)!;
-      if (reroll(seed).style.tiles) tiled++;
-      expect(roundView(one).style.tiles).toBe(false);
-      s.update((d) => { const r = d.run.current as { look: object }; r.look = { ...r.look, tiles: true }; }); // nothing the site saves
-      expect(roundView(runAt('run-start', at, s)!).style.tiles).toBe(false);
+    for (let paletteIndex = 0; paletteIndex < PALETTES.length; paletteIndex++) for (const art of LOOKS) {
+      expect(roundView(run({ look: { paletteIndex, flip: true, low: false, art } })).style).toEqual({ palette: PALETTES[paletteIndex], flip: true, low: false, look: art, tiles: art === 'tiles' });
     }
-    expect(tiled).toBeGreaterThan(10);
-    expect(endView(SAMPLES['run-end']).style.tiles).toBeFalsy();
+  });
+  test('"The Run may now use every look": one look and one set last the whole run, and are saved with it', () => {
+    const arts = new Map<string, number>(), sets = new Set<number>();
+    for (let seed = 0; seed < 240; seed++) {
+      const s = memory(), at = deal(s, seed), one = runAt('run-start', at, s)!, { look } = one;
+      // The look of a reroll of the same seed, by the day rule.
+      expect(look.art).toBe(freshDeal(seed).look.art);
+      expect((s.get().run.current as { look: object }).look).toEqual(look);
+      arts.set(look.art!, (arts.get(look.art!) ?? 0) + 1);
+      sets.add(look.paletteIndex);
+      if (seed < 4) {
+        finish(at, s, 'won');
+        const to = takeOne(at, null, s), next = runAt('run-round', to.params as RunAt, s)!;
+        expect(next.round).toBe(2);
+        expect(next.look).toEqual(look);
+      }
+    }
+    expect([...arts.keys()].sort()).toEqual([...LOOKS].sort());
+    for (const n of arts.values()) expect(n).toBeGreaterThan(240 / 6 / 2);
+    expect(sets.size).toBe(PALETTES.length);
+  });
+  test('an old saved run, from before there were looks, still loads, with stripes (tiles for rooks, as the kit draws them)', () => {
+    const s = memory(), at = deal(s, 7), was = runAt('run-start', at, s)!;
+    s.update((d) => { const r = d.run.current as { look: { art?: string } }; delete r.look.art; });
+    const old = runAt('run-start', at, s)!;
+    expect(old).toEqual({ ...was, look: { ...was.look, art: 'stripes' } });
+    expect(roundView(old).style).toMatchObject({ look: 'stripes', tiles: false });
+    expect(lookOf('r', roundView(old).style)).toBe('tiles');
+    s.update((d) => { const r = d.run.current as { look: object }; r.look = { ...r.look, tiles: true }; }); // nothing the site ever saved
+    expect(runAt('run-start', at, s)!.look.art).toBe('stripes');
+    s.update((d) => { const r = d.run.current as { look: object }; r.look = { ...r.look, art: 'mosaic' }; });
+    expect(runAt('run-start', at, s)!.look.art).toBe('stripes');
   });
 });

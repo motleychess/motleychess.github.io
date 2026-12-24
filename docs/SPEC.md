@@ -406,10 +406,10 @@ A static site with no server. Vite with TypeScript and plain components, with no
 **Dare link.** Everything sits after the `#`, so it never reaches a server:
 
 ```
-#d=1.<16 letters: their army><16 letters: your army>.<moves>.<set><flip><low>.<name>
+#d=2.<16 letters: their army><16 letters: your army>.<moves>.<set><look><flip><low>.<name>
 ```
 
-The flip digit is 0 or 1, plus 2 when the poster has tiles. The leading 1 is the format version. The opponent’s rules are part of the challenge, so raise it whenever they change, and tell players when a link comes from an older version. Reject anything malformed, and show the sender’s name (12 characters at most, optional) as plain text only.
+The set is two digits, 00 to 17, its place in `PALETTES`. The look is one digit, 0 to 5, its place in `LOOKS` (stripes, tiles, parade, sixteen, bands, board). Flip and low are 0 or 1. The leading 2 is the format version: it has gone up once, and links of version 1 are no longer read. The opponent’s rules are part of the challenge, so raise it whenever they change, and tell players when a link comes from another version. Reject anything malformed, and show the sender’s name (12 characters at most, optional) as plain text only.
 
 **Saved data** stays in the browser’s local storage, as one versioned record:
 

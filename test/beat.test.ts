@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import headlines from '../kit/data/headlines.json';
 import { allMoves } from '../kit/src/chess.js';
-import { dealOfTheDay, PALETTES } from '../kit/src/poster.js';
+import { dealOfTheDay, LOOKS, PALETTES } from '../kit/src/poster.js';
 import {
   beatHome, boardOf, boardRoute, boardView, brokenView, cleanName, dareMessage, dealOfDay, featured, freshDeal, inProgress,
   linkRoute, nextDeal, posterRoute, posterView, resultRoute, resultView, sampleBoard, SAMPLES, savedMatch, saveMatch, sheetView, styleOf,
   type Dare, type Deal, type Result, type ResultName, type Table,
 } from '../src/game/beat';
-import { FIRST_DAY } from '../src/game/daily';
+import { FIRST_DAY, styleOfDay } from '../src/game/daily';
+import { decodeDare, encodeDare, LINK_VERSION } from '../src/game/link';
 import { drawLook, newGame, play, type End, type Game } from '../src/game/game';
 import { createMatch, type Happened, type Match } from '../src/game/match';
 import { contrast, drawColours, lostKing, lostPalette, wonPalette } from '../src/game/palettes';
@@ -43,7 +44,7 @@ describe('deals', () => {
       const kit = dealOfTheDay(day), d = dealOfDay(day);
       expect([d.piece, d.n, d.day]).toEqual([kit.piece, kit.n, day]);
       expect(boardOf(d)).toEqual(kit.board);
-      expect(styleOf(d)).toEqual(kit.style);
+      expect(styleOf(d)).toEqual(styleOfDay(day, kit.piece)); // the kit's armies, in the day rule's look
     }
     expect(featured('kqqrrrpppppppppp'.slice(0, 16))).toEqual({ piece: 'p', n: 10 });
   });
@@ -115,12 +116,15 @@ describe('the game in progress', () => {
     s.update((d) => { d.beat.game = good; });
     expect(savedMatch(s)).toMatchObject({ deal, dare: SAM });
   });
-  test('a game saved before there were tiles goes on, with stripes', () => {
-    const s = memory(), tiled: Deal = { ...deal, look: { ...deal.look, tiles: true } }, { match } = table({ deal: tiled }, s);
+  test('a game saved before there were looks goes on: with tiles if it had them, or else stripes', () => {
+    const s = memory(), sixteen: Deal = { ...deal, look: { ...deal.look, art: 'sixteen' } }, { match } = table({ deal: sixteen }, s);
     match.play(...first(match));
-    expect(savedMatch(s)!.deal).toEqual(tiled);
-    s.update((d) => { delete (d.beat.game as { deal: Deal }).deal.look.tiles; });
-    expect(savedMatch(s)).toEqual({ game: match.game, deal: { ...deal, look: { ...deal.look, tiles: false } } });
+    expect(savedMatch(s)!.deal).toEqual(sixteen);
+    type Old = { deal: { look: { art?: string; tiles?: boolean } } };
+    s.update((d) => { const l = (d.beat.game as Old).deal.look; delete l.art; l.tiles = true; });
+    expect(savedMatch(s)).toEqual({ game: match.game, deal: { ...deal, look: { ...deal.look, art: 'tiles' } } });
+    s.update((d) => { delete (d.beat.game as Old).deal.look.tiles; });
+    expect(savedMatch(s)).toEqual({ game: match.game, deal: { ...deal, look: { ...deal.look, art: 'stripes' } } });
   });
   test('a finished game is forgotten, and the best win on each deal is kept', () => {
     const s = memory();
@@ -191,7 +195,8 @@ describe('dare links', () => {
     expect(text).toBe('I won this deal in 24 moves. Can you beat it?');
     expect(link(deal, '', 1).text).toBe('I won this deal in 1 move. Can you beat it?');
     expect(url).toBe('https://motleychess.github.io/' + good);
-    expect(good).toBe(`#d=${OPPONENT_VERSION}.${deal.armies}.24.${look}.Sam`);
+    expect(good).toBe(`#d=2.${deal.armies}.24.${look}.Sam`);
+    expect(look).toHaveLength(5); // set (two digits), look, flip, low
   });
   test('"a link opened on a second phone gives the same armies and colours, and the same moves get the same replies"', async () => {
     const mine = { deal: freshDeal(99) }, one = table(mine, memory());
@@ -206,17 +211,31 @@ describe('dare links', () => {
     }
     expect(two.seen.map((x) => x.move)).toEqual(one.seen.map((x) => x.move));
   });
-  test('the look goes with the link: tiles too, and a link from before there were tiles has stripes', () => {
+  test('"It must hold 18 sets and 6 looks plus flip and low": every one goes there and back', () => {
     const lookOf = (h: string) => (linkRoute(h)!.params as Table).deal.look;
-    for (const flip of [false, true]) for (const low of [false, true]) for (const tiles of [false, true]) {
-      const sent = { ...deal, look: { paletteIndex: 7, flip, low, tiles } }, h = hash(link(sent, 'Sam').url);
-      expect(h).toContain(`.24.7${+flip + 2 * +tiles}${+low}.Sam`);
-      expect(lookOf(h)).toEqual(sent.look);
-      // The results of a dare keep the look, and so does the dare sent back.
-      expect(resultView('dare-won', { deal: sent, moves: 21, piece: 'q', dare: SAM }).style).toMatchObject({ flip, tiles });
-    }
-    expect(lookOf(good.replace(look, '300'))).toEqual({ paletteIndex: 3, flip: false, low: false, tiles: false });
-    expect(lookOf(good.replace(look, '311'))).toEqual({ paletteIndex: 3, flip: true, low: true, tiles: false });
+    PALETTES.forEach((P, paletteIndex) => LOOKS.forEach((art, a) => {
+      for (const flip of [false, true]) for (const low of [false, true]) {
+        const sent = { ...deal, look: { paletteIndex, flip, low, art } }, h = hash(link(sent, 'Sam').url);
+        expect(h, P.name).toContain(`.24.${String(paletteIndex).padStart(2, '0')}${a}${+flip}${+low}.Sam`);
+        expect(lookOf(h), P.name).toEqual(sent.look);
+        expect(styleOf(sent)).toMatchObject({ palette: P, look: art, tiles: art === 'tiles' });
+        // The results of a dare keep the look, and so does the dare sent back.
+        expect(resultView('dare-won', { deal: sent, moves: 21, piece: 'q', dare: SAM }).style).toMatchObject({ flip, look: art, tiles: art === 'tiles' });
+      }
+    }));
+    // The codec on its own: board, count, name and look come back as sent.
+    const sent = { board: boardOf(deal), moves: 7, paletteIndex: 17, art: 'board' as const, flip: true, low: false, name: 'Zoë <b>' };
+    expect(decodeDare(encodeDare(sent))).toEqual(sent);
+  });
+  test('a version 1 link, from before step 10, is not read: "Broken link" says it comes from another version', () => {
+    const v1 = `#d=1.${armies}.24.721.Sam`, before = linkRoute(v1);
+    expect(before).toEqual({ name: 'dare-broken', params: { why: 'version' } });
+    expect(why(`#d=1.${armies}.24.1721.Sam`)).toBe('version'); // even one that would fit the new format
+    expect(decodeDare(`#d=1.${armies}.24.07211.Sam`)).toBeNull();
+    expect(brokenView({ why: 'version' }).note[0]).toMatch(/another version of the game/);
+    // SPEC: the version goes up when the opponent's rules change, and went up for this format.
+    expect(LINK_VERSION).toBe(2);
+    expect(LINK_VERSION).toBe(OPPONENT_VERSION + 1);
   });
   test('the name is optional, 12 characters at most, and comes back as it was sent', () => {
     for (const [sent, got] of [['', ''], ['   ', ''], ['J.R.', 'J.R.'], ['Zoë 🐴', 'Zoë 🐴'], ['Maximiliana Rose', 'Maximiliana'], ['<b>Sam</b>', '<b>Sam</b>'], ['50% & #1', '50% & #1'], ['🐴'.repeat(14), '🐴'.repeat(12)]] as const) {
@@ -234,13 +253,15 @@ describe('dare links', () => {
   });
   test('"Reject anything malformed"', () => {
     const swap = (from: string, to: string) => good.replace(from, to);
-    for (const h of ['#d', '#d=', '#d=1', '#d=1.', '#dare', good.slice(0, 20), good.slice(0, 40), good + '.x', good + '%E0%A4%A', swap(armies, armies.slice(1)),
+    for (const h of ['#d', '#d=', '#d=2', '#d=2.', '#dare', good.slice(0, 20), good.slice(0, 40), good + '.x', good + '%E0%A4%A', swap(armies, armies.slice(1)),
       swap(armies, armies.replace('k', 'q')), swap(armies, armies.toUpperCase()), swap('.24.', '.0.'), swap('.24.', '.100.'), swap('.24.', '.2x.'),
-      swap(look, '900'), swap(look, '1200'), swap(look, '040'), swap(armies, 'pppp' + 'k' + 'ppppppppppp' + 'q'.repeat(12) + 'k' + 'qqq')]) expect(why(h), h).toBe('broken');
+      swap(look, '1800'), swap(look, '9900'), swap(look, '00600'), swap(look, '00020'), swap(look, '00002'), swap(look, '0000'), swap(look, '000000'),
+      swap(look, '700'), swap(look, '7a00'), swap(armies, 'pppp' + 'k' + 'ppppppppppp' + 'q'.repeat(12) + 'k' + 'qqq')]) expect(why(h), h).toBe('broken');
     // A poster draws 12 of a piece at most.
     expect(why(swap(armies, 'rnbqkbnr' + 'pppppppp' + 'pppppppp' + 'ppppkbrq'))).toBe('dare-open');
     expect(why(swap(armies, 'rnbqkbnr' + 'pppppppp' + 'pppppppp' + 'ppppkpbr'))).toBe('broken');
-    expect(why(swap('d=1', 'd=2'))).toBe('version');
+    expect(why(swap(look, '17500'))).toBe('dare-open'); // the last set and the last look
+    for (const v of ['d=1', 'd=3', 'd=10']) expect(why(swap('d=2', v)), v).toBe('version');
     expect(brokenView({ why: 'version' }).note[0]).toMatch(/another version of the game/);
   });
   test('samples come first, and other hashes are ignored', () => {
@@ -333,7 +354,11 @@ describe('colours of results', () => {
     }
   });
   test('the fallen king of a lost game stands out from the piece that won and from the background', () => {
-    expect(PALETTES.map(lostKing)).toEqual(['#ffffff', '#e2431f', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#b3123a', '#ff5a36', '#e2231a']);
+    expect(PALETTES.map(lostKing)).toEqual([
+      '#ffffff', '#e2431f', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#b3123a', '#ff5a36', '#e2231a',
+      // Lilac and Mint: none of white and the inks reaches 1.9, so the dark board square
+      '#806ad4', '#368767', '#ffffff', '#e2431f', '#2f9e5a', '#e2231a', '#ffffff', '#ffffff', '#ffffff',
+    ]);
     PALETTES.forEach((P, paletteIndex) => {
       const { style, art } = resultView('beat-lost', { ...SAMPLES['beat-lost'], deal: { ...SAMPLES['beat-lost'].deal, look: { paletteIndex, flip: false, low: false } } });
       expect(art!.king, P.name).toBe(lostKing(P));

@@ -7,10 +7,10 @@ import { dailyCard, siteAddress, sundayCard } from '../src/game/share';
 
 const HERE = 'https://motleychess.github.io/?screen=daily-solved#d=1';
 
-test('a weekday, as in share-daily.png', () => {
+test('a weekday, as in share-daily.png, but in the set of the step 10 day rule', () => {
   expect(dailyCard(SAMPLE_SOLVED, HERE)).toMatchObject({
     lines: ['Six', 'knights'],
-    art: { kind: 'daily', piece: 'n', n: 6, style: { palette: { name: 'Green' } } },
+    art: { kind: 'daily', piece: 'n', n: 6, style: { palette: { name: 'Plum' } } },
     foot: { left: 'Mate in two. Second try.', right: '9 January', below: 'Motley Chess, motleychess.github.io' },
     text: 'Motley Chess, 9 January: Second try.',
     url: 'https://motleychess.github.io/',

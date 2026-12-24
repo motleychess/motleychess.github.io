@@ -41,7 +41,8 @@ export function panelOrder(P: Palette): number[] {
 }
 
 // The colour of the name and the piece on panel k of "Take one", which has the set's colour inks[k]: the one that reads
-// best. But a panel in the button's colour looks like the button, as in run-pick.png, unless the piece would then be the
+// best. On three panels no colour of the set reaches 4.5 to 1 (Yellow's red, Peach's red, Lemon's green): this best is
+// then 4.15 to 4.42, enough for the name, which is large bold text. But a panel in the button's colour looks like the button, as in run-pick.png, unless the piece would then be the
 // colour of the ground it stands on.
 export function panelInk(P: Palette, k: number): string {
   const panel = P.inks[k]!;

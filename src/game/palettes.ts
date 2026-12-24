@@ -35,20 +35,26 @@ export function lostPalette(P: Palette): Palette {
   return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art) };
 }
 
-// Your king when you have lost. He lies in front of the piece that beat him, so of white and the set's own colours he
-// takes the one that stands out most from both that piece and the background. P: the set itself, not its lostPalette.
+// Your king when you have lost. He lies in front of the piece that beat him, so of white and the set's own inks he
+// takes the one that stands out most from both that piece and the background. Where none reaches KING_LEAST (Lilac,
+// Mint), the board squares join in. P: the set itself, not its lostPalette.
+export const KING_LEAST = 1.9;
 export function lostKing(P: Palette): string {
   const { bg, inks: [piece] } = lostPalette(P), least = (c: string) => Math.min(contrast(c, bg), contrast(c, piece!));
-  return [WHITE, ...P.inks].reduce((a, b) => (least(b) > least(a) ? b : a));
+  const best = (from: string[]) => from.reduce((a, b) => (least(b) > least(a) ? b : a));
+  const king = best([WHITE, ...P.inks]);
+  return least(king) > KING_LEAST ? king : best([king, P.light, P.dark]);
 }
 
 // The two kings of a draw, yours first. Yours has the lighter stripe: your pieces are white, and nearly every set has
-// white in it. lost: on a screen in the loss colours of P, where white is too close to some sets' own colour.
+// white in it. Theirs has the front piece, unless that is light too (Maroon, Plum): then yours has the front piece and
+// theirs the darker stripe. lost: on a screen in the loss colours of P, where white is too close to some sets' own colour.
 export function drawColours(P: Palette, lost = false): [yours: string, theirs: string] {
   if (lost) return [lostKing(P), lostPalette(P).inks[0]!];
-  const [front, a, b] = P.inks as [string, string, string];
-  return [contrast(a, WHITE) < contrast(b, WHITE) ? a : b, front];
+  const [front, a, b] = P.inks as [string, string, string], [lighter, darker] = contrast(a, WHITE) < contrast(b, WHITE) ? [a, b] : [b, a];
+  return contrast(lighter, front) >= DRAW_LEAST ? [lighter, front] : [front, darker];
 }
+const DRAW_LEAST = 2.5;
 
 // SPEC: "A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white
 // reads better." Where stripe 1 is the opponent colour, as in Yellow and Paper, that would look like a lost dare, so

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { PALETTES, SHAPES, styleOfTheDay } from '../kit/src/poster.js';
-import { FIRST_DAY, isSunday, puzzleOf, type Piece, type Style } from '../src/game/daily';
+import { PALETTES, SHAPES } from '../kit/src/poster.js';
+import { FIRST_DAY, isSunday, puzzleOf, styleOfDay, type Piece, type Style } from '../src/game/daily';
 import { posterPieces, type Shape } from '../src/ui/art';
 
 const KINDS = [...'pnbrq'] as Piece[];
@@ -35,17 +35,12 @@ test('a turned foot takes the place of the edge of its tile, so no colour shows 
     expect(Number(gap[2]) + 5).toBeCloseTo(x - foot[0]! * scale, 1);
   }
 });
-test('the same day has the same look, and about one in three has tiles', () => {
-  let tiled = 0, all = 0;
+test('the same day has the same look, the one the day rule gives its piece (the rule itself: day-rule.test.ts)', () => {
   for (let day = FIRST_DAY; day < FIRST_DAY + 365; day++) {
     if (isSunday(day)) continue;
     const a = puzzleOf(day), b = puzzleOf(day);
     if (a.kind !== 'daily' || b.kind !== 'daily') throw new Error('expected a daily');
     expect(a.style).toEqual(b.style);
-    expect(a.style).toEqual(styleOfTheDay(day));
-    all++;
-    if (a.style.tiles) tiled++;
+    expect(a.style).toEqual(styleOfDay(day, a.piece));
   }
-  expect(tiled / all).toBeGreaterThan(0.25);
-  expect(tiled / all).toBeLessThan(0.42);
 });

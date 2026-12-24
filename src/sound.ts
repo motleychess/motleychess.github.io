@@ -10,7 +10,7 @@ export type Moment =
 export type Board = readonly (string | null)[];
 
 interface Key { root: number; mode: readonly number[]; bpm: number; swing: number; chords: readonly number[] }
-const MAJOR = [0, 2, 4, 5, 7, 9, 11], DORIAN = [0, 2, 3, 5, 7, 9, 10], MINOR = [0, 2, 3, 5, 7, 8, 10], LYDIAN = [0, 2, 4, 6, 7, 9, 11], MIXO = [0, 2, 4, 5, 7, 9, 10];
+const MAJOR = [0, 2, 4, 5, 7, 9, 11], DORIAN = [0, 2, 3, 5, 7, 9, 10], MINOR = [0, 2, 3, 5, 7, 8, 10], LYDIAN = [0, 2, 4, 6, 7, 9, 11], MIXO = [0, 2, 4, 5, 7, 9, 10], PHRYGIAN = [0, 1, 3, 5, 7, 8, 10];
 /** Each colour set has its own key, speed and four chords. root is a MIDI note, chords are steps of the mode. */
 export const KEYS: Record<string, Key> = {
   Cobalt: { root: 50, mode: DORIAN, bpm: 92, swing: 0.14, chords: [0, 3, 0, 4] },
@@ -22,6 +22,16 @@ export const KEYS: Record<string, Key> = {
   Pink: { root: 58, mode: MAJOR, bpm: 102, swing: 0.16, chords: [0, 2, 3, 4] },
   Sky: { root: 52, mode: LYDIAN, bpm: 86, swing: 0.1, chords: [0, 1, 5, 1] },
   Paper: { root: 48, mode: MAJOR, bpm: 78, swing: 0.2, chords: [0, 3, 1, 4] },
+  // Step 10: pastels light and bright, deep sets low, slow and darker; each unlike the set before it.
+  Lilac: { root: 56, mode: LYDIAN, bpm: 96, swing: 0.08, chords: [0, 4, 5, 1] },
+  Mint: { root: 59, mode: MAJOR, bpm: 108, swing: 0.06, chords: [0, 3, 4, 0] },
+  Maroon: { root: 46, mode: PHRYGIAN, bpm: 66, swing: 0.16, chords: [0, 1, 5, 0] },
+  Peach: { root: 54, mode: MIXO, bpm: 100, swing: 0.22, chords: [0, 3, 6, 3] },
+  Lemon: { root: 57, mode: MAJOR, bpm: 120, swing: 0.05, chords: [0, 4, 3, 4] },
+  Ice: { root: 55, mode: DORIAN, bpm: 80, swing: 0.02, chords: [0, 4, 2, 4] },
+  Olive: { root: 49, mode: MIXO, bpm: 84, swing: 0.24, chords: [0, 6, 0, 3] },
+  Rust: { root: 53, mode: DORIAN, bpm: 94, swing: 0.14, chords: [0, 5, 6, 4] },
+  Plum: { root: 54, mode: MINOR, bpm: 72, swing: 0.2, chords: [0, 5, 3, 6] },
 };
 const PENTA = [0, 1, 2, 4, 5]; // steps of the mode that never clash
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);

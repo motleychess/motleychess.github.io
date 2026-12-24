@@ -3,14 +3,16 @@ import { PALETTES } from '../kit/src/poster.js';
 import { contrast } from '../src/game/palettes';
 import { outside, panelInk, panelOrder } from '../src/ui/theme';
 
-test('the names and pieces of "Take one" read well on every panel, in all nine sets', () => {
+// Where no colour of the set reaches 4.5 to 1 on a panel, it takes the set's best. The name is 19 px at weight 800,
+// large text, for which 3 to 1 is enough: Yellow's red (4.27), Peach's red (4.15) and Lemon's green (4.42).
+const SHORT: Record<string, [panel: number, least: number]> = { Yellow: [0, 4.2], Peach: [2, 4.1], Lemon: [2, 4.4] };
+test('the names and pieces of "Take one" read well on every panel, in all 18 sets', () => {
   for (const P of PALETTES) {
     for (const [k, panel] of P.inks.entries()) {
-      const c = contrast(panelInk(P, k), panel);
-      // Yellow's red takes no colour of the set at 4.5 to 1. Its best is 4.27, and the name is large bold text.
-      if (P.name === 'Yellow' && k === 0) {
-        expect(c).toBe(Math.max(...[P.ink, P.bg, P.them, P.on, P.btn, P.light, P.dark, ...P.inks].map((x) => contrast(x, panel))));
-        expect(c).toBeGreaterThan(4.2);
+      const c = contrast(panelInk(P, k), panel), short = SHORT[P.name];
+      if (short?.[0] === k) {
+        expect(c, P.name).toBe(Math.max(...[P.ink, P.bg, P.them, P.on, P.btn, P.light, P.dark, ...P.inks].map((x) => contrast(x, panel))));
+        expect(c, P.name).toBeGreaterThan(short[1]);
       } else expect(c, `${P.name} ${k}`).toBeGreaterThanOrEqual(4.5);
     }
   }
