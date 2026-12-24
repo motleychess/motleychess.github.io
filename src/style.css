@@ -92,7 +92,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* The silhouette stands on the board, whole, 18 px from the side: --ink-end is where its visible part ends. One size for
    every piece: the limit by width keeps the knight's nose 16 px from "to move", the last one keeps the highest piece at
    that side, the rook, 8 px below the speaker (45 px; 0.93 of the size is below the rook's top). */
-.play-art { --size: min(224px, var(--top) - 28px, 100vw * 4 / 3 - 309px + max(0px, (var(--top) - 254px) * 0.23), (var(--top) - 45px) / 0.93); position: absolute; bottom: 0; right: calc(18px - (1 - var(--ink-end)) * var(--size)); width: var(--size); height: var(--size); color: var(--stripe); }
+.play-art { --fit: min(224px, var(--top) - 28px, 100vw * 4 / 3 - 309px + max(0px, (var(--top) - 254px) * 0.23), (var(--top) - 45px) / 0.93); --size: var(--fit); position: absolute; bottom: 0; right: calc(18px - (1 - var(--ink-end)) * var(--size)); width: var(--size); height: var(--size); color: var(--stripe); }
+/* A whole number, or a hairline of background shows between its foot and the board. */
+@supports (width: round(down, 1.5px, 1px)) { .play-art { --size: round(down, var(--fit), 1px); } }
 
 .board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, max(calc(var(--win) - 311px), 352px)); margin: 0 auto; flex: none; }
 .sq { position: relative; aspect-ratio: 1; min-width: 0; }
@@ -132,8 +134,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* 200% zoom on a phone (195 px): a narrower margin, so the longest in-game headline line ("to move") still fits. */
 @media (max-width: 299px) {
   .play-top { padding-left: 10px; padding-right: 10px; }
-  /* "Not that", 3.15 times as wide as its size, ends 8 px before the speaker. */
-  .play:not(.hunt) .play-title { font-size: min(50px, calc((100vw - 57px) / 3.15)); }
+  /* "Not that", 3.15 times as wide as its size, ends clear of the ring round the speaker. */
+  .play:not(.hunt) .play-title { font-size: min(50px, calc((100vw - 65px) / 3.15)); }
 }
 
 /* ---- Result poster ---------------------------------------------------------------------------- */

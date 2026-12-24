@@ -660,3 +660,58 @@ test('with Music, a Sunday’s tune is the same on every Sunday, and with a piec
   await hear();
   expect(new Set(tunes).size, tunes.join('\n')).toBe(1);
 });
+
+test('after a call the next tap brings the sound back by itself, and the music of a game too', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { taken: boolean; calls: AudioContext[] }, resume = AudioContext.prototype.resume, Real = AudioContext;
+    AudioContext.prototype.resume = function () { return w.taken ? Promise.reject(new DOMException('in a call', 'InvalidStateError')) : resume.call(this); };
+    w.calls = [];
+    window.AudioContext = class extends Real { constructor(o?: AudioContextOptions) { super(o); w.calls.push(this); } };
+  });
+  const call = (on: boolean) => page.evaluate((on) => {
+    const w = window as unknown as { taken: boolean; calls: AudioContext[] };
+    w.taken = on;
+    return on ? w.calls[0]!.suspend() : undefined;
+  }, on);
+  await ears(page);
+  await resume(page, GAMES.castle);
+  await page.waitForTimeout(1200);
+  const [from] = goodMove(await readBoard(page), new Map());
+  await call(true);
+  expect(await during(page, () => square(page, from).tap(), 1200), 'in the call').toBe(0);
+  await settle(page);
+  await square(page, from).tap(); // put down again
+  await settle(page);
+  await call(false);
+  expect(await during(page, () => square(page, from).tap(), 400), 'the first tap after it').toBeGreaterThan(0);
+  await set(page, 'music on');
+  await goesOn(page);
+  await call(true);
+  await silent(page, 1200);
+  await call(false);
+  await square(page, from).tap();
+  await goesOn(page);
+});
+
+test('changing Sounds to Music as the king tips: the mate is heard to its end, and then the win alone', async ({ page }) => {
+  await page.addInitScript(() => { // counts what is cut off: stopped again after its end was set
+    const w = window as unknown as { cut: number }, make = AudioContext.prototype.createOscillator;
+    w.cut = 0;
+    AudioContext.prototype.createOscillator = function () {
+      const n = make.call(this), stop = n.stop.bind(n);
+      let times = 0;
+      n.stop = (at?: number) => { if (times++) w.cut++; stop(at); };
+      return n;
+    };
+  });
+  await ears(page);
+  await resume(page, GAMES.win, undefined, 'no-preference');
+  await page.waitForTimeout(1500);
+  await move(page, GAMES.win.last);
+  await page.waitForTimeout(400); // the piece has landed and the mate sounds
+  await set(page, 'music on');
+  await expectScreen(page, 'beat-won');
+  expect(await during(page, async () => undefined, 2200), 'the win').toBeGreaterThan(10);
+  expect(await page.evaluate(() => (window as unknown as { cut: number }).cut)).toBe(0);
+  expect((await audio(page)).tunes).toBe(0);
+});
