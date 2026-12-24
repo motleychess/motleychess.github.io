@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectScreen, headline, watchErrors } from './helpers';
+import { expectScreen, headline, lookAgain, openPage, slideTo, watchErrors } from './helpers';
 
 // SPEC "Motion", new poster: the pieces slide in one by one, 450 ms in total. Once
-// per page load and once on a new day, never with reduced motion.
+// for each poster, but not the first, which rises as the loading screen ends (loading.e2e.ts). Never with reduced motion.
 
 const DAYS = { weekday: ['2027-02-08T12:00:00', 'Solve it', 'daily-poster'], Sunday: ['2027-02-07T12:00:00', 'Find them', 'sunday-poster'] } as const;
 
@@ -26,21 +26,16 @@ async function moved(page: Page): Promise<number> {
     return seen.length ? seen.at(-1)! - seen[0]! + 1 : 0;
   });
 }
-const lookAgain = (page: Page) => page.evaluate(() => {
-  document.dispatchEvent(new Event('visibilitychange'));
-  window.dispatchEvent(new Event('focus'));
-});
 
 for (const [kind, [iso, main, screen]] of Object.entries(DAYS)) {
-  test(`${kind}: the poster slides in on the first showing only, and again on a new day`, async ({ page }) => {
+  test(`${kind}: a new poster slides in on its first showing only, and the poster of the opening not at all`, async ({ page }) => {
     const errors = watchErrors(page);
     await watchMotion(page);
     await page.clock.setFixedTime(new Date(iso));
-    await page.goto('/');
+    await openPage(page, '/');
     await expectScreen(page, screen);
-    const first = await moved(page);
-    expect(first).toBeGreaterThan(250);
-    expect(first).toBeLessThan(700); // 450 ms, with room for a slow test machine
+    await page.evaluate(() => { (window as unknown as { moved: number[] }).moved.length = 0; });
+    expect(await moved(page), 'after the loading screen').toBe(0);
 
     await page.getByRole('button', { name: main, exact: true }).tap();
     await moved(page);
@@ -61,7 +56,9 @@ for (const [kind, [iso, main, screen]] of Object.entries(DAYS)) {
 
     await page.clock.setFixedTime(new Date(new Date(iso).getTime() + 86_400_000));
     await lookAgain(page);
-    expect(await moved(page), 'a new day').toBeGreaterThan(250);
+    const first = await moved(page);
+    expect(first, 'a new day').toBeGreaterThan(250);
+    expect(first).toBeLessThan(700); // 450 ms, with room for a slow test machine
     expect(errors).toEqual([]);
   });
 
@@ -69,7 +66,7 @@ for (const [kind, [iso, main, screen]] of Object.entries(DAYS)) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await watchMotion(page);
     await page.clock.setFixedTime(new Date(iso));
-    await page.goto('/');
+    await openPage(page, '/');
     await expectScreen(page, screen);
     expect(await moved(page)).toBe(0);
     await page.clock.setFixedTime(new Date(new Date(iso).getTime() + 86_400_000));
@@ -80,10 +77,9 @@ for (const [kind, [iso, main, screen]] of Object.entries(DAYS)) {
 
   test(`${kind}: every poster button works while the pieces slide in`, async ({ page }) => {
     const errors = watchErrors(page);
-    await page.clock.setFixedTime(new Date(iso));
     for (const [name, opens] of [['Daily', screen], ['Beat', 'beat-poster'], ['Poster wall', 'wall'], ['Help', 'help'],
       [main, kind === 'Sunday' ? 'sunday-rules' : 'daily-board']] as const) {
-      await page.goto('/');
+      await slideTo(page, iso);
       await expectScreen(page, screen);
       // Pressed from inside the page, so it lands during the 450 ms.
       const during = await page.evaluate((label) => {
@@ -103,8 +99,7 @@ for (const [kind, [iso, main, screen]] of Object.entries(DAYS)) {
 
 test('midnight in the middle of the slide leaves one whole poster, of the new day', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.clock.setFixedTime(new Date('2027-02-07T23:59:59'));
-  await page.goto('/');
+  await slideTo(page, '2027-02-07T23:59:59');
   await expectScreen(page, 'sunday-poster');
   await page.clock.setFixedTime(new Date('2027-02-08T00:00:01'));
   await lookAgain(page);

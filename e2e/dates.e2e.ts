@@ -1,14 +1,15 @@
 import { test, expect } from '@playwright/test';
-import { expectedFor, headline, openAt, screenName, watchErrors } from './helpers';
+import { expectedFor, headline, openAt, screenName, watchErrors, openPage, reloadPage } from './helpers';
 
 // Point 1: today's poster, Sundays, midnight, and the edges of the puzzle files.
 
 test('every day of the first three weeks of 2027 shows that day\'s puzzle', async ({ page }) => {
+  test.setTimeout(150_000);
   await page.clock.install({ time: new Date('2027-01-01T12:00:00') });
   for (let d = 1; d <= 21; d++) {
     const iso = `2027-01-${String(d).padStart(2, '0')}T12:00:00`;
     await page.clock.setFixedTime(new Date(iso));
-    await page.goto('/');
+    await openPage(page, '/');
     const want = expectedFor(2027, 1, d);
     await expect(headline(page), iso).toHaveAccessibleName(want.headline);
     await expect(page.getByText(want.dateLine), iso).toBeVisible();
@@ -58,7 +59,7 @@ test.describe('in New York', () => {
     const want = expectedFor(2027, 1, 1);
     await expect(headline(page)).toHaveAccessibleName(want.headline);
     await page.clock.runFor('02:00');
-    await page.reload();
+    await reloadPage(page);
     await expect(headline(page)).toHaveAccessibleName(want.headline);
     await expect(page.getByText(want.dateLine)).toBeVisible();
     expect(errors).toEqual([]);

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readyToFinish, solveIt, solvePuzzle, tapMove, watchErrors } from './helpers';
+import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readyToFinish, solveIt, solvePuzzle, tapMove, watchErrors, openPage, reloadPage } from './helpers';
 import { FIRST_SUNDAY, NUMBER, PIECE, armyOf, attacks, button, cell, decoys, hunts, label, note, openSunday, place, placeAll,
   saved, settle, slot, solveHunt, startHunt, streak, sundayDate, tray } from './hunt';
 
@@ -314,7 +314,7 @@ test('a reload, Back, Forward or Poster at any stage keeps the hunt', async ({ p
   await hunt(page);
   const board = async () => Promise.all([...Array(36).keys()].map((i) => label(page, i)));
   const leave: [string, () => Promise<void>][] = [
-    ['reload', async () => { await page.reload(); await expectScreen(page, 'sunday-poster'); await startHunt(page); }],
+    ['reload', async () => { await reloadPage(page); await expectScreen(page, 'sunday-poster'); await startHunt(page); }],
     ['Back and Forward', async () => { await page.goBack(); await expectScreen(page, 'sunday-poster'); await page.goForward(); await settle(page); }],
     ['Poster', async () => { await button(page, 'Poster').tap(); await expectScreen(page, 'sunday-poster'); await startHunt(page); }],
   ];
@@ -339,7 +339,7 @@ test('a reload, Back, Forward or Poster at any stage keeps the hunt', async ({ p
   // A piece in the hand is not lost: it goes back to the tray.
   await cell(page, 4).tap();
   await expectScreen(page, 'sunday-pick');
-  await page.reload();
+  await reloadPage(page);
   await startHunt(page);
   await expect(slot(page, 'n')).toBeVisible();
   expect(errors).toEqual([]);
@@ -349,7 +349,7 @@ test('the rules show once, stay reachable from help, and Got it leads back there
   await openSunday(page, WEEK);
   await button(page, 'Find them').tap();
   await expectScreen(page, 'sunday-rules');
-  await page.reload(); // left without Got it, so they show again
+  await reloadPage(page); // left without Got it, so they show again
   await button(page, 'Find them').tap();
   await expectScreen(page, 'sunday-rules');
   await settle(page);
@@ -427,7 +427,7 @@ test('a hunt open over midnight can be finished, but does not count for the stre
   await expect(page.getByText(/Streak/)).toHaveCount(0);
   expect((await saved(page, WEEK))!.solved).toBe(true);
   expect(await streak(page)).toBe(0);
-  await page.reload();
+  await reloadPage(page);
   await expectScreen(page, 'daily-poster');
   await expect(page.getByText('Monday 8 February')).toBeVisible();
 });
@@ -551,7 +551,7 @@ for (const [kind, damage] of Object.entries(DAMAGED)) {
       v: 1, daily: { [day as number]: { tries: 5, solved: false, hunt } }, streak: { current: 0, best: 0, lastDay: null },
       beat: { game: null, best: {} }, run: { current: null, best: 0 }, seen: { rules: true },
     })), [FIRST_SUNDAY + 7 * WEEK, damage]);
-    await page.reload();
+    await reloadPage(page);
     await startHunt(page);
     await expect(note(page)).toContainText('Five looks');
     await expect(page.getByRole('button', { name: /^row .*(your|woken)/ })).toHaveCount(0);
@@ -589,7 +589,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { wi
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize(vp);
     for (const s of SCREENS) {
-      await page.goto(`/?screen=sunday-${s}`);
+      await openPage(page, `/?screen=sunday-${s}`);
       await expectScreen(page, `sunday-${s}`);
       const m = await page.evaluate(() => ({
         off: [...document.querySelectorAll('button, p, h1, h2')].filter((e) => e.textContent!.trim() && !e.closest('[aria-live]'))
@@ -651,7 +651,7 @@ test('checking the same wrong army again is free and says so, also after a reloa
   };
   await again(page);
   await again(page);
-  await page.reload();
+  await reloadPage(page);
   await startHunt(page);
   await expectScreen(page, 'sunday-wrong');
   await again(page);

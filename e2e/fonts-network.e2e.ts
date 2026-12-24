@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectScreen, headline, solvePuzzle, watchErrors } from './helpers';
+import { expectScreen, headline, solvePuzzle, watchErrors, openPage, SITE } from './helpers';
 
 // Point 3: fonts before the first poster, Latin only, no other traffic, no cookies.
 
@@ -18,7 +18,7 @@ test('Anton and Archivo have loaded when the poster first appears', async ({ pag
   await recordFirstPaint(page);
   // Slow the fonts down so a race would show.
   await page.route('**/*.woff2', async (r) => { await new Promise((s) => setTimeout(s, 1200)); await r.continue(); });
-  await page.goto('/');
+  await openPage(page, '/');
   await expect(headline(page)).toBeVisible();
   const first = await page.evaluate(() => (window as unknown as { __first: Record<string, string> }).__first);
   expect(Object.keys(first).some((k) => /anton/i.test(k)), JSON.stringify(first)).toBe(true);
@@ -32,12 +32,12 @@ test('only Latin font files are requested, and only from the site itself', async
   const foreign: string[] = [];
   page.on('request', (r) => {
     const u = new URL(r.url());
-    if (u.origin !== 'http://localhost:4173') foreign.push(r.url());
+    if (u.origin !== SITE) foreign.push(r.url());
     if (/\.(woff2?|ttf|otf)$/.test(u.pathname)) fonts.push(u.pathname);
   });
   for (const iso of ['2027-01-02T12:00:00', '2027-01-03T12:00:00']) {
     await page.clock.setFixedTime(new Date(iso));
-    await page.goto('/');
+    await openPage(page, '/');
     await expect(headline(page)).toBeVisible();
   }
   expect(fonts.length).toBeGreaterThan(0);
@@ -49,7 +49,7 @@ test('only Latin font files are requested, and only from the site itself', async
 // The opponent's worker file comes from the site itself when a board first opens; nothing else may be fetched.
 test('no requests after load, even after tapping everything, and no cookies', async ({ page, context }) => {
   await page.clock.setFixedTime(new Date('2027-01-04T12:00:00'));
-  await page.goto('/', { waitUntil: 'load' });
+  await openPage(page, '/', { waitUntil: 'load' });
   await expect(headline(page)).toBeVisible();
   const later: string[] = [];
   // Saving the picture reads a blob: address, which is the page's own memory.
@@ -76,7 +76,7 @@ test('no requests after load, even after tapping everything, and no cookies', as
   await page.getByRole('button', { name: 'Your posters', exact: true }).dblclick();
   await expectScreen(page, 'wall');
   await page.waitForTimeout(2000);
-  expect(later.filter((u) => !/^http:\/\/localhost:4173\/assets\/worker-[\w-]+\.js$/.test(u))).toEqual([]);
+  expect(later.filter((u) => !(u.startsWith(SITE) && /\/assets\/worker-[\w-]+\.js$/.test(u)))).toEqual([]);
   expect(later.length, 'the worker is fetched once').toBeLessThanOrEqual(1);
   expect(await context.cookies()).toEqual([]);
   expect(await page.evaluate(() => document.cookie)).toBe('');
@@ -85,7 +85,7 @@ test('no requests after load, even after tapping everything, and no cookies', as
 test('the poster still appears when the fonts never arrive', async ({ page }) => {
   const errors = watchErrors(page);
   await page.route('**/*.woff2', (r) => r.abort());
-  await page.goto('/');
+  await openPage(page, '/');
   await expect(headline(page)).toBeVisible({ timeout: 5000 });
   await expect(page.getByRole('button', { name: 'Solve it' })).toBeVisible();
   expect(errors.filter((e) => !/Failed to load resource|net::ERR/.test(e))).toEqual([]);
@@ -93,6 +93,6 @@ test('the poster still appears when the fonts never arrive', async ({ page }) =>
 
 test('the poster still appears within a few seconds when the fonts hang', async ({ page }) => {
   await page.route('**/*.woff2', () => { /* never answer */ });
-  await page.goto('/', { waitUntil: 'commit' });
+  await openPage(page, '/', { waitUntil: 'commit' });
   await expect(headline(page)).toBeVisible({ timeout: 6000 });
 });

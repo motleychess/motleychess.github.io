@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { dayNumber, expectScreen, headline, seeResult, watchErrors } from './helpers';
+import { dayNumber, expectScreen, headline, seeResult, watchErrors, openPage, reloadPage, SITE } from './helpers';
 import { button, settle } from './hunt';
 
 // Step 4, sharing. "Done when": the shared image matches the poster on screen.
@@ -12,7 +12,7 @@ async function openResult(page: Page, date = '2027-01-04', tries = 3) {
   await page.addInitScript((v) => localStorage.setItem('motley', v),
     JSON.stringify({ v: 1, daily: { [dayNumber(y, m, d)]: { tries, solved: true } }, streak: { current: 0, best: 0, lastDay: null } }));
   await page.clock.setFixedTime(new Date(`${date}T12:00:00`));
-  await page.goto('/');
+  await openPage(page, '/');
   await expect(seeResult(page)).toBeVisible();
 }
 async function toResult(page: Page) {
@@ -63,7 +63,7 @@ for (const [date, words] of [['2027-01-04', 'queens, high'], ['2027-01-05', 'paw
     expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1080, 1920]);
     expect(got.type).toBe('image/png');
     const [, m, d] = date.split('-').map(Number);
-    expect(got.text).toBe(`Motley Chess, ${d} ${m === 1 ? 'January' : 'February'}: ${isSunday ? 'Found in three' : 'Third try'}. http://localhost:4173/`);
+    expect(got.text).toBe(`Motley Chess, ${d} ${m === 1 ? 'January' : 'February'}: ${isSunday ? 'Found in three' : 'Third try'}. ${SITE}/`);
 
     // Lays the picture and the headline of the screen over the image. Each may sit a
     // little higher or lower there, because the image has no top row and no buttons.
@@ -154,7 +154,7 @@ test('without a share sheet: copy and save', async ({ page, context }) => {
   await settle(page);
   await button(page, 'Copy link').tap();
   await expect(page.locator('dialog [aria-live], dialog [role=status]')).toHaveText('Copied');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Motley Chess, 7 February: Found in three. http://localhost:4173/');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`Motley Chess, 7 February: Found in three. ${SITE}/`);
   const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Save image').tap()]);
   expect(file.suggestedFilename()).toBe('motley-chess-7-february.png');
   const png = fs.readFileSync(await file.path());
@@ -191,7 +191,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { wi
     await toResult(page);
     await button(page, 'Share').tap();
     await button(page, 'Copy link').tap();
-    await expect(sheet(page).getByLabel('The address is')).toHaveValue('http://localhost:4173/');
+    await expect(sheet(page).getByLabel('The address is')).toHaveValue(`${SITE}/`);
     for (const b of await sheet(page).getByRole('button').all()) {
       const r = (await b.boundingBox())!;
       expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44);
@@ -249,7 +249,7 @@ for (const date of ['2027-01-05', '2027-01-10']) {
     const errors = watchErrors(page);
     await openResult(page, date);
     await page.clock.setFixedTime(new Date('2027-01-12T12:00:00'));
-    await page.reload();
+    await reloadPage(page);
     await button(page, 'Poster wall').tap();
     await expectScreen(page, 'wall');
     await settle(page);
@@ -335,7 +335,7 @@ test('a reload with the sheet open, then Back and Forward', async ({ page }) => 
   await openResult(page);
   await toResult(page);
   await openSheet(page);
-  await page.reload();
+  await reloadPage(page);
   await expectScreen(page, 'daily-poster');
   await expect(sheet(page)).toHaveCount(0);
   await page.goBack();

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { headline, openAt, screenName, watchErrors } from './helpers';
+import { headline, openAt, screenName, watchErrors, openPage } from './helpers';
 
 // Points 5 and 6: buttons, keyboard, touch, sizes, narrow screens, zoom, motion,
 // and buttons for screens that are not built yet.
@@ -109,7 +109,7 @@ test('the mode row does not overlap the headline at 200% zoom', async ({ page })
 test('with reduced motion nothing animates', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  await page.goto('/', { waitUntil: 'commit' });
+  await openPage(page, '/', { waitUntil: 'commit' });
   await expect(headline(page)).toBeVisible();
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
   expect(running).toBe(0);
@@ -183,7 +183,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
 
 test('Back after tapping around leaves the site rather than looping', async ({ page }) => {
   await page.goto('about:blank');
-  await page.goto('/');
+  await openPage(page, '/');
   await expect(headline(page)).toBeVisible();
   for (const name of UNBUILT) await page.getByRole('button', { name, exact: true }).click();
   // Each built screen costs exactly one Back.
@@ -203,7 +203,7 @@ for (const [width, height] of [[320, 568], [360, 800], [375, 667], [390, 844]] a
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height });
     await page.clock.setFixedTime(new Date('2027-01-01T12:00:00'));
-    await page.goto('/');
+    await openPage(page, '/');
     await expect(headline(page)).toBeVisible();
     const places: Record<string, string> = {};
     const seen = new Set<string>();
@@ -248,7 +248,7 @@ for (const [iso, short, full] of [['2027-01-09T12:00:00', 'Sat 9 January', 'Satu
 // Hidden in the first release, back since step 7.
 test('every mode row offers The Run, and help explains it', async ({ page }) => {
   for (const s of ['daily-poster', 'sunday-poster', 'beat-poster', 'run-start', 'wall', 'help']) {
-    await page.goto(`/?screen=${s}`);
+    await openPage(page, `/?screen=${s}`);
     await expect(page.locator('html')).toHaveAttribute('data-screen', s);
     await expect(page.getByRole('navigation', { name: 'Modes' }).getByRole('button', { name: 'Run', exact: true }), s).toBeVisible();
   }

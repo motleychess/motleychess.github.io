@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectScreen, headline, readBoard, square, watchErrors } from './helpers';
+import { expectScreen, headline, readBoard, square, watchErrors, openPage, reloadPage } from './helpers';
 import { btn, DATE, GAMES, lastBoardFor, listen, move, said, showsLastBoard, replied, resume, savedGame, turn } from './beat';
 import { note } from './hunt';
 
@@ -10,7 +10,7 @@ const spoken = (page: Page) => page.locator('[aria-live], [role="status"]').firs
 async function openBeat(page: Page, date = DATE) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.setFixedTime(new Date(date));
-  await page.goto('/');
+  await openPage(page, '/');
   await btn(page, 'Beat').tap();
   await expectScreen(page, 'beat-poster');
 }
@@ -140,7 +140,7 @@ test('Undo takes back your move and the reply, also while they think, and never 
   await expect(undo).toHaveAttribute('aria-disabled', 'true');
   // The same move gets the same reply.
   expect(await turn(page, m)).toBe(first);
-  await page.reload();
+  await reloadPage(page);
   await btn(page, 'Beat').tap();
   await btn(page, 'Carry on').tap();
   await expect(note(page)).toContainText('Move 4');
@@ -155,7 +155,7 @@ test('a reload while they think: "Carry on" brings the reply, once', async ({ pa
   const m = await anyMove(page);
   await move(page, m);
   await expect(headline(page)).toHaveAccessibleName(/Their turn/);
-  await page.reload();
+  await reloadPage(page);
   await btn(page, 'Beat').tap();
   await btn(page, 'Carry on').tap();
   await replied(page);
@@ -245,7 +245,7 @@ test('a whole game with the keyboard only, up to the dare sheet', async ({ page 
   const errors = watchErrors(page);
   await page.addInitScript((v) => localStorage.setItem('motley', v), savedGame(GAMES.win));
   await page.clock.setFixedTime(new Date(DATE));
-  await page.goto('/');
+  await openPage(page, '/');
   const press = async (name: string) => {
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Tab');
@@ -323,7 +323,7 @@ for (const [kind, harm] of Object.entries(damage)) {
 test('with motion on: the reply comes after the wait, and the king tips before the result', async ({ page }) => {
   await page.addInitScript((v) => localStorage.setItem('motley', v), savedGame(GAMES.win));
   await page.clock.setFixedTime(new Date(DATE));
-  await page.goto('/');
+  await openPage(page, '/');
   await btn(page, 'Beat').tap();
   await btn(page, 'Carry on').tap();
   await move(page, GAMES.win.last);
@@ -336,7 +336,7 @@ for (const [width, height, what] of [[320, 568, 'a 320 px phone'], [195, 422, '2
   for (const name of ['beat-poster', 'beat-board', 'beat-check', 'beat-won', 'beat-dare', 'beat-lost', 'beat-draw', 'dare-open', 'dare-won', 'dare-even', 'dare-lost', 'dare-broken']) {
     test(`${name} on ${what}: nothing runs off the side, no text under 16 px, every button can be reached`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await page.goto(`/?screen=${name}`);
+      await openPage(page, `/?screen=${name}`);
       await expectScreen(page, name === 'beat-dare' ? 'beat-dare' : name);
       const m = await page.evaluate(() => {
         const small: string[] = [];

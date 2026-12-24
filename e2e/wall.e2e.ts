@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { dayNumber, expectScreen, headline, seeResult, solveIt, solvePuzzle, watchErrors } from './helpers';
+import { dayNumber, expectScreen, headline, seeResult, solveIt, solvePuzzle, watchErrors, openPage } from './helpers';
 import { button, hunts, settle, solveHunt, streak } from './hunt';
 
 // Step 4, the poster wall: past days playable, missed Sundays dark.
@@ -19,7 +19,7 @@ async function openWall(page: Page, iso = NOON, saved: Record<number, number> = 
     localStorage.setItem('motley', v);
   }, JSON.stringify({ v: 1, daily, streak: streakSaved }));
   await page.clock.setFixedTime(new Date(iso));
-  await page.goto('/');
+  await openPage(page, '/');
   await expect(headline(page)).toBeVisible();
   await button(page, 'Poster wall').tap();
   await expectScreen(page, 'wall');
@@ -85,7 +85,7 @@ test('a missed Sunday is dark on the wall until it is found, and leaves the stre
 
 test('the wall by keyboard only: open, last month, a past day, and back', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-02-03T12:00:00'));
-  await page.goto('/');
+  await openPage(page, '/');
   await expect(headline(page)).toBeVisible();
   const tabTo = async (name: RegExp) => {
     for (let n = 0; n < 45; n++) {
@@ -247,7 +247,7 @@ for (const [kind, setup] of Object.entries({
     const errors = watchErrors(page);
     await page.addInitScript(setup);
     await page.clock.setFixedTime(new Date(NOON));
-    await page.goto('/');
+    await openPage(page, '/');
     await button(page, 'Poster wall').tap();
     await expect(line(page)).toHaveText('Solve today’s puzzle to start a streak.');
     await settle(page);

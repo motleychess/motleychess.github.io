@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectScreen, headline, readBoard, watchErrors } from './helpers';
+import { expectScreen, headline, readBoard, watchErrors, openPage, reloadPage, SITE } from './helpers';
 import { btn, copied, copyDare, DATE, GAMES, linkOf, move, phone, replied, resume } from './beat';
 import { note } from './hunt';
 
@@ -29,7 +29,7 @@ for (const [kind, url] of Object.entries(broken)) {
   test(`broken link: ${kind}`, async ({ page }) => {
     const errors = watchErrors(page);
     await calm(page);
-    await page.goto(url);
+    await openPage(page, url);
     await expectScreen(page, 'dare-broken');
     await expect(headline(page)).toHaveAccessibleName('Broken link');
     await btn(page, 'Play today’s deal').tap();
@@ -42,7 +42,7 @@ test('a link from another version says so', async ({ page }) => {
   await calm(page);
   for (const v of ['2', '0', '15']) {
     await page.goto('about:blank');
-    await page.goto(good.replace('#d=1.', `#d=${v}.`));
+    await openPage(page, good.replace('#d=1.', `#d=${v}.`));
     await expectScreen(page, 'dare-broken');
     await expect(page.getByText(/another version of the game/)).toBeVisible();
   }
@@ -57,7 +57,7 @@ for (const [kind, raw, shown] of names) {
   test(`the sender's name as plain text: ${kind}`, async ({ page }) => {
     const errors = watchErrors(page);
     await calm(page);
-    await page.goto(linkOf(WIN, 5, raw));
+    await openPage(page, linkOf(WIN, 5, raw));
     await expectScreen(page, 'dare-open');
     await expect(headline(page)).toHaveAccessibleName('Beat 5');
     await expect(page.locator('main')).toContainText(shown);
@@ -77,7 +77,7 @@ test('an edited name with a line break keeps the top row on one line', async ({ 
   await calm(page);
   const height = async (raw: string) => {
     await page.goto('about:blank');
-    await page.goto(linkOf(WIN, 24, raw));
+    await openPage(page, linkOf(WIN, 24, raw));
     await expectScreen(page, 'dare-open');
     return (await page.locator('main bdi').first().boundingBox())!.height;
   };
@@ -85,7 +85,7 @@ test('an edited name with a line break keeps the top row on one line', async ({ 
 });
 test('a name of invisible characters only counts as no name', async ({ page }) => {
   await calm(page);
-  await page.goto(linkOf(WIN, 24, '%E2%80%8B'));
+  await openPage(page, linkOf(WIN, 24, '%E2%80%8B'));
   await expect(page.getByText('A friend dares you')).toBeVisible();
 });
 
@@ -97,7 +97,7 @@ for (const [kind, raw, shown] of [
   test(`a name from a link with ${kind}`, async ({ page }) => {
     const errors = watchErrors(page);
     await calm(page);
-    await page.goto(linkOf(WIN, 5, encodeURIComponent(raw)));
+    await openPage(page, linkOf(WIN, 5, encodeURIComponent(raw)));
     await expectScreen(page, 'dare-open');
     const left = page.locator('.date-row > span').first();
     expect(await left.evaluate((e) => e.textContent)).toBe(`${shown} dares you`);
@@ -117,19 +117,19 @@ for (const [kind, raw, shown] of [
 
 test('a link without its last full stop still works', async ({ page }) => {
   await calm(page);
-  await page.goto(linkOf(WIN, 24).slice(0, -1));
+  await openPage(page, linkOf(WIN, 24).slice(0, -1));
   await expectScreen(page, 'dare-open');
 });
 
 test('a dare pasted into an open tab opens, a reload keeps it, and Back returns', async ({ page }) => {
   const errors = watchErrors(page);
   await calm(page);
-  await page.goto('/');
+  await openPage(page, '/');
   await expectScreen(page, 'daily-poster');
   for (const n of [24, 9]) {
     await page.evaluate((h) => { location.hash = h; }, linkOf(WIN, n, 'Sam').slice(1));
     await expect(headline(page)).toHaveAccessibleName(`Beat ${n}`);
-    await page.reload();
+    await reloadPage(page);
     await expect(headline(page)).toHaveAccessibleName(`Beat ${n}`);
   }
   await page.goBack();
@@ -155,7 +155,7 @@ test('a dare pasted into an open tab opens, a reload keeps it, and Back returns'
 
 test('a dare has no Undo, names its target, and carries on after a reload', async ({ page }) => {
   await calm(page);
-  await page.goto(linkOf(WIN, 24, 'Sam'));
+  await openPage(page, linkOf(WIN, 24, 'Sam'));
   await btn(page, 'Take the dare').tap();
   await expect(note(page)).toContainText('Move 1. Beat 24.');
   await expect(btn(page, 'Undo')).toHaveCount(0);
@@ -165,10 +165,10 @@ test('a dare has no Undo, names its target, and carries on after a reload', asyn
   await page.goBack();
   await expectScreen(page, 'dare-open');
   await expect(btn(page, 'Carry on')).toBeVisible();
-  await page.reload();
+  await reloadPage(page);
   await btn(page, 'Carry on').tap();
   expect(await readBoard(page)).toBe(board);
-  await page.reload();
+  await reloadPage(page);
   await btn(page, 'Beat').tap();
   await expect(headline(page)).toHaveAccessibleName('Beat 24');
   await btn(page, 'Carry on').tap();
@@ -180,7 +180,7 @@ test('a dare works with storage blocked', async ({ page }) => {
   const errors = watchErrors(page);
   await calm(page);
   await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } }); });
-  await page.goto(linkOf(WIN, 24, 'Sam'));
+  await openPage(page, linkOf(WIN, 24, 'Sam'));
   await winDare(page);
   await expectScreen(page, 'dare-won');
   expect(errors).toEqual([]);
@@ -189,7 +189,7 @@ test('a dare works with storage blocked', async ({ page }) => {
 for (const [target, screen, title] of [[5, 'dare-won', 'Beat by three'], [2, 'dare-even', 'Dead even'], [1, 'dare-lost', 'Missed by one'], [17, 'dare-won', 'Beat by fifteen'], [18, 'dare-won', 'Beat by 16'], [22, 'dare-won', 'Beat by 20'], [23, 'dare-won', 'Beat by 21'], [99, 'dare-won', 'Beat by 97']] as const) {
   test(`winning in 2 against ${target} reads "${title}"`, async ({ page }) => {
     await calm(page);
-    await page.goto(linkOf(WIN, target, 'Sam'));
+    await openPage(page, linkOf(WIN, target, 'Sam'));
     await winDare(page);
     await expectScreen(page, screen);
     await expect(headline(page)).toHaveAccessibleName(title);
@@ -205,7 +205,7 @@ for (const [moves, title] of [[17, 'Missed by fifteen'], [18, 'Missed by 16'], [
     // Own moves are only recorded in the saved game, and a dare allows no undone ones, so the count is set on the way in.
     const target = moves - (title.endsWith('fifteen') ? 15 : +title.slice(10));
     await calm(page);
-    await page.goto('/?screen=dare-lost');
+    await openPage(page, '/?screen=dare-lost');
     await page.evaluate(([m, t]) => { const s = history.state; s.params.moves = m; s.params.dare.moves = t; history.replaceState(s, '', '/'); history.pushState({ name: 'help', params: null }, ''); history.back(); }, [moves, target]);
     await expect(headline(page)).toHaveAccessibleName(title);
   });
@@ -217,7 +217,7 @@ for (const [set, paletteIndex] of [['Yellow', 1], ['Paper', 8]] as const) {
     const seen: string[] = [];
     for (const target of [5, 1]) {
       await page.goto('about:blank');
-      await page.goto(linkOf({ ...WIN, look: { ...WIN.look, paletteIndex } }, target, 'Sam'));
+      await openPage(page, linkOf({ ...WIN, look: { ...WIN.look, paletteIndex } }, target, 'Sam'));
       await winDare(page);
       await expectScreen(page, target === 5 ? 'dare-won' : 'dare-lost');
       seen.push(await page.locator('.frame').evaluate((e) => { const c = getComputedStyle(e); return `${c.backgroundColor}|${c.color}`; }));
@@ -243,7 +243,7 @@ for (const [kind, screen] of [['lose', 'beat-lost'], ['repetition', 'beat-draw']
 
 test('Send it back makes a new link with the better score, which opens as the same deal', async ({ browser }) => {
   const page = await phone(browser);
-  await page.goto(linkOf(WIN, 5, 'Sam'));
+  await openPage(page, linkOf(WIN, 5, 'Sam'));
   await winDare(page);
   await btn(page, 'Send it back').tap();
   await expect(dialog(page)).toContainText('2 moves to beat');
@@ -252,7 +252,7 @@ test('Send it back makes a new link with the better score, which opens as the sa
   expect(link).toContain(`#d=1.${WIN.armies}.2.100.`);
   expect(await copied(page)).toContain('I won this deal in 2 moves.');
   const back = await phone(browser);
-  await back.goto(link);
+  await openPage(back, link);
   await expect(headline(back)).toHaveAccessibleName('Beat 2');
   await expect(back.locator('main')).toContainText('J.R. <b>');
   await page.context().close();
@@ -384,7 +384,7 @@ for (const width of [320, 390]) {
     const address = page.locator('.sheet-address');
     await expect(address).toBeInViewport({ ratio: 1 });
     for (const b of await dialog(page).getByRole('button').all()) await expect(b).toBeInViewport({ ratio: 1 });
-    const want = `http://localhost:4173${linkOf(WIN, 2, encodeURIComponent('🐎'.repeat(12)))}`;
+    const want = `${SITE}${linkOf(WIN, 2, encodeURIComponent('🐎'.repeat(12)))}`;
     await expect(address).toHaveValue(want);
     await page.keyboard.press('Tab');
     await expect(address).toBeFocused();
@@ -410,7 +410,7 @@ test('a refused copy: the link alone can be selected with the keyboard', async (
     const a = document.activeElement as HTMLInputElement;
     return typeof a.selectionStart === 'number' ? a.value.slice(a.selectionStart, a.selectionEnd!) : getSelection()!.toString();
   });
-  expect(picked.trim()).toBe(`http://localhost:4173${linkOf(WIN, 2, 'Sam')}`);
+  expect(picked.trim()).toBe(`${SITE}${linkOf(WIN, 2, 'Sam')}`);
 });
 
 test('Escape, Back and the cross each close the sheet only; Forward does not break the page', async ({ page }) => {

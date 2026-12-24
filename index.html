@@ -17,9 +17,147 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Motley">
+<!-- The loading screen is here, not in the bundle, so it shows before anything else has arrived. See "Loading screen" in docs/SPEC.md. -->
+<style>
+html { background: #111114; }
+#loading { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #111114; display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); }
+/* Each tile reaches 24 px under the one that comes to stand beside it, so the last of the gap closes too fast to show as a line. */
+.t { --right: 24px; --below: 0px; position: relative; overflow: hidden; margin: 0 calc(-1 * var(--right)) calc(-1 * var(--below)) 0; transform: translate(var(--x), var(--y, 0)); transition: transform .28s cubic-bezier(.2, .8, .2, 1), background-color .15s; }
+.t:nth-child(odd) { --x: -101%; }
+.t:nth-child(even) { --x: 101%; }
+.t.in { transform: none; }
+.t svg { position: absolute; left: 0; top: 0; width: calc(100% - var(--right)); height: calc(100% - var(--below)); transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+.t .p { top: 1px; } /* a foot reaches just past its tile, which cuts it off, so none of the tile shows under it */
+.p, .t.gone .p { transform: translateY(101%); }
+.turned .l { transform: translateY(-101%); }
+.turned .p { transform: none; }
+#loading .wipe { position: absolute; }
+#loading .say { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 22px max(20px, env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: #ffffff; color: #111114; font: 600 19px/24px system-ui, sans-serif; }
+#loading .say[hidden] { display: none; }
+#loading button { display: block; width: 100%; max-width: 390px; height: 58px; margin-top: 16px; padding: 0; border: 0; border-radius: 0; background: #111114; color: #ffffff; font: inherit; font-weight: 800; cursor: pointer; }
+#loading button:focus-visible { outline: 3px solid #111114; outline-offset: 3px; }
+@media (min-aspect-ratio: 1/1) {
+  #loading { grid-template: repeat(2, 1fr) / repeat(3, 1fr); }
+  .t:nth-child(3n+1) { --x: -101%; }
+  .t:nth-child(2) { --x: 0; --y: -101%; --below: 24px; }
+  .t:nth-child(5) { --x: 0; --y: 101%; }
+  .t:nth-child(3n) { --x: 101%; }
+}
+@media (prefers-reduced-motion: reduce) { .t, .t svg { transition: none; } }
+</style>
+<script>
+// The game's script or style sheet did not arrive, or the script broke before it could show anything.
+addEventListener('error', function (e) {
+  var t = e.target;
+  if (t.type !== 'module' && t.rel !== 'stylesheet' && !(t === window && /\/(assets|src)\//.test(e.filename))) return;
+  window.motleyFailed = true;
+  if (window.motleyLoading) motleyLoading.fail();
+}, true);
+</script>
 </head>
 <body>
-<main id="app"></main>
+<div id="loading" role="status" aria-label="Motley Chess is loading">
+  <div class="t" style="background:#2f3ce0"><svg class="l" viewBox="0 0 195 281.33"><path fill="#ffffff" d="M13.8 241.9V27.1H79.2L97.3 158.1L115.2 27.1H181.2V241.9H141.9V87.2L117.3 241.9H78.7L52.6 87.2V241.9Z"/></svg><svg class="p" viewBox="22 -25.064 156 225.064"><path fill="#ffc53d" d="M89 0H111V16H127V36H111V50C138 46 158 58 154 74C151 84 143 88 139 92H150V109H129C131 148 147 169 168 184V200H32V184C53 169 69 148 71 109H50V92H61C57 88 49 84 46 74C42 58 62 46 89 50V36H73V16H89Z"/></svg></div>
+  <div class="t" style="background:#ffc53d"><svg class="l" viewBox="0 0 195 281.33"><path fill="#0e1145" d="M97.4 243.9Q42.8 243.9 42.8 187.1V113.7Q42.8 87.8 57.3 72.3Q71.8 56.9 97.4 56.9Q123.2 56.9 137.7 72.3Q152.2 87.8 152.2 113.7V187.1Q152.2 243.9 97.4 243.9ZM97.4 210.2Q102.9 210.2 105.3 206.2Q107.7 202.3 107.7 196.2V106.7Q107.7 90.7 97.4 90.7Q87.2 90.7 87.2 106.7V196.2Q87.2 202.3 89.6 206.2Q91.9 210.2 97.4 210.2Z"/></svg><svg class="p" viewBox="22 -25.064 156 225.064"><path fill="#e2431f" d="M100 6a42 42 0 0 1 24 76.500H140V98H124C126 142 144 168 166 182V200H34V182C56 168 74 142 76 98H60V82.500H76A42 42 0 0 1 100 6Z"/></svg></div>
+  <div class="t" style="background:#ff5a36"><svg class="l" viewBox="0 0 195 281.33"><path fill="#2a0a12" d="M106.3 243.9Q88.6 243.9 82.4 236.4Q76.3 228.9 76.3 213.4V99.2H63.9V65.9H76.3V27.1H118.7V65.9H131.1V99.2H118.7V203.1Q118.7 207.6 120.2 209.5Q121.7 211.3 125.8 211.3Q128.8 211.3 131.1 210.8V240.6Q129.6 241.1 121.9 242.5Q114.2 243.9 106.3 243.9Z"/></svg><svg class="p" viewBox="22 -25.064 156 225.064"><path fill="#ffffff" d="M34 14H72V42H84V14H116V42H128V14H166V84L142 104V156L170 200H30L58 156V104L34 84z"/></svg></div>
+  <div class="t" style="background:#0b6b43"><svg class="l" viewBox="0 0 195 281.33"><path fill="#e3ff8f" d="M75.3 241.9V27.1H119.7V241.9Z"/></svg><svg class="p" viewBox="22 -25.064 156 225.064"><path fill="#d6f56b" fill-rule="evenodd" d="M100 4L126 36L98 73L111 83L140 53L150 68C160 92 154 112 138 126H152V141H130C132 164 148 177 166 184V200H34V184C52 177 68 164 70 141H48V126H62C46 112 40 92 50 68Z"/></svg></div>
+  <div class="t" style="background:#f7a8c4"><svg class="l" viewBox="0 0 195 281.33"><path fill="#3d0616" d="M96.4 243.9Q76.9 243.9 65.3 236.6Q53.7 229.3 48.7 215.5Q43.7 201.7 43.7 182.3V108.6Q43.7 83.1 58.3 70.0Q73.0 56.9 98.6 56.9Q151.3 56.9 151.3 108.6V122.0Q151.3 146.1 150.8 154.4H87.4V189.8Q87.4 194.7 88.0 199.4Q88.6 204.1 90.7 207.2Q92.9 210.2 97.6 210.2Q104.5 210.2 106.2 204.3Q107.9 198.4 107.9 188.8V171.3H151.3V181.6Q151.3 202.2 146.3 216.0Q141.2 229.9 129.2 236.9Q117.2 243.9 96.4 243.9ZM87.1 132.7H107.9V108.0Q107.9 98.1 105.4 93.8Q103.0 89.5 98.1 89.5Q92.9 89.5 90.0 93.6Q87.1 97.8 87.1 108.0Z"/></svg><svg class="p" viewBox="22 -25.064 156 225.064"><path fill="#b3123a" d="M100 0A14 14 0 0 1 109 25L122 54L142 26H164L143 92H150V109H129C131 148 147 169 168 184V200H32V184C53 169 69 148 71 109H50V92H57L36 26H58L78 54L91 25A14 14 0 0 1 100 0Z"/></svg></div>
+  <div class="t" style="background:#111114"><svg class="l" viewBox="0 0 195 281.33"><path fill="#ffffff" d="M45.5 272.5V244.8H66.5Q71.3 244.8 71.3 241.5Q71.3 239.7 70.9 237.9L42.2 58.8H84.1L96.3 193.6L110.7 58.8H152.8L118.9 251.5Q117.0 261.8 111.8 267.2Q106.7 272.5 94.8 272.5Z"/></svg><svg class="p" viewBox="22 -25.064 156 225.064"><path fill="#ff5a36" fill-rule="evenodd" d="M44 200C44 152 98 142 102 100L62 124L28 98L62 46L94 30L104 2L134 30A92 92 0 0 1 178 112V200z"/></svg></div>
+  <div class="say" hidden></div>
+</div>
+<main id="app" inert></main>
+<script>
+// Plays in full every time the site opens; there is no skip. The game calls motleyLoading.finish() when its first screen is drawn.
+window.motleyLoading = (function () {
+  var box = document.getElementById('loading'), app = document.getElementById('app'), say = box.querySelector('.say'), tiles = [].slice.call(box.querySelectorAll('.t'));
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, bar = document.querySelector('meta[name="theme-color"]');
+  var ready = false, failed = false, done = false, resolve, over = new Promise(function (r) { resolve = r; });
+  var ease = 'cubic-bezier(.2,.8,.2,1)';
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function each(gap, act) { return Promise.all(tiles.map(function (t, i) { return wait(i * gap).then(function () { act(t); }); })); }
+  // The first screen's own background, read at the last moment: at midnight it may have changed.
+  function ground() { return document.documentElement.style.getPropertyValue('--bg').trim().toLowerCase(); }
+
+  // Tiles meet on whole dots of the display, or their edges would blend into thin lines.
+  function cuts(size, n) {
+    var dots = devicePixelRatio || 1, at = 0, out = [];
+    for (var i = 1; i < n; i++) { var next = Math.round(size * i / n * dots) / dots; out.push(next - at + 'px'); at = next; }
+    return out.join(' ') + ' 1fr';
+  }
+  function fit() {
+    var wide = matchMedia('(min-aspect-ratio: 1/1)').matches, w = box.clientWidth, h = box.clientHeight, cols = wide ? 3 : 2, rows = wide ? 2 : 3;
+    box.style.gridTemplate = cuts(h, rows) + ' / ' + cuts(w, cols);
+    // The knight's back stands on the side of the screen, or well clear of it: never a sliver away.
+    var beside = (w / cols - h / rows * 195 / 281.33) / 2;
+    tiles.forEach(function (t, i) { // every piece stands on the foot of its tile
+      var p = t.querySelector('.p'), side = i === 5 && beside < 16;
+      p.setAttribute('preserveAspectRatio', side ? 'xMaxYMax' : 'xMidYMax');
+      p.style.left = side ? '1px' : '';
+    });
+  }
+
+  function close() {
+    if (done) return;
+    done = true; clearTimeout(slow); removeEventListener('resize', fit); box.remove(); app.inert = false; app.style.overflow = ''; resolve();
+  }
+  function takeOver() {
+    var colour = ground(), t = tiles.filter(function (x) { return x.getAttribute('style') === 'background:' + colour; })[0];
+    if (!t) { t = tiles[5]; t.style.background = colour; } // Violet, Sky and Paper have no tile: the black one changes first
+    t.classList.add('gone');
+    if (bar) bar.content = colour;
+    return wait(180).then(function () {
+      var a = t.getBoundingClientRect(), under = getComputedStyle(t), wipe = document.createElement('div');
+      wipe.className = 'wipe'; wipe.style.background = colour; wipe.style.inset = '0'; box.appendChild(wipe);
+      var from = [a.top, box.clientWidth - a.right - parseFloat(under.marginRight), box.clientHeight - a.bottom - parseFloat(under.marginBottom), a.left];
+      return wipe.animate([{ inset: from.join('px ') + 'px' }, { inset: '0px' }], { duration: 400, easing: 'cubic-bezier(.7,0,.2,1)' }).finished;
+    }).then(function () {
+      // The colour stays behind the first screen while that rises, so nothing else shows through. On a wide screen it then
+      // fades from the sides.
+      box.style.background = colour; box.textContent = ''; box.style.zIndex = -1;
+      app.inert = false; app.style.overflow = 'clip'; scrollTo(0, 0);
+      var rise = app.firstElementChild.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: ease });
+      return Promise.race([rise.finished, wait(600)]);
+    }).then(function () { return box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).finished; }).then(close, close);
+  }
+  function turn() { // letters and pieces keep swapping until the first screen is ready, and always leave on the pieces
+    if (failed) return;
+    return each(80, function (t) { t.classList.toggle('turned'); }).then(function () { return wait(700); }).then(function () {
+      return ready && !failed && tiles[5].classList.contains('turned') ? takeOver() : turn();
+    });
+  }
+  function rest() { // reduced motion: the name, then the first screen
+    if (failed) return;
+    if (ready) close(); else wait(100).then(rest);
+  }
+
+  function tell(text) {
+    // Archivo only if it is already here; a font on its way would leave the line blank.
+    if (document.fonts) document.fonts.forEach(function (f) { if (/Archivo/.test(f.family) && f.status === 'loaded') say.style.fontFamily = 'Archivo, system-ui'; });
+    say.hidden = false; say.textContent = text;
+  }
+  function finish() {
+    if (done || failed) return over;
+    ready = true; clearTimeout(slow); say.hidden = true;
+    if (bar && !still) bar.content = '#111114'; // the browser's bar changes with the tiles, not before
+    return over;
+  }
+  function fail() {
+    if (done || ready || failed) return;
+    failed = true; clearTimeout(slow);
+    box.removeAttribute('role'); box.removeAttribute('aria-label'); say.setAttribute('role', 'alert');
+    tell('The deal didn\u2019t arrive. Check your connection.');
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; say.appendChild(b);
+  }
+
+  var slow = setTimeout(function () { tell('Still dealing. Your connection is slow.'); }, 8000);
+  addEventListener('resize', fit); fit();
+  if (new URLSearchParams(location.search).has('screen')) close(); // pictures and tests of single screens
+  else if (still) { tiles.forEach(function (t) { t.classList.add('in'); }); wait(900).then(rest); }
+  else wait(120).then(function () { return each(70, function (t) { t.classList.add('in'); }); }).then(function () { return wait(580); }).then(turn);
+  if (window.motleyFailed) fail();
+  return { finish: finish, fail: fail };
+})();
+</script>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

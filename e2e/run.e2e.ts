@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { allMoves, apply, ending, matesNow, mateInTwo, parse, points } from '../kit/src/chess.js';
 import { btn, move, said } from './beat';
-import { headline, readBoard, square, squareName, watchErrors } from './helpers';
+import { headline, readBoard, square, squareName, watchErrors, openPage, reloadPage } from './helpers';
 import { afterReply, at, flipMove, flipped, MATES, openBefore, openRound, pause, PLAY, record, ROUNDS, runPhone, runTurn, savedRun, sorted, start, stored, strip, strongMove } from './run';
 
 // Step 7, The Run. "Done when": a run survives closing the page mid-game, and the opponent never misses a mate in two.
@@ -24,7 +24,7 @@ test('done when, 1: the run survives closing the page at every stage', async ({ 
     await now.close();
     now = await context.newPage();
     await now.emulateMedia({ reducedMotion: 'reduce' });
-    await now.goto('/');
+    await openPage(now, '/');
     await pause(now);
   };
   await reopen(); // before the first move
@@ -257,7 +257,7 @@ test('one Back leaves The Run after Take one, a reload and New run, and from a b
   await pause(page);
   await btn(page, PLAY).tap();
   await at(page, 'run-board');
-  await page.reload(); // opens today's poster
+  await reloadPage(page); // opens today's poster
   await at(page, 'daily-poster');
   await btn(page, 'Run').tap();
   await at(page, 'run-round');
@@ -301,7 +301,7 @@ test('a win adds the round to the score, keeps the survivors, and cannot be play
   await at(page, 'run-pick');
   const offers = () => page.getByRole('button', { name: /^Take the / }).evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')));
   const three = await offers();
-  await page.reload();
+  await reloadPage(page);
   await btn(page, 'Run').tap();
   await at(page, 'run-pick');
   expect(await offers()).toEqual(three);
@@ -364,7 +364,7 @@ test('a loss: "Fell at seven", what finished it, who still stands, the best roun
   await btn(page, 'New run').tap();
   await at(page, 'run-start');
   expect((await stored(page))!.current).toEqual(fresh);
-  await page.reload();
+  await reloadPage(page);
   await at(page, 'daily-poster');
 });
 
@@ -411,7 +411,7 @@ test('double taps on the Run tab, Play, a panel, none, Leave and New run do one 
     await at(page, 'run-round');
     expect((await stored(page))!.current).toMatchObject({ round: 5, game: { line: [] } });
     await page.evaluate((v) => localStorage.setItem('motley', v), record(savedRun(win, { game: null, score: 10 })));
-    await page.goto('/');
+    await openPage(page, '/');
     await btn(page, 'Run').tap();
     await at(page, 'run-pick');
     await pause(page);
@@ -502,7 +502,7 @@ test('two tabs: a round won in one moves the other on, and nothing is won twice'
   await openBefore(page, win);
   const other = await context.newPage();
   await other.emulateMedia({ reducedMotion: 'reduce' });
-  await other.goto('/');
+  await openPage(other, '/');
   await openRound(other);
   await move(page, win.last);
   await at(page, 'run-pick');
@@ -578,12 +578,12 @@ test('midnight during a run, also onto a Sunday, changes nothing', async ({ page
 test('the samples of The Run can be played without touching the saved run', async ({ page }) => {
   await start(page, record(savedRun(win), 3));
   const before = await stored(page);
-  await page.goto('/?screen=run-round');
+  await openPage(page, '/?screen=run-round');
   await at(page, 'run-round');
   await btn(page, PLAY).tap();
   await at(page, 'run-board');
   await runTurn(page, strongMove(await readBoard(page)));
-  await page.goto('/?screen=run-pick');
+  await openPage(page, '/?screen=run-pick');
   await none(page).tap();
   await at(page, 'run-round');
   expect(await stored(page)).toEqual(before);
@@ -644,10 +644,10 @@ test.describe('offline', () => {
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller || caches.keys().then((k) => k.length > 0))).toBeTruthy();
     await context.setOffline(true);
-    await page.reload();
+    await reloadPage(page);
     await openRound(page);
     const b = (await runTurn(page, strongMove(await readBoard(page))))!;
-    await page.reload();
+    await reloadPage(page);
     await openRound(page);
     expect(await readBoard(page)).toBe(b);
     expect(errors).toEqual([]);
@@ -699,6 +699,7 @@ test('words for screen readers: armies, lost pieces, panels, moves', async ({ pa
 
 // "Play round fourteen" used to run out of its button here, and "Round fourteen, double" off the screen.
 test('at 200% zoom (195 CSS px) "Play round fourteen" stays in its button and nothing scrolls to the side', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 195, height: 422 });
   const bad: string[] = [];
   for (let round = 2; round <= 16; round++) {

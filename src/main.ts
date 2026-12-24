@@ -1,5 +1,6 @@
 import './style.css';
 import { fontsReady } from './fonts';
+import { failLoading, finishLoading } from './loading';
 import { startOffline } from './offline';
 import { createRouter, register } from './router';
 import { homeRoute } from './ui/home';
@@ -40,7 +41,7 @@ register('wall', wall);
 
 // The app opens straight on today's poster.
 const router = createRouter(document.querySelector<HTMLElement>('#app')!, homeRoute);
-fontsReady().then(() => router.start());
+fontsReady().then(() => { router.start(); return finishLoading(); }).catch((e) => { failLoading(); throw e; });
 
 // The day changes at local midnight, also in a tab left open or brought back later.
 const refresh = () => router.refreshHome();

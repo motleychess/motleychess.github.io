@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expectScreen } from './helpers';
+import { expectScreen, openPage } from './helpers';
 
 // Helpers for the Sunday special. The attack count here is written from the rules
 // in SPEC, not taken from the kit, so the two can be compared.
@@ -61,7 +61,7 @@ export const settle = (page: Page) => page.waitForTimeout(450);
 
 export async function openSunday(page: Page, week: number, time = '12:00:00'): Promise<void> {
   await page.clock.setFixedTime(new Date(`${sundayDate(week)}T${time}`));
-  await page.goto('/');
+  await openPage(page, '/');
   await expect(page.locator('h1')).toBeVisible();
 }
 

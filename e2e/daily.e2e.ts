@@ -1,7 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { allMoves, parse } from '../kit/src/chess.js';
-import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, seeResult, solveIt, solvePuzzle, square,
-  squareName, tapMove, watchErrors } from './helpers';
+import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, seeResult, solveIt, solvePuzzle, square, squareName, tapMove, watchErrors, reloadPage } from './helpers';
 import { lastBoardFor, listen, said, showsLastBoard } from './beat';
 
 // Step 2, Daily. "Done when": Monday to Saturday can be solved, wrong moves slide
@@ -100,7 +99,7 @@ test('every mating move is accepted', async ({ page }) => {
   expect(mates.length).toBeGreaterThan(0);
   for (const [from, to] of mates) {
     await page.evaluate(() => localStorage.clear());
-    await page.reload();
+    await reloadPage(page);
     await toFinish(page);
     await tapMove(page, from, to);
     await expectScreen(page, 'daily-solved');
@@ -127,7 +126,7 @@ test('the result names the number of tries, "Got there" from six', async ({ page
   for (const [wrongs, title] of titles.entries()) {
     await openOn(page, MONDAY);
     await page.evaluate(() => localStorage.clear());
-    await page.reload();
+    await reloadPage(page);
     await solveIt(page).tap();
     for (let n = 0; n < wrongs; n++) {
       await tapMove(page, ...WRONG);
@@ -143,7 +142,7 @@ test('the result names the number of tries, "Got there" from six', async ({ page
 test('a reload keeps progress at every stage', async ({ page }) => {
   await openOn(page, MONDAY);
   const again = async (main = solveIt) => {
-    await page.reload();
+    await reloadPage(page);
     await expectScreen(page, 'daily-poster');
     await main(page).tap();
   };
@@ -426,7 +425,7 @@ test('a second tab cannot wipe a solved day and the streak, and an open board sh
   await page.goBack();
   await expectScreen(page, 'daily-poster');
   for (const tab of [page, other]) {
-    await tab.reload();
+    await reloadPage(tab);
     await seeResult(tab).tap();
     await expectScreen(tab, 'daily-solved');
     await expect(headline(tab)).toHaveAccessibleName('Second try');
@@ -458,7 +457,7 @@ test('a day solved in another tab during a move stays solved, whatever this tab 
     await page.waitForTimeout(600);
   }
   expect(await savedDay(page)).toEqual({ solved: true, tries: 1, streak: 1 });
-  await page.reload();
+  await reloadPage(page);
   await seeResult(page).tap();
   await expectScreen(page, 'daily-solved');
   await expect(headline(page)).toHaveAccessibleName('First try');
@@ -477,7 +476,7 @@ test('a board shows the result after its move ends when another tab solved the d
 test('double tapping Solve it on returning keeps the right first move', async ({ page }) => {
   await openOn(page, MONDAY);
   await toFinish(page);
-  await page.reload();
+  await reloadPage(page);
   const b = (await solveIt(page).boundingBox())!;
   for (let n = 0; n < 2; n++) {
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);

@@ -16,7 +16,7 @@ export function isNew(key: string): boolean {
 // moved, so at any moment the poster can be pressed, resized or left. Until all have arrived, tiles go without the parts
 // that reach under each other (data-bare, from ui/art.ts), which would show beside them on the way.
 export function slideIn(pieces: SVGElement[], from: number) {
-  if (reducedMotion()) return;
+  if (reducedMotion() || document.querySelector('#app[inert]')) return; // behind the loading screen, with which the first poster rises
   const paths = pieces.flatMap((p) => [...p.querySelectorAll<SVGElement>('[data-bare]')]), whole = paths.map((p) => p.getAttribute('d')!);
   const gap = pieces.length > 1 ? (TOTAL - ONE) / (pieces.length - 1) : 0;
   const moves = pieces.map((p, i) =>

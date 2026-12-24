@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { styleOfTheDay } from '../kit/src/poster.js';
 import { fitting, seen } from './art';
 import { btn, copyDare, DATE, GAMES, linkOf, look, move, phone, replied, savedGame, turn } from './beat';
-import { dayNumber, expectedFor, expectScreen, headline, readBoard, watchErrors } from './helpers';
+import { dayNumber, expectedFor, expectScreen, headline, readBoard, watchErrors, openPage, reloadPage, lookAgain, slideTo } from './helpers';
 import { at, openBefore, pause, ROUNDS } from './run';
 
 // Step 8, tile posters. "Done when": every piece and count shows the number in its headline.
@@ -33,16 +33,19 @@ for (let quarter = 0; quarter < 4; quarter++) {
   test(`done when: every Daily and every deal of the day shows the number in its headline, quarter ${quarter + 1} of 2027`, async ({ page }) => {
     test.setTimeout(120_000);
     await calm(page);
+    await openPage(page, '/');
     for (let day = dayNumber(2027, quarter * 3 + 1, 1); day < dayNumber(2027, quarter * 3 + 4, 1); day++) {
       const d = new Date(day * 86_400_000), iso = d.toISOString().slice(0, 10), tiles = styleOfTheDay(day).tiles;
       await page.clock.setFixedTime(new Date(`${iso}T12:00:00`));
-      await page.goto('/');
+      await lookAgain(page); // the day changes in the open page
       const want = expectedFor(2027, d.getUTCMonth() + 1, d.getUTCDate());
       await expect(headline(page)).toHaveAccessibleName(want.headline);
       if (!want.sunday) await right(page, `${iso} Daily`, tiles);
-      await btn(page, 'Beat').click();
+      await btn(page, 'Beat').dispatchEvent('click'); // a press by a person on the same spot within 400 ms does not count
       await expectScreen(page, 'beat-poster');
       await right(page, `${iso} Beat`, tiles);
+      await page.goBack();
+      await expectScreen(page, /-poster$/);
     }
   });
 }
@@ -50,7 +53,7 @@ for (let quarter = 0; quarter < 4; quarter++) {
 test('rerolled deals show the number in their headline, some with tiles and some with stripes', async ({ page }) => {
   test.setTimeout(60_000);
   await calm(page);
-  await page.goto('/');
+  await openPage(page, '/');
   await btn(page, 'Beat').click();
   const kinds = { tiles: 0, stripes: 0 };
   for (let n = 0; n < 40; n++) {
@@ -66,7 +69,7 @@ test('rerolled deals show the number in their headline, some with tiles and some
 test('a day has the same look on its poster, on the wall and held sideways', async ({ page }) => {
   test.setTimeout(60_000);
   await calm(page, '2027-01-31T12:00:00');
-  await page.goto('/');
+  await openPage(page, '/');
   await btn(page, 'Poster wall').click();
   await expectScreen(page, 'wall');
   const wall = new Map<number, string>();
@@ -79,7 +82,7 @@ test('a day has the same look on its poster, on the wall and held sideways', asy
     const iso = new Date(day * 86_400_000).toISOString().slice(0, 10);
     await page.clock.setFixedTime(new Date(`${iso}T12:00:00`));
     await page.setViewportSize(UPRIGHT);
-    await page.goto('/');
+    await openPage(page, '/');
     const s = await right(page, iso);
     expect(onWall, `${iso}, wall`).toBe(s.look);
     await page.setViewportSize(SIDE);
@@ -92,7 +95,7 @@ for (const digit of [2, 3]) {
   test(`a tiled dare (flip digit ${digit}) is the same on two phones, and sending it back keeps the look`, async ({ browser }) => {
     const open = async (link: string) => {
       const page = await phone(browser), errors = watchErrors(page);
-      await page.goto(link);
+      await openPage(page, link);
       await expectScreen(page, 'dare-open');
       return { page, errors, art: await right(page, link, true), colours: await look(page) };
     };
@@ -121,14 +124,14 @@ test('links from before tiles open with stripes, and a damaged look gives Broken
   await calm(page);
   for (const digit of [0, 1]) {
     await page.goto('about:blank');
-    await page.goto(flipTo(digit));
+    await openPage(page, flipTo(digit));
     await expectScreen(page, 'dare-open');
     await right(page, `flip digit ${digit}`, false);
   }
   const link = flipTo(2);
   for (const bad of [flipTo(4), flipTo(9), flipTo('-1'), flipTo('x'), flipTo(''), flipTo('%32'), flipTo('²'), link.replace('.120.', '.122.'), link.replace('.120.', '.1200.'), link.replace('.120.', '.99920.'), link.replace('.120.', '.920.')]) {
     await page.goto('about:blank');
-    await page.goto(bad);
+    await openPage(page, bad);
     await expectScreen(page, 'dare-broken');
   }
   expect(errors).toEqual([]);
@@ -139,12 +142,12 @@ test('a game saved before tiles came carries on, with stripes', async ({ page })
   await calm(page, '2027-01-05T12:00:00'); // a day with tiles
   expect(savedGame(WIN)).not.toContain('tiles');
   await page.addInitScript((v) => { if (!localStorage.getItem('motley')) localStorage.setItem('motley', v); }, savedGame(WIN));
-  await page.goto('/');
+  await openPage(page, '/');
   await btn(page, 'Beat').tap();
   const before = await right(page, 'saved', false);
   await btn(page, 'Carry on').tap();
   await expectScreen(page, 'beat-board');
-  await page.reload();
+  await reloadPage(page);
   await btn(page, 'Beat').tap();
   expect(await right(page, 'after a reload', false)).toEqual(before);
   await btn(page, 'Carry on').tap();
@@ -164,7 +167,7 @@ test('a game saved before tiles came carries on, with stripes', async ({ page })
 test('a tiled deal keeps its look through a reload in the middle of the game and the next day', async ({ page }) => {
   const errors = watchErrors(page);
   await calm(page, '2027-01-02T12:00:00');
-  await page.goto('/');
+  await openPage(page, '/');
   await btn(page, 'Beat').tap();
   const before = await right(page, 'the deal', true), label = before.label;
   await btn(page, /^Play for/).tap();
@@ -180,7 +183,7 @@ test('a tiled deal keeps its look through a reload in the middle of the game and
   await replied(page);
   for (const day of ['2027-01-02T12:00:00', '2027-01-04T12:00:00']) { // the 4th has stripes
     await page.clock.setFixedTime(new Date(day));
-    await page.reload();
+    await reloadPage(page);
     await btn(page, 'Beat').tap();
     await expect(btn(page, 'Carry on')).toBeVisible();
     expect((await right(page, day, true)).look).toBe(before.look);
@@ -206,9 +209,9 @@ test('new runs on a day with tiles have stripes, except for rooks', async ({ pag
   await calm(page, '2027-01-05T12:00:00');
   const kinds = new Set<string>();
   for (let n = 0; n < 15; n++) {
-    await page.goto('/');
+    await openPage(page, '/');
     await page.evaluate(() => localStorage.clear());
-    await page.reload();
+    await reloadPage(page);
     await btn(page, 'Run').tap();
     await at(page, 'run-start');
     const s = await seen(art(page)), rook = s.pieces[0] === 'r';
@@ -223,7 +226,7 @@ test('a tiled poster sounds the same as a striped one, and works with the keyboa
   const heard: string[] = [];
   for (const digit of [0, 2]) {
     await page.goto('about:blank');
-    await page.goto(flipTo(digit));
+    await openPage(page, flipTo(digit));
     await expectScreen(page, 'dare-open');
     heard.push(await page.locator('body').ariaSnapshot());
   }
@@ -239,7 +242,7 @@ for (const size of [{ width: 320, height: 568 }, { width: 195, height: 422 }, { 
     await page.setViewportSize(size);
     for (const day of ['02', '05', '13', '21', '26', '28']) {
       await page.clock.setFixedTime(new Date(`2027-01-${day}T12:00:00`));
-      await page.goto('/');
+      await openPage(page, '/');
       const s = await right(page, `${day} January`, true);
       expect(s.pieces.length).toBeGreaterThan(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -251,11 +254,11 @@ for (const [iso, what] of [['2027-01-05T12:00:00', 'seven pawns on tiles'], ['20
   test(`turning the phone while the pieces slide in leaves one whole poster: ${what}`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.clock.setFixedTime(new Date(iso));
-    await page.goto('/');
+    await openPage(page, '/');
     await page.waitForTimeout(700);
     const still = await right(page, 'at rest');
     for (const wait of [0, 120, 250]) {
-      await page.goto('/');
+      await openPage(page, '/');
       await page.waitForTimeout(wait);
       for (const size of [SIDE, UPRIGHT, SIDE, UPRIGHT]) { await page.setViewportSize(size); await page.waitForTimeout(40); }
       await page.waitForTimeout(700);
@@ -274,7 +277,7 @@ test('a high headline keeps 14 from the tiles, also below its longest letters', 
   await calm(page);
   for (const day of ['05', '21', '26', '28']) {
     await page.clock.setFixedTime(new Date(`2027-01-${day}T12:00:00`));
-    await page.goto('/');
+    await openPage(page, '/');
     await page.evaluate(() => document.fonts.ready);
     const ink = await page.locator('.headline text').evaluateAll((all) => Math.max(...all.map((t) => {
       const pen = document.createElement('canvas').getContext('2d')!, m = (t as SVGTextElement).getScreenCTM()!;
@@ -291,7 +294,7 @@ test('held sideways, tiles fill the height or clearly keep a margin above', asyn
     await page.setViewportSize(size);
     for (const day of ['02', '05', '10', '13', '15']) { // the 10th is a Sunday
       await page.clock.setFixedTime(new Date(`2027-01-${day}T12:00:00`));
-      await page.goto('/');
+      await openPage(page, '/');
       const top = await tilesTop(page);
       expect(top <= 0.5 || top >= 17.5, `${day} January at ${size.width}: ${top} px above the tiles`).toBe(true);
     }
@@ -303,13 +306,12 @@ test('tiles slide in without the parts that reach under others, and have them at
     const all = [...document.querySelectorAll('path[data-bare]')];
     return { all: all.length, bare: all.filter((p) => p.getAttribute('d') === p.getAttribute('data-bare')).length, moving: document.getAnimations().length > 0 };
   });
-  await page.addInitScript(() => { // every slide waits at its start
+  await page.addInitScript(() => { // every slide of a piece waits at its start
     const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...a) { const it = animate.apply(this, a); it.pause(); return it; };
+    Element.prototype.animate = function (...a) { const it = animate.apply(this, a); if (this.closest('svg')) it.pause(); return it; };
   });
   for (const iso of ['2027-01-21T12:00:00', '2027-01-24T12:00:00']) { // the 24th is a Sunday
-    await page.clock.setFixedTime(new Date(iso));
-    await page.goto('/');
+    await slideTo(page, iso);
     await expect.poll(async () => (await parts()).moving).toBe(true);
     const during = await parts();
     expect(during.bare).toBe(during.all);
@@ -329,7 +331,7 @@ for (const [iso, what, main, screen] of [['2027-01-21T12:00:00', 'a weekday', 'S
       return (await page.screenshot()).toString('base64');
     };
     await calm(page, iso);
-    await page.goto('/');
+    await openPage(page, '/');
     await expectScreen(page, screen);
     await page.evaluate(() => document.fonts.ready);
     const want = await still();
@@ -348,15 +350,13 @@ for (const [iso, what, main, screen] of [['2027-01-21T12:00:00', 'a weekday', 'S
       'motion switched off': () => page.emulateMedia({ reducedMotion: 'reduce' }),
     };
     for (const [name, go] of Object.entries(ways)) for (const wait of [0, 120, 300]) {
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto('/');
+      await slideTo(page, iso);
       await expect.poll(() => page.evaluate(() => document.getAnimations().length), { intervals: [5] }).toBeGreaterThan(0);
       await page.waitForTimeout(wait);
       await go();
       expect(await still(name) === want, `${name}, ${wait} ms into the slide`).toBe(true);
     }
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/');
+    await slideTo(page, iso);
     await page.setViewportSize(SIDE); // and left like that
     await expect(art(page)).toHaveAttribute('viewBox', '0 0 844 390');
     expect(await still('turned') === wantSide, 'turned during the slide').toBe(true);
@@ -366,7 +366,7 @@ for (const [iso, what, main, screen] of [['2027-01-21T12:00:00', 'a weekday', 'S
 
 test('Reroll pressed again and again during the slide leaves whole posters', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-05T12:00:00'));
-  await page.goto('/');
+  await openPage(page, '/');
   await btn(page, 'Beat').click();
   for (let i = 0; i < 8; i++) {
     // Straight from the page: a press by a person within 400 ms does not count.

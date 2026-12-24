@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { headline, tapMove, watchErrors } from './helpers';
+import { headline, tapMove, watchErrors, openPage, reloadPage } from './helpers';
 
 // Point 4: blocked, full and empty storage must not break the page.
 
@@ -50,10 +50,10 @@ for (const [label, setup] of Object.entries(setups)) {
     const errors = watchErrors(page);
     await page.addInitScript(setup);
     await page.clock.install({ time: new Date('2027-01-02T12:00:00') });
-    await page.goto('/');
+    await openPage(page, '/');
     await expect(headline(page)).toHaveAccessibleName('Five bishops');
     await useEverything(page);
-    await page.reload();
+    await reloadPage(page);
     await expect(headline(page)).toHaveAccessibleName('Five bishops');
     expect(errors).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, solveIt, square, tapMove, watchErrors } from './helpers';
+import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, solveIt, square, tapMove, watchErrors, openPage } from './helpers';
 import { btn, GAMES, goodMove, linkOf, look, move, over, replied, resume, phone, turn } from './beat';
 import { button, cell, decoys, hunts, openSunday, place, settle, slot, startHunt } from './hunt';
 
@@ -61,7 +61,7 @@ for (const size of [...SIZES, { width: 667, height: 340 }, { width: 932, height:
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize(size);
     for (const s of SCREENS) {
-      await page.goto(`/?screen=${s}`);
+      await openPage(page, `/?screen=${s}`);
       await expectScreen(page, s);
       await expect(headline(page)).toBeVisible();
       await fits(page, s, s === 'help' || (s === 'sunday-rules' && size.width === 360));
@@ -182,7 +182,7 @@ for (const size of SIZES) {
     const play = async (s: typeof size) => {
       const page = await phone(browser);
       await page.setViewportSize(s);
-      await page.goto(linkOf(fix, 24, 'Sam'));
+      await openPage(page, linkOf(fix, 24, 'Sam'));
       await expect(headline(page)).toHaveAccessibleName('Beat 24');
       await fits(page);
       const colours = [await look(page)];
@@ -206,7 +206,7 @@ test('the words of a board stay readable at 568 x 232', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 568, height: 232 });
   for (const s of ['daily-board', 'beat-board', 'sunday-wrong']) {
-    await page.goto(`/?screen=${s}`);
+    await openPage(page, `/?screen=${s}`);
     await expectScreen(page, s);
     await expect(headline(page)).toBeVisible();
     await fits(page, s);
@@ -256,7 +256,7 @@ test('a low window on a computer: a game by mouse, resized across the limit of t
 for (const s of ['daily-board', 'daily-selected', 'beat-check', 'sunday-pick', 'sunday-wrong']) {
   test(`the focus ring of a square can be seen whole on ${s}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`/?screen=${s}`);
+    await openPage(page, `/?screen=${s}`);
     await expectScreen(page, s);
     const on = () => page.evaluate(() => document.activeElement!.matches('.sq'));
     for (let i = 0; i < 12 && !(await on()); i++) await page.keyboard.press('Tab');

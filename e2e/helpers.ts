@@ -4,6 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matesNow, parse } from '../kit/src/chess.js';
 
+/** The site under test, as in playwright.config.ts. */
+export const SITE = `http://localhost:${process.env.PORT ?? '4173'}`;
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 const kit = path.resolve(here, '..', 'kit', 'data');
@@ -46,10 +49,40 @@ export function watchErrors(page: Page): string[] {
   return errors;
 }
 
+/** Waits until the loading screen has gone. It plays for about three seconds on every opening and cannot be skipped. */
+export async function loaded(page: Page): Promise<void> {
+  await expect(page.locator('#app')).toBeAttached();
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 20_000 });
+}
+/** page.goto and page.reload, and then the loading screen. */
+export async function openPage(page: Page, url: string, options?: Parameters<Page['goto']>[1]): Promise<void> {
+  await page.goto(url, options);
+  await loaded(page);
+}
+export async function reloadPage(page: Page): Promise<void> {
+  await page.reload();
+  await loaded(page);
+}
+
+/** Looks at the page again, as after another app or tab. */
+export const lookAgain = (page: Page) => page.evaluate(() => {
+  document.dispatchEvent(new Event('visibilitychange'));
+  window.dispatchEvent(new Event('focus'));
+});
+/** Shows the poster of a day as it slides in. The first poster never slides, it rises as the loading screen ends, so this opens the day before and lets the day change. */
+export async function slideTo(page: Page, localIso: string): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the loading screen's shorter form
+  await page.clock.setFixedTime(new Date(new Date(localIso).getTime() - 86_400_000));
+  await openPage(page, '/');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.setFixedTime(new Date(localIso));
+  await lookAgain(page);
+}
+
 /** Opens the site with the clock fixed at a local time such as "2027-01-03T12:00:00". */
 export async function openAt(page: Page, localIso: string, url = '/'): Promise<void> {
   await page.clock.install({ time: new Date(localIso) });
-  await page.goto(url);
+  await openPage(page, url);
   await expect(page.locator('h1')).toBeVisible();
 }
 
@@ -96,7 +129,7 @@ export async function readBoard(page: Page): Promise<string> {
   }).join('');
 }
 
-export async function expectScreen(page: Page, name: string): Promise<void> {
+export async function expectScreen(page: Page, name: string | RegExp): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-screen', name);
 }
 
@@ -133,6 +166,6 @@ export function seeResult(page: Page) {
 /** Sets the date without stopping timers, then opens the site. */
 export async function openOn(page: Page, localIso: string): Promise<void> {
   await page.clock.setFixedTime(new Date(localIso));
-  await page.goto('/');
+  await openPage(page, '/');
   await expect(page.locator('h1')).toBeVisible();
 }

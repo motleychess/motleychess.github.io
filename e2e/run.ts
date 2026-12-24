@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { choose } from '../src/opponent/opponent';
 import { parse } from '../kit/src/chess.js';
 import { btn, DATE, listen, move } from './beat';
-import { headline, readBoard } from './helpers';
+import { headline, readBoard, openPage, reloadPage } from './helpers';
 
 // Helpers for The Run.
 
@@ -38,8 +38,8 @@ export async function start(page: Page, saved: string | null, reducedMotion: 're
   await page.emulateMedia({ reducedMotion });
   await listen(page);
   await page.clock.setFixedTime(new Date(DATE));
-  await page.goto('/');
-  if (saved) { await page.evaluate((v) => localStorage.setItem('motley', v), saved); await page.reload(); }
+  await openPage(page, '/');
+  if (saved) { await page.evaluate((v) => localStorage.setItem('motley', v), saved); await reloadPage(page); }
   await expect(headline(page)).toBeVisible();
 }
 export interface SavedRun { seed: number; round: number; score: number; double: boolean; army: string; lost: string; game: { line: number[]; start: string } | null }

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dayNumber, expectScreen, headline, solveIt, solvePuzzle, watchErrors } from './helpers';
+import { dayNumber, expectScreen, headline, solveIt, solvePuzzle, watchErrors, openPage, reloadPage } from './helpers';
 import { button, hunts, settle, solveHunt } from './hunt';
 
 // Step 4, offline use. The build is served from a subfolder, as on GitHub Pages, by a
@@ -59,7 +59,7 @@ test.afterEach(async () => { await site.stop(); fs.rmSync(site.folder, { recursi
 
 async function visit(page: Page, iso: string) {
   await page.clock.setFixedTime(new Date(iso));
-  await page.goto(site.url);
+  await openPage(page, site.url);
   await expect(headline(page)).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
 }
@@ -68,12 +68,12 @@ test('after one visit everything works with the server gone', async ({ page }) =
   const errors = watchErrors(page);
   await visit(page, '2027-01-20T12:00:00');
   await site.stop();
-  await page.reload();
+  await reloadPage(page);
   await expect(headline(page)).toHaveAccessibleName('Seven bishops');
   expect(await page.evaluate(() => [...document.fonts].map((f) => f.status))).toEqual(['loaded', 'loaded']);
 
   await page.clock.setFixedTime(new Date('2027-01-24T12:00:00')); // another day, a Sunday
-  await page.reload();
+  await reloadPage(page);
   await expectScreen(page, 'sunday-poster');
   await settle(page);
   await button(page, 'Find them').tap();
@@ -104,16 +104,16 @@ test('a new version arrives on the next load, does not break a second tab, and t
   const other = await context.newPage();
   await visit(other, '2027-01-20T12:00:00');
   site.publish();
-  await page.reload();
+  await reloadPage(page);
   await expect(headline(page)).toBeVisible();
   expect(await version()).toBe(2);
   await other.getByRole('button', { name: 'Poster wall' }).tap();
   await expectScreen(other, 'wall');
   await other.close();
-  await page.reload();
+  await reloadPage(page);
   await expect.poll(() => page.evaluate(async () => (await caches.keys()).map((k) => k.split('|').at(-1)))).toEqual(['second']);
   await site.stop();
-  await page.reload();
+  await reloadPage(page);
   await expect(headline(page)).toHaveAccessibleName('Seven bishops');
   expect(await version()).toBe(2);
   expect(errors).toEqual([]);
@@ -126,7 +126,7 @@ for (const [kind, setup] of Object.entries({
   test(`with service workers ${kind} the site still works, without errors`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.addInitScript(setup);
-    await page.goto(site.url, { waitUntil: 'load' });
+    await openPage(page, site.url, { waitUntil: 'load' });
     await button(page, 'Poster wall').tap();
     await expectScreen(page, 'wall');
     await page.waitForTimeout(500);

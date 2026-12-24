@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectScreen, headline, readBoard } from './helpers';
+import { expectScreen, headline, readBoard, openPage } from './helpers';
 import { btn, copyDare, goodMove, look, phone, turn } from './beat';
 
 // Step 5 "done when": a link opened in a second browser gives the same armies and colours, and the same moves get the
@@ -15,7 +15,7 @@ for (const [kind, date, rerolls] of DEALS) {
     const me = await phone(browser, date);
     // Deals come from Math.random; fixed here so a failure can be repeated.
     await me.addInitScript(() => { let n = 0; Math.random = () => [0.137, 0.52, 0.803, 0.29][n++ % 4]!; });
-    await me.goto('/');
+    await openPage(me, '/');
     await btn(me, 'Beat').tap();
     for (let i = 0; i < rerolls; i++) { await me.waitForTimeout(450); await btn(me, 'Reroll').tap(); }
     await expectScreen(me, 'beat-poster');
@@ -44,7 +44,7 @@ for (const [kind, date, rerolls] of DEALS) {
       const friend = await phone(browser, '2027-05-20T09:00:00');
       let failed = 0;
       if (blocked) await friend.route('**/worker-*.js', (r) => { failed++; return r.abort(); });
-      await friend.goto(link);
+      await openPage(friend, link);
       await expectScreen(friend, 'dare-open');
       await expect(headline(friend)).toHaveAccessibleName(`Beat ${moves.length}`);
       await expect(friend.getByText('Zoë dares you')).toBeVisible();

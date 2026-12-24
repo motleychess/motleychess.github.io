@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { apply, allMoves, ending, matesNow, parse, points, reply } from '../kit/src/chess.js';
-import { expectScreen, headline, readBoard, square } from './helpers';
+import { expectScreen, headline, readBoard, square, openPage } from './helpers';
 
 // Helpers for Beat my deal.
 
@@ -33,7 +33,7 @@ export async function resume(page: Page, fix: Fix, dare?: { name: string; moves:
   await page.emulateMedia({ reducedMotion });
   await page.addInitScript((v) => { if (!localStorage.getItem('motley')) localStorage.setItem('motley', v); }, savedGame(fix, dare));
   await page.clock.setFixedTime(new Date(DATE));
-  await page.goto('/');
+  await openPage(page, '/');
   await btn(page, 'Beat').tap();
   await btn(page, 'Carry on').tap();
   await expectScreen2(page, /beat-(board|check)/);
