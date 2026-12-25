@@ -553,18 +553,13 @@ test('a small phone scrolled down to the button: pieces start on the poster and 
 
 // Bug: Land keeps flying to the squares measured before the turn, so the pieces come down on the buttons and the text
 // column, not on the board. Expected: end Land at once on a resize (or aim again).
-test('turning the phone while they fly: they still end on the squares', async ({ page }) => {
+test('turning the phone while they fly: Land ends at once, and nothing lands on the old squares', async ({ page }) => {
   await openDay(page);
   await pressPlay(page, 'Solve it');
   await page.waitForTimeout(80);
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForTimeout(50);
-  const n = await layers(page);
-  if (n) {
-    const r = await landing(page);
-    console.log('after turn', r);
-    expect(r.off, JSON.stringify(r)).toBe(0);
-  }
+  expect(await layers(page)).toBe(0);
   await settled(page);
 });
 

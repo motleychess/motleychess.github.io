@@ -6,7 +6,7 @@ import { SHAPES } from '../../kit/src/poster.js';
 import { capture, hold, landOnBoard, type Flyer, type Part } from '../land';
 import { reducedMotion } from './motion';
 import { fitPlayTop } from './play';
-import { stackNow } from './sideways';
+import { sideways, stackNow } from './sideways';
 import { sounds } from './sounds';
 
 const QUICK = 0.5; // after a reroll or a replay of the same board
@@ -43,7 +43,7 @@ export function toBoard(poster: HTMLElement, o: ToBoard, change: () => void): vo
     const caught = capture(paths, stage), main = caught.reduce((a, b) => (b.d.length > a.d.length ? b : a));
     // A part in another colour than its piece (the bishop's notch, in the background's) shows what is behind the piece.
     const parts: Part[] = caught.map((c) => ({ d: c.d, fill: c.fill, rule: c.rule ?? rule, ...(c.fill !== main.fill ? { to: 'square' as const } : {}) }));
-    return { ...main, rule, parts, plain };
+    return { ...main, rule, parts, plain, alike: 'prqk'.includes(o.piece) };
   });
   // Bands: one large piece stands for them all. It comes apart into the army, one copy for each band, all in its place.
   if (art.dataset.look === 'bands' && from.length === 1) from = Array.from({ length: o.n }, () => ({ ...from[0]!, cut: true }));
@@ -63,14 +63,17 @@ export function toBoard(poster: HTMLElement, o: ToBoard, change: () => void): vo
   const to = [...board.querySelectorAll<SVGPathElement>('.piece-you path')].filter((p) => p.getAttribute('d') === plain);
   if (!from.length || to.length !== from.length) return;
   const others = [...board.querySelectorAll<SVGElement>('.piece')].filter((e) => !to.some((p) => e.contains(p)));
-  const text = [...screen.querySelectorAll(':scope > .corner, .play-title, .play-note, :scope > .actions')];
+  // The words drop in; buttons under the board come up from below, so they never pass over it.
+  const words = [...screen.querySelectorAll(':scope > .corner, .play-title, .play-note, :scope > .actions')];
+  const under = (e: Element) => e.getBoundingClientRect().top >= board.getBoundingClientRect().bottom - 1;
+  const text = words.filter((e) => !under(e)), rise = words.filter(under);
 
   let live = true, early = false;
   const tapped = () => { if (live) early = true; };
   addEventListener('pointerdown', tapped, true);
   addEventListener('keydown', tapped, true);
   board.classList.add('is-landing'); // the marks of a game under way come once it has landed
-  const motion = landOnBoard({ stage, from, to, squares: [...board.children], others, text, peek: screen.querySelector('.play-art'), pace, held, ground });
+  const motion = landOnBoard({ stage, from, to, squares: [...board.children], others, text, rise, peek: screen.querySelector('.play-art'), peekFrom: sideways(screen) ? board.getBoundingClientRect().left : undefined, pace, held, ground });
   screen.addEventListener('leave', () => motion.finish(), { once: true }); // Back in the middle
   void motion.finished.then(() => {
     live = false;

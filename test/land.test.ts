@@ -31,3 +31,14 @@ test('turns and is mirrored about the middle of what is drawn, which goes straig
   const up = at(-1, 0, 0, -1, 100, 100); // upside down
   expect(Math.abs(up.r)).toBeCloseTo(180);
 });
+test('a mirrored piece is never squashed: alike pieces face the last way at once, others turn in one step halfway', () => {
+  const n = (s: string) => s.match(/-?[\d.]+(e-?\d+)?/g)!.map(Number);
+  const from = at(-2, 0, 0, 2, 300, 40), to = at(0.2, 0, 0, 0.2, 50, 400);
+  for (const t of [0, 0.2, 0.49, 0.51, 0.8, 1]) {
+    for (const how of ['end', 'keep', 'half'] as const) {
+      const [, , , sx, sy] = n(between(from, to, t, undefined, undefined, how));
+      expect(Math.abs(sx!)).toBeCloseTo(sy!); // never narrower than it is high
+    }
+    expect(Math.sign(n(between(from, to, t, undefined, undefined, 'half'))[3]!)).toBe(t < 0.5 ? -1 : 1);
+  }
+});

@@ -581,7 +581,8 @@ test('Reroll reaches the new sets: forty deals show at least twenty sets, some o
     await btn(page, 'Reroll').tap();
   }
   expect([...sets].filter((s) => s.startsWith('unknown'))).toEqual([]);
-  expect(sets.size, [...sets].join(', ')).toBeGreaterThanOrEqual(20);
+  // 40 random rerolls over 25 sets show about 20 different ones; 15 leaves room for chance and still proves the spread.
+  expect(sets.size, [...sets].join(', ')).toBeGreaterThanOrEqual(15);
   expect(NEW.filter(([, P]) => sets.has(P.name)).length, [...sets].join(', ')).toBeGreaterThanOrEqual(3);
   expect(errors).toEqual([]);
 });

@@ -13,10 +13,10 @@ export interface Part { d: string; fill: string; rule: string; to?: 'square' }
  * is drawn, in its own units, which it turns and is mirrored about. parts: everything drawn of this piece, in order, all
  * in the same place (collars, a notch); without it, just d. plain: the piece as the board draws it, which it becomes the
  * moment it has moved a little, so it lands as the board's own piece and no first or last frame jumps. cut: a piece cut
- * out of the art, in the background's colour, which has no colour of its own to keep on the way: it takes the board's
- * at once, as it leaves.
+ * out of the art, in the background's colour: it keeps that colour until it is clear of its place, and then takes the
+ * board's. alike: the piece is the same on both sides (pawn, rook, queen, king), so a mirrored one need not turn round.
  */
-export interface Flyer { d: string; fill: string; rule?: string; c?: Point; pose: Pose; parts?: Part[]; plain?: string; cut?: boolean }
+export interface Flyer { d: string; fill: string; rule?: string; c?: Point; pose: Pose; parts?: Part[]; plain?: string; cut?: boolean; alike?: boolean }
 export interface Motion { finished: Promise<void>; finish(): void }
 
 const DONE: Motion = { finished: Promise.resolve(), finish() {} };
@@ -35,17 +35,54 @@ export function centre(p: Pose, c: Point = MID): Point {
   return { x: p.x + x * Math.cos(a) - y * Math.sin(a), y: p.y + x * Math.sin(a) + y * Math.cos(a) };
 }
 /**
- * Part way from one place to another. The middle of what is drawn (ca, cb) goes straight, and the piece turns and grows
- * about it, so a turned piece does not swing out and a mirrored one does not jump sideways. A mirrored piece turns round
- * late, when it is small, so it never looks paper-thin.
+ * How a mirrored piece faces the other way on its way. late: it turns round late, when small (the mate, to the result).
+ * keep: it keeps the first way, end: it faces the last way from the start, which for a piece alike on both sides (pawn,
+ * rook, queen, king), mirrored about its middle, is the same picture, so it never turns at all. half: in one frame,
+ * halfway (knight, bishop). Never squashed thin.
  */
-export function between(a: Pose, b: Pose, t: number, ca: Point = MID, cb: Point = ca): string {
-  const s = mix(a.s, b.s, t), r = mix(a.r, b.r, t), m = a.m === b.m ? a.m : mix(a.m, b.m, Math.min(1, Math.max(0, (t - 0.7) / 0.25)));
-  const A = centre(a, ca), B = centre(b, cb), c = { x: mix(ca.x, cb.x, t), y: mix(ca.y, cb.y, t) };
+export type Turn = 'late' | 'keep' | 'end' | 'half';
+/**
+ * Part way from one place to another. The middle of what is drawn (ca, cb) goes straight, and the piece turns and grows
+ * about it, so a turned piece does not swing out and a mirrored one does not jump sideways.
+ */
+export function between(a: Pose, b: Pose, t: number, ca: Point = MID, cb: Point = ca, how: Turn = 'late', dx = 0): string {
+  const { C, s, r, m, c } = poseAt(a, b, t, ca, cb, how);
   const o = centre({ x: 0, y: 0, s, r, m: 1 }, { x: c.x * m, y: c.y });
-  return `translate(${mix(A.x, B.x, t) - o.x}px, ${mix(A.y, B.y, t) - o.y}px) rotate(${r}deg) scale(${s * m}, ${s})`;
+  return `translate(${C.x + dx - o.x}px, ${C.y - o.y}px) rotate(${r}deg) scale(${s * m}, ${s})`;
 }
-const path = (a: Pose, b: Pose, ca?: Point, cb?: Point) => Array.from({ length: 25 }, (_, i) => ({ transform: between(a, b, both(i / 24), ca, cb) }));
+// Where the middle is, and the size, turn and facing, part way.
+function poseAt(a: Pose, b: Pose, t: number, ca: Point, cb: Point, how: Turn) {
+  const s = mix(a.s, b.s, t), r = mix(a.r, b.r, t);
+  const m = a.m === b.m || how === 'keep' ? a.m : how === 'end' ? b.m : how === 'half' ? (t < 0.5 ? a.m : b.m) : mix(a.m, b.m, Math.min(1, Math.max(0, (t - 0.7) / 0.25)));
+  const A = centre(a, ca), B = centre(b, cb);
+  return { C: { x: mix(A.x, B.x, t), y: mix(A.y, B.y, t) }, s, r, m, c: { x: mix(ca.x, cb.x, t), y: mix(ca.y, cb.y, t) } };
+}
+const STEPS = 24;
+// The keyframes of a way, at even times, eased. Turning round halfway takes no time: two keyframes at the same moment.
+// dx: how far each keyframe moves sideways, to keep inside the window.
+function path(a: Pose, b: Pose, ca?: Point, cb?: Point, how: Turn = 'late', dx: number[] = []): Keyframe[] {
+  const out: Keyframe[] = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const t = both(i / STEPS), offset = i / STEPS;
+    if (how === 'half' && a.m !== b.m && i === STEPS / 2) out.push({ offset, transform: between(a, b, t, ca, cb, 'keep', dx[i]) });
+    out.push({ offset, transform: between(a, b, t, ca, cb, how, dx[i]) });
+  }
+  return out;
+}
+// How far a way must move sideways at each keyframe so the box (in its own units) stays inside 0 to wide, or, where it
+// started outside, comes in no slower than evenly.
+function inside(a: Pose, b: Pose, ca: Point, cb: Point, how: Turn, box: DOMRect, wide: number): number[] {
+  const ends = (t: number) => {
+    const { C, s, r, m, c } = poseAt(a, b, t, ca, cb, how), q = (r * Math.PI) / 180;
+    const xs = [box.x, box.x + box.width].flatMap((x) => [box.y, box.y + box.height].map((y) => C.x + (x - c.x) * s * m * Math.cos(q) - (y - c.y) * s * Math.sin(q)));
+    return [Math.min(...xs), Math.max(...xs)] as const;
+  };
+  const [l0, r0] = ends(0), over0 = Math.max(0, 2 - l0), under0 = Math.max(0, r0 - wide + 2); // 2 px in, for the turn between keyframes
+  return Array.from({ length: STEPS + 1 }, (_, i) => {
+    const u = i / STEPS, t = both(u), [l, r] = ends(t), left = Math.max(0, 2 - l - over0 * (1 - t)), right = Math.max(0, r - wide + 2 - under0 * (1 - t));
+    return left - right;
+  });
+}
 
 /** Remember where these silhouettes are, before the screen changes. Works for poster art, board pieces and results. */
 export function capture(paths: Iterable<SVGPathElement>, stage: Element): Flyer[] {
@@ -91,17 +128,18 @@ function run(stage: HTMLElement, parts: Animation[], clean: () => void): Motion 
     over = true;
     parts.forEach((p) => p.cancel());
     clean();
-    removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true);
+    removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true); removeEventListener('resize', end);
     tell();
   };
   addEventListener('pointerdown', end, true); addEventListener('keydown', end, true);
+  addEventListener('resize', end); // turned or resized: the places it was going to have moved
   void Promise.allSettled(parts.map((p) => p.finished)).then(end);
   const me = { finished, finish: end };
   running.set(stage, me);
   return me;
 }
 const move = (e: Element, frames: Keyframe[], duration: number, delay = 0, easing = 'cubic-bezier(.2,.8,.2,1)') => e.animate(frames, { duration, delay, easing, fill: 'both' });
-const arrive = (e: Element, dy = -18, delay = 230) => move(e, [{ opacity: 0, translate: `0 ${dy}px` }, { opacity: 1, translate: '0 0' }], 220, delay);
+const arrive = (e: Element, dy = -18, delay = 230, duration = 220) => move(e, [{ opacity: 0, translate: `0 ${dy}px` }, { opacity: 1, translate: '0 0' }], duration, delay);
 
 /** A copy of something that is about to go, in its place in the stage, without the given parts. It never takes a tap. */
 export function hold(stage: HTMLElement, thing: HTMLElement, without: Element[] = []): HTMLElement {
@@ -133,65 +171,140 @@ function turn(f: Pose, t: Pose, dx: number): Pose {
   return { ...f, r: t.r + r };
 }
 
+// Relative luminance of a computed colour, 0 to 1.
+function luminance(c: string): number {
+  const v = (c.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map((x) => { const u = Number(x) / 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * v[0]! + 0.7152 * v[1]! + 0.0722 * v[2]!;
+}
+// How near two straight ways come: 0 where they cross.
+function near(p: Point, q: Point, r: Point, s: Point): number {
+  const d = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  if (d(p, q, r) * d(p, q, s) < 0 && d(r, s, p) * d(r, s, q) < 0) return 0;
+  const to = (a: Point, b: Point, c: Point) => { // from c to the way a b
+    const l = (b.x - a.x) ** 2 + (b.y - a.y) ** 2, u = l ? Math.max(0, Math.min(1, ((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y)) / l)) : 0;
+    return Math.hypot(a.x + u * (b.x - a.x) - c.x, a.y + u * (b.y - a.y) - c.y);
+  };
+  return Math.min(to(p, q, r), to(p, q, s), to(r, s, p), to(r, s, q));
+}
+const far2 = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
+
+// The lowest point of a box (in its own units) at a pose.
+function lowest(p: Pose, b: DOMRect): number {
+  return Math.max(...[[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => centre(p, { x: x!, y: y! }).y));
+}
+
 /**
  * Poster to board. Render the board screen first, then call this at once, in the same task.
- * from: the poster's pieces, from capture() or built from it, taken before the change.
+ * from: the poster's pieces, from capture() or built from it, taken before the change, in the order they are drawn.
  * to: the matching pieces on the board, one for each. squares: all 64, a8 first. others: the rest of the pieces.
- * text: headline, small print and buttons. peek: the large piece above the board. pace: 0.5 after a reroll or replay.
+ * text: headline, small print and buttons, which drop in; rise: those under the board, which come up from below. peek: the large piece above the board; peekFrom: the x, in the window, its
+ * left edge starts at (the board's edge held sideways; past the stage by default). pace: 0.5 after a reroll or replay.
  * held: hold() of the poster without the pieces that travel: its words and the rest of its art, which fade.
- * ground: the line the poster's art stood on, in the stage. Nothing of a poster piece shows below it until it has moved.
+ * ground: the line the poster's art stood on, in the stage. Nothing of a poster piece shows below it, or below its own
+ * foot, until it moves, and that line goes down with it to its square.
+ *
+ * Each piece goes to the square of the same place from the left, then pairs whose ways would cross, or nearly, swap
+ * squares, so no two ways cross. They leave in the order they are drawn, the top one first.
  */
-export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathElement[]; squares: Element[]; others: Element[]; text?: Element[]; peek?: Element | null; pace?: number; held?: HTMLElement; ground?: number }): Motion {
+export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathElement[]; squares: Element[]; others: Element[]; text?: Element[]; rise?: Element[]; peek?: Element | null; peekFrom?: number; pace?: number; held?: HTMLElement; ground?: number }): Motion {
   if (still()) return DONE;
-  const k = o.pace ?? 1, box = layer(o.stage), parts: Animation[] = [];
-  if (o.held) { box.append(o.held); parts.push(o.held.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 * k, fill: 'both' })); }
+  const k = o.pace ?? 1, box = layer(o.stage), parts: Animation[] = [], T = 400 * k, N = o.from.length;
+  if (o.held) { box.append(o.held); parts.push(o.held.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * k, fill: 'both' })); }
   const svg = sheet(box);
-  // What is above the ground, as a clip in the layer's own px.
-  const id = `land-ground-${++grounds}`, clip = document.createElementNS(NS, 'clipPath'), rect = document.createElementNS(NS, 'rect');
-  clip.id = id;
-  Object.entries({ x: -1e4, y: -1e4, width: 3e4, height: 1e4 + (o.ground ?? 1e5) }).forEach(([a, v]) => rect.setAttribute(a, String(v)));
-  clip.append(rect); svg.append(clip);
 
   const at = (f: Flyer) => centre(f.pose, f.c);
-  const left = (a: Flyer, b: Flyer) => at(a).x - at(b).x || at(a).y - at(b).y;
-  const spots = capture(o.to, o.stage).map((f, i) => ({ ...f, square: behind(o.to[i]!) })).sort(left);
-  // Leftmost to leftmost, column by column, so paths cross as little as possible. The layer keeps the poster's order,
-  // front piece on top.
-  const order = o.from.map((_, i) => i).sort((a, b) => left(o.from[a]!, o.from[b]!) || b - a), /* stacked alike: the one on top first */ gap = Math.min(34, 200 / Math.max(1, o.from.length));
+  const spots = capture(o.to, o.stage).map((f, i) => ({ ...f, square: behind(o.to[i]!) }));
+  const byX = <T extends Flyer>(list: T[]) => list.map((_, i) => i).sort((a, b) => at(list[a]!).x - at(list[b]!).x || at(list[a]!).y - at(list[b]!).y || b - a);
+  const pair: number[] = [], fx = byX(o.from), sx = byX(spots);
+  fx.forEach((f, j) => { pair[f] = sx[j]!; });
+  for (let again = true, rounds = 0; again && rounds < 200; rounds++) {
+    again = false;
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      const a = spots[pair[i]!], b = spots[pair[j]!];
+      if (!a || !b) continue;
+      const p = at(o.from[i]!), q = at(o.from[j]!), A = at(a), B = at(b);
+      // Crossing, or passing within 6 px: swap, where that makes the ways shorter in all (so it always comes to an end).
+      if (near(p, A, q, B) < 6 && far2(p, B) + far2(q, A) < far2(p, A) + far2(q, B) - 0.01) { [pair[i], pair[j]] = [pair[j]!, pair[i]!]; again = true; }
+    }
+  }
+  const gap = Math.min(34, 200 / Math.max(1, N));
+  const boxes: ((ms: number) => [number, number, number, number] | null)[] = []; // where each piece is, ms after the start
   o.from.forEach((f, i) => {
-    const n = order.indexOf(i), spot = spots[n], time = { duration: 400 * k, delay: n * gap * k, fill: 'both' as const };
+    const spot = spots[pair[i]!], delay = (N - 1 - i) * gap * k, time = { duration: T, delay, fill: 'both' as const };
     const shapes: Part[] = f.parts ?? [{ d: f.d, fill: f.fill, rule: f.rule ?? 'nonzero' }];
     const g = document.createElementNS(NS, 'g'), as = document.createElementNS(NS, 'g');
-    g.setAttribute('clip-path', `url(#${id})`); g.append(as); svg.append(g);
+    g.append(as); svg.append(g);
     as.style.transformOrigin = '0 0';
     const drawn = shapes.map((p) => flyer(as, { ...f, ...p }));
     if (!spot) { parts.push(move(g, [{ opacity: 1 }, { opacity: 0 }], 200 * k)); return; }
-    const from = turn(f.pose, spot.pose, at(spot).x - at(f).x), frames = path(from, spot.pose, f.c, spot.c);
-    const tint = f.cut ? { duration: 200 * k, easing: 'ease-out' } : { duration: 330 * k, easing: 'ease-in-out' };
-    const paint = (e: SVGElement, a: string, b: string) => { if (a !== b) parts.push(e.animate([{ fill: a }, { fill: b }], { ...time, ...tint })); };
-    drawn.forEach((e, j) => { e.style.transform = ''; paint(e, shapes[j]!.fill, shapes[j]!.to === 'square' ? spot.square : spot.fill); });
+    const from = turn(f.pose, spot.pose, at(spot).x - at(f).x);
+    const b = drawn.reduce((x, e, j) => (shapes[j]!.d.length > shapes[x]!.d.length ? j : x), 0), box0 = (drawn[b] as SVGPathElement).getBBox();
+    const wide = o.stage.getBoundingClientRect().width, cut: Turn = f.alike ? 'keep' : 'half', dx = inside(from, spot.pose, f.c ?? MID, spot.c ?? MID, cut, box0, wide);
+    const frames = path(from, spot.pose, f.c, spot.c, cut, dx);
+    boxes.push((ms) => {
+      const u = (ms - delay) / T;
+      if (u >= 1) return null;
+      const t = both(Math.max(0, u)), { C, s: z, r, m, c } = poseAt(from, spot.pose, t, f.c ?? MID, spot.c ?? MID, cut), q = (r * Math.PI) / 180;
+      const d = dx[Math.max(0, Math.min(STEPS, Math.round(u * STEPS)))] ?? 0;
+      const pts = [box0.x, box0.x + box0.width].flatMap((x) => [box0.y, box0.y + box0.height].map((y) => [
+        C.x + d + (x - c.x) * z * m * Math.cos(q) - (y - c.y) * z * Math.sin(q), C.y + (x - c.x) * z * m * Math.sin(q) + (y - c.y) * z * Math.cos(q)]));
+      return [Math.min(...pts.map((p) => p[0]!)), Math.min(...pts.map((p) => p[1]!)), Math.max(...pts.map((p) => p[0]!)), Math.max(...pts.map((p) => p[1]!))];
+    });
+    const A = at(f), B = at(spot), far = Math.hypot(B.x - A.x, B.y - A.y) + 100 * Math.abs(spot.pose.s - f.pose.s);
+    // When it has moved px: its edges (far, with its change of size), or its middle (gone, clear of its place). A share of time.
+    const moved = (px: number, by = far) => Math.max(1, Array.from({ length: STEPS + 1 }, (_, j) => j).findIndex((j) => both(j / STEPS) * by >= px)) / STEPS;
+    // Colour. A cut-out keeps the background's until it is 12 px clear of its place (and, if far darker or lighter, small),
+    // then takes the board's quickly. A
+    // piece much darker or lighter than it lands changes once it is small, so no large piece is ever a grey between.
+    const end = (p: Part) => (p.to === 'square' ? spot.square : spot.fill);
+    const big = Math.abs(luminance(f.fill) - luminance(spot.fill)) > 0.5;
+    const small = (Array.from({ length: STEPS + 1 }, (_, j) => j).find((j) => mix(f.pose.s, spot.pose.s, both(j / STEPS)) <= 1.4 * spot.pose.s) ?? STEPS) / STEPS;
+    let start = 0, length = 330 / 400, easing = 'ease-in-out';
+    if (f.cut) { start = Math.min(0.9, Math.max(moved(12, Math.hypot(B.x - A.x, B.y - A.y)), big ? small : 0)); length = 90 / 400; easing = 'linear'; }
+    else if (big) { start = Math.min(0.9, Math.max(0.55, small)); length = Math.max(0.9, start + 0.1) - start; }
+    const paint = (e: SVGElement, a: string, b: string) => { if (a !== b) parts.push(e.animate([{ fill: a }, { fill: b }], { duration: length * T, delay: delay + start * T, easing, fill: 'both' })); };
+    drawn.forEach((e, j) => { e.style.transform = ''; paint(e, shapes[j]!.fill, end(shapes[j]!)); });
     parts.push(as.animate(frames, time));
     if (f.plain === undefined) return;
     // Once it has moved 2 px it is the board's own silhouette, no longer cut to fit the poster.
-    const one = document.createElementNS(NS, 'g'), plain = flyer(one, { ...f, d: f.plain });
+    // In its own untransformed group, like the cut copy: a clip is drawn in the space of the element that has it.
+    const wrap = document.createElementNS(NS, 'g'), one = document.createElementNS(NS, 'g'), plain = flyer(one, { ...f, d: f.plain });
     plain.style.transform = ''; one.style.transformOrigin = '0 0';
-    svg.append(one);
-    const A = at(f), B = at(spot), far = Math.hypot(B.x - A.x, B.y - A.y) + 100 * Math.abs(spot.pose.s - f.pose.s);
-    const swap = Math.max(1, frames.findIndex((_, j) => both(j / 24) * far >= 2)) / 24;
-    const until = (a: number, b: number) => [{ opacity: a }, { opacity: a, offset: swap }, { opacity: b, offset: swap }, { opacity: b }];
+    wrap.append(one); svg.append(wrap);
     paint(plain, f.fill, spot.fill);
-    parts.push(one.animate(frames, time), g.animate(until(1, 0), time), one.animate(until(0, 1), time));
+    const swap = moved(2), until = (a: number, b: number) => [{ opacity: a }, { opacity: a, offset: swap }, { opacity: b, offset: swap }, { opacity: b }];
+    parts.push(one.animate(path(from, spot.pose, f.c, spot.c, f.alike ? 'end' : 'half', dx), time), g.animate(until(1, 0), time), one.animate(until(0, 1), time));
+    // The line below which nothing shows: the ground, or its own foot if higher, going down with it to where it lands.
+    // A piece that turns over is never cut: its box, turned, may reach lower on the way.
+    const pb = plain.getBBox(), foot0 = Math.min(o.ground ?? Infinity, lowest(from, pb)), foot1 = lowest(spot.pose, pb) + 0.5;
+    const turning = Math.abs(from.r - spot.pose.r) > 1, R = Math.hypot(pb.width, pb.height) / 2;
+    const clip = document.createElementNS(NS, 'clipPath'), rect = document.createElementNS(NS, 'rect');
+    clip.id = `land-ground-${++grounds}`;
+    Object.entries({ x: -1e4, y: -2e4, width: 3e4, height: 2e4 }).forEach(([a2, v]) => rect.setAttribute(a2, String(v)));
+    clip.append(rect); svg.append(clip);
+    g.setAttribute('clip-path', `url(#${clip.id})`); wrap.setAttribute('clip-path', `url(#${clip.id})`);
+    parts.push(rect.animate(Array.from({ length: STEPS + 1 }, (_, j) => {
+      const t = both(j / STEPS), y = mix(foot0, foot1, t);
+      return { transform: `translateY(${turning ? Math.max(y, mix(A.y, B.y, t) + R * mix(f.pose.s, spot.pose.s, t)) : y}px)` };
+    }), time));
   });
-  o.to.forEach((p) => parts.push(p.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: (400 + o.from.length * gap) * k, fill: 'both' })));
-  // The squares come in from the background, diagonally. Their colour changes, not how see-through they are: each
-  // reaches a pixel under the next, and two see-through squares would show that as a line.
+  o.to.forEach((p) => parts.push(p.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: (400 + N * gap) * k, fill: 'both' })));
+  // The squares come in from the background, diagonally, once the poster has gone. Their colour changes, not how
+  // see-through they are: each reaches a pixel under the next, and two see-through squares would show that as a line.
   const base = o.squares[0] ? behind(o.squares[0]) : 'transparent';
-  o.squares.forEach((s, i) => parts.push(move(s, [{ backgroundColor: base }, { backgroundColor: getComputedStyle(s).backgroundColor }], 200 * k, (60 + ((i % 8) + (i >> 3)) * 9) * k)));
+  o.squares.forEach((s, i) => parts.push(move(s, [{ backgroundColor: base }, { backgroundColor: getComputedStyle(s).backgroundColor }], 200 * k, (120 + ((i % 8) + (i >> 3)) * 9) * k)));
   o.others.forEach((p, i) => parts.push(pop(p, 190 * k, (330 + ((i * 7) % 16) * 9) * k)));
-  o.text?.forEach((t) => parts.push(arrive(t, -18, 230 * k)));
+  // Words and buttons, all at once, at 380 ms, or once the last piece is past them if one is not (held sideways, the
+  // pieces cross the column of words on their way to the board).
+  const st = o.stage.getBoundingClientRect(), words = [...(o.text ?? []).map((e) => [e, -18] as const), ...(o.rise ?? []).map((e) => [e, 18] as const)];
+  const spans = words.map(([e, dy]) => { const r = e.getBoundingClientRect(); return [r.left - st.left, r.top - st.top + Math.min(0, dy), r.right - st.left, r.bottom - st.top + Math.max(0, dy)]; });
+  let clear = 380 * k;
+  for (let ms = 380 * k; ms < (400 + N * gap) * k; ms += 4) {
+    if (boxes.some((b) => { const q = b(ms); return q && spans.some((w) => q[0] < w[2]! && q[2] > w[0]! && q[1] < w[3]! && q[3] > w[1]!); })) clear = ms + 4;
+  }
+  words.forEach(([e, dy]) => parts.push(arrive(e, dy, clear, 220 * k)));
   if (o.peek) {
-    // From just past the right of the stage, wherever it stands.
-    const far = Math.max(240, o.stage.getBoundingClientRect().right - o.peek.getBoundingClientRect().left);
+    const far = Math.max(240, (o.peekFrom ?? o.stage.getBoundingClientRect().right) - o.peek.getBoundingClientRect().left);
     parts.push(move(o.peek, [{ translate: `${far}px 0` }, { translate: '0 0' }], 260 * k, 300 * k));
   }
   return run(o.stage, parts, () => box.remove());
