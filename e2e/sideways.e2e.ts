@@ -285,10 +285,10 @@ for (const size of [{ width: 844, height: 390 }, { width: 667, height: 375 }, { 
   });
 }
 
-/** Every button on the screen, by name, and where it is. */
+/** Every button on the screen, by name, and where it is. innerText: since step 11 Reroll also holds a hidden "Tap again". */
 const buttonBoxes = (page: Page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.frame button')].map((b) => {
   const r = b.getBoundingClientRect();
-  return [b.getAttribute('aria-label') ?? b.textContent!.trim().replace(/[\d.]+×/, 'N×'), [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 100) / 100)];
+  return [b.getAttribute('aria-label') ?? (b as HTMLElement).innerText.trim().replace(/[\d.]+×/, 'N×'), [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 100) / 100)];
 })));
 
 for (const size of [UPRIGHT, { width: 844, height: 390 }]) {

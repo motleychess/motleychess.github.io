@@ -101,8 +101,17 @@ export interface SavedHunt { tries: number; solved: boolean; hunt: { open: numbe
 export async function saved(page: Page, week: number): Promise<SavedHunt | undefined> {
   return page.evaluate((day) => JSON.parse(localStorage.getItem('motley') ?? '{}').daily?.[day], FIRST_SUNDAY + 7 * week);
 }
+/** The current streak, as the poster wall reads it in another tab. Since step 11 only the best is stored; the current
+ *  streak is worked out from the day records. */
 export async function streak(page: Page): Promise<number> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('motley') ?? '{}').streak?.current ?? 0);
+  const other = await page.context().newPage();
+  await openPage(other, '/');
+  await button(other, 'Poster wall').tap();
+  await expectScreen(other, 'wall');
+  const text = await other.locator('main p').first().innerText();
+  await other.close();
+  const m = /Streak (\w+) days?/.exec(text);
+  return m ? NUMBER.indexOf(m[1]!) : 0;
 }
 
 /** A wrong but legal arrangement: closed squares that hold no hidden piece. */

@@ -228,17 +228,24 @@ test('the shared deal is the same for everyone on a day, and changes at midnight
   expect(await readBoard(page)).toBe(after);
   await btn(page, 'Poster').tap();
   await expect(btn(page, 'Carry on')).toBeVisible();
-  await btn(page, 'Reroll').tap(); // the way to the new day's deal
+  // The way to the new day's deal. Since step 11 it asks first, and the second tap ends the game left open.
+  await btn(page, 'Reroll').tap();
+  const armed = page.getByRole('button', { name: 'Tap again to end your game' });
+  await expect.poll(() => armed.evaluate((e) => (e as HTMLElement).innerText.trim())).toBe('Tap again');
+  await page.waitForTimeout(450);
+  await armed.tap();
   await expect(btn(page, /^Play for/)).toBeVisible();
+  expect((await saved(page)).game).toBeNull();
   await page.waitForTimeout(450);
   await btn(page, /^Play for/).tap();
   expect(await readBoard(page)).not.toBe(start);
   await page.waitForTimeout(450);
-  // Still in progress until a move is made on the other deal.
+  // The old game has ended, so there is nothing to carry on until a move is made.
   await btn(page, 'Poster').tap();
   await btn(page, 'Daily').tap();
   await btn(page, 'Beat').tap();
-  await expect(btn(page, 'Carry on')).toBeVisible();
+  await expect(btn(page, /^Play for/)).toBeVisible();
+  await expect(btn(page, 'Carry on')).toHaveCount(0);
 });
 
 test('a whole game with the keyboard only, up to the dare sheet', async ({ page }) => {

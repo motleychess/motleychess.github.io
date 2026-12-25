@@ -242,7 +242,8 @@ test('the streak restarts after a missed day', async ({ page }) => {
   }
 });
 
-test('a puzzle finished after midnight is kept but does not count towards the streak', async ({ page }) => {
+// Since step 11 a puzzle started on its date and solved before the end of the next day counts for the day it was started.
+test('a puzzle finished after midnight is kept and counts towards the streak for the day it was started', async ({ page }) => {
   await openOn(page, '2027-01-04T23:59:00');
   await toFinish(page);
   await page.clock.setFixedTime(new Date('2027-01-05T00:01:00'));
@@ -250,7 +251,7 @@ test('a puzzle finished after midnight is kept but does not count towards the st
   await tapMove(page, from, to);
   await expectScreen(page, 'daily-solved');
   await expect(page.getByText('4 January')).toBeVisible();
-  await expect(page.getByText(/Streak/)).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('Streak: one day.');
 });
 
 for (const [label, setup] of Object.entries({
@@ -395,7 +396,7 @@ for (const vp of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { wi
 
 const savedDay = (page: Page) => page.evaluate(() => {
   const r = JSON.parse(localStorage.getItem('motley')!);
-  return { solved: r.daily['20822'].solved, tries: r.daily['20822'].tries, streak: r.streak.current };
+  return { solved: r.daily['20822'].solved, tries: r.daily['20822'].tries, best: r.streak.best }; // since step 11 only the best is stored
 });
 
 /** Opens the board in a second tab. */
@@ -456,7 +457,7 @@ test('a day solved in another tab during a move stays solved, whatever this tab 
     await tapMove(page, 6, 7); // a move that does not mate
     await page.waitForTimeout(600);
   }
-  expect(await savedDay(page)).toEqual({ solved: true, tries: 1, streak: 1 });
+  expect(await savedDay(page)).toEqual({ solved: true, tries: 1, best: 1 });
   await reloadPage(page);
   await seeResult(page).tap();
   await expectScreen(page, 'daily-solved');

@@ -415,7 +415,8 @@ const lookAgain = (page: Page) => page.evaluate(() => {
   window.dispatchEvent(new Event('focus'));
 });
 
-test('a hunt open over midnight can be finished, but does not count for the streak', async ({ page }) => {
+// Since step 11 a hunt started on its date and finished before the end of the next day counts for its Sunday.
+test('a hunt open over midnight can be finished, and counts for the streak', async ({ page }) => {
   await openSunday(page, WEEK, '23:59:00');
   await startHunt(page);
   await cell(page, 0).tap();
@@ -424,9 +425,9 @@ test('a hunt open over midnight can be finished, but does not count for the stre
   await expectScreen(page, 'sunday-open');
   await solveHunt(page, h5);
   await expect(headline(page)).toHaveAccessibleName('Found in one');
-  await expect(page.getByText(/Streak/)).toHaveCount(0);
+  await expect(page.getByText(/Streak: one day\./)).toBeVisible();
   expect((await saved(page, WEEK))!.solved).toBe(true);
-  expect(await streak(page)).toBe(0);
+  expect(await streak(page)).toBe(1);
   await reloadPage(page);
   await expectScreen(page, 'daily-poster');
   await expect(page.getByText('Monday 8 February')).toBeVisible();
