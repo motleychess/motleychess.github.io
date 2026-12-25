@@ -164,7 +164,10 @@ export function seeResult(page: Page) {
 }
 
 /** Sets the date without stopping timers, then opens the site. */
+// With reduced motion: these tests press on at once, and take pictures, so poster to board is a plain change (land.e2e.ts
+// tests Land itself).
 export async function openOn(page: Page, localIso: string): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.setFixedTime(new Date(localIso));
   await openPage(page, '/');
   await expect(page.locator('h1')).toBeVisible();

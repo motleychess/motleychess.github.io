@@ -14,6 +14,7 @@ import { onLookAgain } from '../ui/look-again';
 import { dateRow } from '../ui/result';
 import { sounds } from '../ui/sounds';
 import { ignoreRepeatTap } from '../ui/taps';
+import { markReroll, takeReroll, toBoard } from '../ui/to-board';
 import { h } from '../ui/dom';
 import type { Nav, Screen } from '../router';
 
@@ -24,6 +25,8 @@ function render(p: Params, nav: Nav): HTMLElement {
   const { armed, ...t } = p, { deal, dare } = t, style = styleOf(deal), board = boardOf(deal);
   applyTheme(style.palette);
   const { lines, left, right } = posterView(t);
+  const quick = takeReroll(); // this poster came from a reroll
+  const key = `${dare ? 'dare' : 'deal'} ${deal.armies}`;
   const { el: live, say } = liveRegion();
 
   // "Play for 1.6×" or "Carry on". A dare in progress also offers a way out of it.
@@ -39,17 +42,16 @@ function render(p: Params, nav: Nav): HTMLElement {
       go() {
         const to = nextDeal(t); // before the game ends: from a game on another day's deal, today's comes first
         if (endsGame(t, 'next')) endMatch(undefined, deal);
-        if (how === 'replace') sounds.deal();
+        if (how === 'replace') { sounds.deal(); markReroll(); }
         nav[how](to.name, to.params);
       },
     });
     const second = !dare ? next('Reroll', 'replace') : now === 'Carry on' && next('New deal', 'go');
     const to = boardRoute(t);
-    actions.replaceChildren(...(second ? [second] : []), button(now, 'main', () => nav.go(to.name, to.params)));
+    actions.replaceChildren(...(second ? [second] : []), button(now, 'main', () => toBoard(frame, { piece: deal.piece, n: deal.n, key, quick }, () => nav.go(to.name, to.params))));
   };
   fill();
 
-  const key = `${dare ? 'dare' : 'deal'} ${deal.armies}`;
   const frame = h('div', { class: 'frame poster deal side' + heldAs(deal.piece, style) },
     dare ? dateRow(left, right, dare.name) : modeRow({ current: 'beat', go: (to) => goMode(nav, to, { deal }) }),
     h('h1', { class: 'poster-title', tabindex: -1, 'data-focus': true }, posterArt({ piece: deal.piece, n: deal.n, style, lines, key })),

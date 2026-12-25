@@ -72,6 +72,11 @@ function topOf(piece: string, n: number, style: Style) {
   }));
 }
 
+// A piece, or a part of one (a striped piece's collar, the front bishop's notch), which Land carries to the board
+// (ui/to-board.ts): not a tile, a band, a square or the cover, which stand untransformed, and not an empty place on
+// Sixteen, in the set's tone.
+const isSilhouette = (a: Shape, style: Style) => /scale\([\d.]+\)$/.test(a.tf) && a.fill !== (style.palette as { tone?: string }).tone;
+
 export const heldAs = (piece: string, style: Style) => (isBoxed(piece, style) ? ' tiled' : '');
 
 // The art and the headline. Its one text label is the headline.
@@ -84,7 +89,11 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
   const art = posterPieces(piece, n, style);
   // One group for each piece: on tiles it has its tile, the front striped bishop its notch.
   // The inner group is fitted to the window; the outer one is free to slide in.
-  const fitted = art.pieces.map((p) => s('g', {}, ...p.shapes.map(drawShape)));
+  const fitted = art.pieces.map((p) => s('g', {}, ...p.shapes.map((a) => {
+    const e = drawShape(a);
+    if (isSilhouette(a, style)) e.setAttribute('data-land', '');
+    return e;
+  })));
   const pieces = fitted.map((g) => s('g', {}, g));
   const cover = drawShape(art.cover); // below the line the art stands on; it stays still, on top
   const head = headline(lines, style.low ? HEADLINE_TOP.low : HEADLINE_TOP.high, P.ink);

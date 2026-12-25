@@ -13,6 +13,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* One centred column, at most 430 px wide (the widest common phone), on the set's opponent colour.
    Wider would scale the headline past 119 px. */
 #app { width: min(100%, 430px); margin: 0 auto; padding: var(--safe-t) 0 var(--safe-b); background: var(--bg); }
+/* The stage of Land (ui/to-board.ts): its layer sits on top of the screen, cut off at its edges. Clip, not hidden: nothing
+   in it ever scrolls by itself. */
+#app { position: relative; overflow: clip; }
 .frame { position: relative; display: flex; flex-direction: column; min-height: var(--win); padding-bottom: 28px; background: var(--bg); color: var(--ink); }
 
 /* Poster: art and headline share the top 640 of 844. */
@@ -125,6 +128,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .sq::after { content: none; position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .is-selected::after, .is-capture::after { content: ''; border: 4px solid #ffe14d; }
 .is-last::after { content: ''; border: 2px solid var(--mark); }
+.board.is-landing .sq::after { visibility: hidden; } /* while Land brings the pieces (ui/to-board.ts) */
 .dot { position: absolute; inset: 0; width: 100%; height: 100%; color: #ffe14d; pointer-events: none; }
 .play .actions { padding-top: 20px; }
 /* Short windows (such as 360 x 640): less space around the words and buttons, so nothing is left to scroll. */

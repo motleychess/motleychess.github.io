@@ -72,6 +72,9 @@ export function fitBeside(top: HTMLElement, title: HTMLElement, note: HTMLElemen
 // making the picture above them smaller than the width allows. Then style.css gives the board more of the width
 // ("is-tight"). Lower windows, phones, keep the row with labels on two lines, beside a board that may need to be narrower.
 const CLEAR = 12; // px
+const stacks = new WeakMap<Element, () => void>();
+// Lays the buttons out now, not when the browser next looks: for Land, which measures the board as the screen goes up.
+export const stackNow = (frame: Element) => stacks.get(frame)?.();
 export function stackButtons(frame: HTMLElement) {
   const row = frame.querySelector<HTMLElement>(':scope > .actions');
   if (!row) return;
@@ -97,12 +100,14 @@ export function stackButtons(frame: HTMLElement) {
     const wide = at.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     return room >= Math.min(wide / WIDE, (foot - at.top - parseFloat(style.paddingTop)) / HIGH) * HIGH - 0.5;
   };
-  onResize(row, () => requestAnimationFrame(() => {
+  const lay = () => {
     frame.classList.remove('is-tight', 'is-stacked');
     if (!sideways(frame)) return;
     frame.classList.add('is-tight');
     if (oneLine()) return;
     frame.classList.add('is-stacked');
     if (!roomy()) frame.classList.remove('is-tight', 'is-stacked');
-  }));
+  };
+  stacks.set(frame, lay);
+  onResize(row, () => requestAnimationFrame(lay));
 }

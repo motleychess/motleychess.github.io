@@ -10,6 +10,10 @@ const RIGHT: Record<string, number> = { p: 166, r: 170, b: 166, n: 178, q: 168, 
 // The longest lines of the Daily and of Beat my deal.
 const LONGEST: Longest = { title: ['to move', 'finish it', 'Not that', 'Knight', 'Bishop'], note: ['One more to mate.', 'Right first move.', 'Now they answer.', 'Have another go.', 'Move 88. Beat 88.'] };
 
+// Each header's fit, for Land, which measures the screen in the same task as it is put up (ui/to-board.ts).
+const fits = new WeakMap<Element, () => void>();
+export const fitPlayTop = (root: ParentNode) => { const top = root.querySelector('.play-top'); if (top) fits.get(top)?.(); };
+
 export function playTop() {
   const title = h('h1', { class: 'play-title', tabindex: -1, 'data-focus': true });
   const note = h('p', { class: 'play-note' });
@@ -23,6 +27,7 @@ export function playTop() {
     fitBeside(el, title, note, LONGEST, art, { right: RIGHT[kind]!, bottom: 200 });
   }
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(el);
+  fits.set(el, fit);
 
   return {
     el,

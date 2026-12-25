@@ -237,6 +237,9 @@ export function createSounds(sound: Sound, saved: () => Store = store) {
     // --- Sundays
     opened: (n: number) => (n ? moment('number', n) : moment('nobody')),
     placed: () => moment('place'),
+    // Land, from a poster to its board: the pieces come down ms after the press, unless a tap ended it first.
+    // Only with Sounds chosen: under Music nothing new is heard.
+    landing: (ms: number, still: () => boolean) => later(ms, () => { if (still() && known === 'sounds') moment('place'); }),
     picked: () => moment('pickup'),
     woke: () => moment('woke'),
 

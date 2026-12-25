@@ -11,6 +11,7 @@ import { goMode } from '../ui/home';
 import { onLookAgain } from '../ui/look-again';
 import { sounds } from '../ui/sounds';
 import { ignoreRepeatTap } from '../ui/taps';
+import { toBoard } from '../ui/to-board';
 import { h } from '../ui/dom';
 import type { Screen } from '../router';
 
@@ -37,7 +38,8 @@ export const dailyPoster: Screen<DailyPosterParams> = {
       buttonRow(
         h('p', { class: 'note' }, ...shortDate(day), h('br'), 'Mate in two'),
         solved ? button('See result', 'main', () => nav.go('daily-solved', solvedParams(start(day))))
-          : button('Solve it', 'main', () => nav.go('daily-board', home ? { day, home: true } : { day })),
+          // The sample leads to the sample board, in the colours of its picture.
+          : button('Solve it', 'main', () => toBoard(frame, { piece: p.piece, n: p.n, key }, () => nav.go('daily-board', params.sample ? { sample: 'daily-board' } : home ? { day, home: true } : { day }))),
       ));
     // Solved in another tab: the button changes when this one is looked at again.
     if (!solved && !params.sample) onLookAgain(frame, () => { if (done(day)) nav.replace('daily-poster', params); });
