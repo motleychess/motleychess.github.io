@@ -28,7 +28,7 @@ export const PALETTES = [
     { name: 'Maroon', bg: '#6e1023', ink: '#ffd3de', inks: ['#ffd3de', '#2a0510', '#ff9ede'], them: '#2a0510', light: '#cc5c74', dark: '#bd4d66', btn: '#ff9ede', on: '#2a0510', tone: '#873143' },
     { name: 'Peach', bg: '#ffc2a8', ink: '#3b1208', inks: ['#3b1208', '#ffffff', '#e2431f'], them: '#3b1208', light: '#c36f52', dark: '#b76146', btn: '#3b1208', on: '#ffc2a8', tone: '#d9a089' },
     { name: 'Lemon', bg: '#f4ec5a', ink: '#1d2a12', inks: ['#1d2a12', '#ffffff', '#2f9e5a'], them: '#1d2a12', light: '#8e8820', dark: '#827b1a', btn: '#1d2a12', on: '#f4ec5a', tone: '#cac64c' },
-    { name: 'Ice', bg: '#dfe7ee', ink: '#0f1b2d', inks: ['#0f1b2d', '#e2231a', '#ffffff'], them: '#0f1b2d', light: '#778799', dark: '#697b8d', btn: '#0f1b2d', on: '#ffffff', tone: '#b9c1ca' },
+    { name: 'Ice', bg: '#c8d9ea', ink: '#0f1b2d', inks: ['#0f1b2d', '#e2231a', '#ffffff'], them: '#0f1b2d', light: '#6988ab', dark: '#607c9b', btn: '#0f1b2d', on: '#ffffff', tone: '#a5b5c7' },
     { name: 'Olive', bg: '#555f1c', ink: '#f4f1c9', inks: ['#1f2408', '#f4f1c9', '#ff8a1f'], them: '#1f2408', light: '#8a9640', dark: '#7c8836', btn: '#f4f1c9', on: '#1f2408', tone: '#707839' },
     { name: 'Rust', bg: '#a03d19', ink: '#fff1e0', inks: ['#3a1206', '#fff1e0', '#ffc53d'], them: '#3a1206', light: '#d66a40', dark: '#c95e36', btn: '#fff1e0', on: '#3a1206', tone: '#b25f3e' },
     { name: 'Plum', bg: '#4a1a5c', ink: '#ffd84d', inks: ['#ffd84d', '#1c0624', '#ff9ede'], them: '#1c0624', light: '#a86cc0', dark: '#975cae', btn: '#ffd84d', on: '#1c0624', tone: '#67395a' }
@@ -112,9 +112,26 @@ function clear(I, min) {
   const all = [...new Set([...I.inks, I.them, I.ink])], out = all.filter((c) => contrast(c, I.bg) >= min);
   return out.length > 1 ? out : all.sort((a, b) => contrast(b, I.bg) - contrast(a, I.bg)).slice(0, 2);
 }
+// CIE L*a*b* of a colour, to tell two colours of the same lightness apart.
+function lab(h) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const f = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116), X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+}
+// Two colours too alike to stand side by side as bands: under 1.5:1 and under 60 apart in CIE76.
+const tooClose = (a, b) => { const p = lab(a), q = lab(b); return contrast(a, b) < 1.5 && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 60; };
+// The colours of Bands: those at least 1.6:1 from the background, or 2:1 where lighter than it, the inks first. One too
+// close to the colour before it is left out, as is the last when it is too close to the first. Never fewer than two.
+function bandColours(I) {
+  const all = [...new Set([...I.inks, I.them, I.ink])], kept = [];
+  for (const c of all) if (contrast(c, I.bg) >= (light(c) > light(I.bg) ? 2 : 1.6) && (!kept.length || !tooClose(kept[kept.length - 1], c))) kept.push(c);
+  while (kept.length > 2 && tooClose(kept[kept.length - 1], kept[0])) kept.pop();
+  return kept.length > 1 ? kept : all.sort((a, b) => contrast(b, I.bg) - contrast(a, I.bg)).slice(0, 2);
+}
 
 // Parade: the pieces side by side in rows, apart, in the set's inks. Every way of making 1 to 5 even rows is tried
-// (the fuller ones at the front) and the one with the largest pieces is kept. Each row is centred between the margins.
+// (the fuller ones at the front) and the one with the largest pieces is kept. Seven and eight stand in three rows at the
+// size of nine, so they are not larger than nine. Each row is centred between the margins.
 function parade(t, n, I) {
   const w = (BOX[t][1] - BOX[t][0]) / 200, C = clear(I, 1.6), out = [];
   let best = null;
@@ -123,6 +140,7 @@ function parade(t, n, I) {
     const z = Math.min(360, Math.floor(Math.min(360 / (R + 0.08 * (R - 1)), 354 / (M * w + 0.08 * (M - 1)))));
     if (!best || z > best.z) best = { rows, z };
   }
+  if (n === 7 || n === 8) best = { rows: n === 7 ? [3, 2, 2] : [3, 3, 2], z: Math.min(360, Math.floor(Math.min(360 / 3.16, 354 / (3 * w + 0.16)))) };
   const { rows, z } = best, gap = Math.round(z * 0.08), wide = Math.round(w * z);
   rows.forEach((k, r) => {
     const x0 = Math.round(195 - (k * wide + (k - 1) * gap) / 2);
@@ -149,7 +167,7 @@ function sixteen(t, n, I) {
 const STRAIGHT = { p: [34, 60, 140, 166], n: [178], b: [34, 48, 152, 166], r: [34, 58, 72, 84, 116, 128, 142, 166], q: [32, 50, 150, 168] };
 const NEAR = 6; // px
 function bands(t, n, I) {
-  const C = clear(I, 1.6), out = [], z = 300, wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z), x0 = Math.round(195 - wide / 2);
+  const C = bandColours(I), out = [], z = 300, wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z), x0 = Math.round(195 - wide / 2);
   const straight = STRAIGHT[t].map((x) => x0 + (x - BOX[t][0]) * z / 200);
   const edge = (x) => { const s = straight.reduce((a, s) => (Math.abs(s - x) < Math.abs(a - x) ? s : a)); return Math.abs(s - x) <= NEAR ? s : x; };
   const at = Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? i * 390 / n : edge(Math.round(i * 390 / n))));
@@ -160,12 +178,15 @@ function bands(t, n, I) {
 
 // Board: a corner of a chessboard, its first square dark at the bottom left, the pieces on it filling from the front
 // rank. Each square is a whole number of pixels, and the board runs the width of the poster, with at least one empty
-// rank above the pieces. Where it is wider than the poster (4 x 98), it runs off both sides evenly. On a dark square a
+// rank above the pieces. Part of one more rank, with no piece on it, fills the box up to 280: the board runs off the
+// top as it runs off the sides. Where it is wider than the poster (4 x 98), it runs off both sides evenly. On a dark square a
 // piece is the player's white, on a light one the opponent's colour, so none stands on a square of its own colour. Sets whose board colours are too close to their background have their own.
 function board(t, n, I) {
   const [C, R, s] = n < 4 ? [3, 2, 130] : n < 9 ? [4, 3, 98] : [5, 4, 78], [light, dark] = I.squares || [I.light, I.dark], out = [];
   const z = Math.round(s * 0.84), foot = Math.round(s * 0.06), wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z), x0 = (390 - C * s) / 2;
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) out.push(block(x0 + c * s, 640 - (r + 1) * s, s, s, (r + c) % 2 ? light : dark));
+  const top = 640 - R * s;
+  for (let c = 0; c < C; c++) out.push(block(x0 + c * s, 280, s, top - 280, (R + c) % 2 ? light : dark));
   for (let k = 0; k < n; k++) {
     const r = Math.floor(k / C), c = k % C;
     out.push(stand(t, x0 + c * s + Math.round((s - wide) / 2), 640 - r * s - foot, z, (r + c) % 2 ? I.them : YOU));

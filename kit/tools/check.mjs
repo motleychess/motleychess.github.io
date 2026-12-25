@@ -30,7 +30,7 @@ for (let d = firstDay; d < firstDay + 365; d++) {
 for (const h of ['', '#d=1.x', '#d=1.' + 'p'.repeat(32) + '.24.300.', '#d=1.ppppkppppppppppppppppppppppppkppp.24.300.%E0%A4%A']) if (decodeDeal(h)) fail('accepted bad link', h);
 for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) for (const palette of PALETTES) for (const tiles of [false, true]) if (compose(t, n, { palette, flip: false, low: true, tiles }).some((a) => /NaN|undefined/.test(a.d + a.fill + a.tf))) fail(t, n);
 // Every look, piece, count and set draws whole, with one piece per count (Sixteen: sixteen places; Board: its squares too).
-const SQUARES = (n) => (n < 4 ? 6 : n < 9 ? 12 : 20);
+const SQUARES = (n) => (n < 4 ? 6 + 3 : n < 9 ? 12 + 4 : 20 + 5); // with the part of a rank above them
 for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) for (const palette of PALETTES) for (const look of LOOKS) for (const [flip, low] of [[false, false], [true, true]]) {
   const art = compose(t, n, { palette, flip, low, look }), want = { parade: n, sixteen: 16, bands: n + 1, board: SQUARES(n) + n }[look];
   if (art.some((a) => /NaN|undefined/.test(a.d + a.fill + a.tf))) fail(look, t, n, palette.name);
@@ -44,7 +44,7 @@ for (const P of PALETTES) {
   for (const sq of [P.light, P.dark]) { low('opponent on square', [P.them, sq], 3.1); low('player on square', ['#ffffff', sq], 3.1); }
   const tiles = compose('p', 9, { palette: P, flip: false, low: false, look: 'tiles' });
   for (let i = 0; i < tiles.length; i += 2) low('piece on tile', [tiles[i].fill, tiles[i + 1].fill], 3.5);
-  const board = compose('p', 12, { palette: P, flip: false, low: false, look: 'board' }).slice(0, 20), pieces = compose('p', 12, { palette: P, flip: false, low: false, look: 'board' }).slice(20);
+  const board = compose('p', 12, { palette: P, flip: false, low: false, look: 'board' }).slice(0, 20), pieces = compose('p', 12, { palette: P, flip: false, low: false, look: 'board' }).slice(25);
   pieces.forEach((a, i) => low('piece on Board square', [a.fill, board[Math.floor(i / 5) * 5 + (i % 5)].fill], 3.1));
   low('Sixteen tone', [P.tone, P.bg], 1.4);
 }
@@ -77,6 +77,51 @@ for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) {
   const xs = compose(t, n, { palette: PALETTES[0], flip: false, low: false, look: 'board' }).filter((a) => a.d.startsWith('M')).map((a) => /^M([\d.-]+) /.exec(a.d)[1] * 1);
   const sq = n < 4 ? 130 : n < 9 ? 98 : 78, cols = n < 4 ? 3 : n < 9 ? 4 : 5;
   if (Math.min(...xs) + Math.max(...xs) + sq !== 390) fail('board', t, n, 'not centred', Math.min(...xs), Math.max(...xs) + sq, cols);
+}
+// Bands: every colour at least 1.6:1 from the background, 2:1 where lighter than it, and none beside one too like it
+// (under 1.5:1 and under 60 apart in CIE76), the last band beside the first included where they meet.
+const lum = (h) => [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+const labOf = (h) => {
+  const [r, g, b] = lum(h), f = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+};
+const alike = (a, b) => { const p = labOf(a), q = labOf(b); return contrast(a, b) < 1.5 && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 60; };
+const lighter = (a, b) => contrast(a, '#000000') > contrast(b, '#000000');
+for (const P of PALETTES) {
+  const cols = [...new Set(compose('p', 15, { palette: P, flip: false, low: false, look: 'bands' }).slice(0, 15).map((a) => a.fill))];
+  // A set without two such colours (Maroon, Plum) falls back to its two that stand out most, as before.
+  const two = [...new Set([...P.inks, P.them, P.ink])].sort((a, b) => contrast(b, P.bg) - contrast(a, P.bg)).slice(0, 2);
+  if (cols.length === 2 && cols.every((c) => two.includes(c))) continue;
+  for (const c of cols) if (contrast(c, P.bg) < (lighter(c, P.bg) ? 2 : 1.6)) fail('bands', P.name, c, 'too near the background', contrast(c, P.bg).toFixed(2));
+  cols.forEach((c, i) => { const d = cols[(i + 1) % cols.length]; if (cols.length > 1 && alike(c, d)) fail('bands', P.name, c, 'beside', d); });
+}
+const bandsOf = (name) => compose('p', 6, { palette: PALETTES.find((P) => P.name === name), flip: false, low: false, look: 'bands' }).slice(0, 6).map((a) => a.fill);
+for (const name of ['Lilac', 'Sky', 'Pink', 'Vermilion']) if (bandsOf(name).includes('#ffffff')) fail('bands', name, 'white is too near the background');
+if (bandsOf('Green').includes('#e3ff8f')) fail('bands', 'Green', 'pale lime beside white');
+// Parade: seven and eight stand in three rows, 3-2-2 and 3-3-2, the fullest at the front, at the size of nine.
+const feet = (art) => art.map((a) => /translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\)$/.exec(a.tf).slice(1).map(Number)).map(([x, y, s]) => ({ x, foot: Math.round(y + 200 * s), s }));
+for (const t of 'pnbrq') for (const palette of [PALETTES[0], PALETTES[11]]) {
+  const nine = feet(compose(t, 9, { palette, flip: false, low: false, look: 'parade' }))[0].s;
+  for (const [n, want] of [[7, '3,2,2'], [8, '3,3,2']]) {
+    const f = feet(compose(t, n, { palette, flip: false, low: false, look: 'parade' })), ys = [...new Set(f.map((a) => a.foot))].sort((a, b) => b - a);
+    const rows = ys.map((y) => f.filter((a) => a.foot === y).length).join();
+    if (rows !== want) fail('parade', t, n, 'rows', rows);
+    if (f.some((a) => a.s !== nine)) fail('parade', t, n, 'not the size of nine');
+  }
+}
+// Board: the board fills its box from 280 to 640 (72 to 432 with the headline low), with part of a rank above the full
+// ones (100 px for 1 to 3 pieces, 66 for 4 to 8, 48 from 9), in the checker pattern and with no piece on it.
+for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) for (const low of [false, true]) {
+  const art = compose(t, n, { palette: PALETTES[5], flip: false, low, look: 'board' }), dy = low ? -208 : 0, sq = n < 4 ? 130 : n < 9 ? 98 : 78, cols = n < 4 ? 3 : n < 9 ? 4 : 5;
+  const blocks = art.filter((a) => a.tf.endsWith('translate(0 0)')).map((a) => { const [x, y, w, h] = /^M([\d.-]+) ([\d.-]+)h([\d.-]+)v([\d.-]+)/.exec(a.d).slice(1).map(Number); return { x, y: y + dy, h, fill: a.fill }; });
+  const top = Math.min(...blocks.map((b) => b.y)), bottom = Math.max(...blocks.map((b) => b.y + b.h)), part = blocks.filter((b) => b.y === top);
+  if (top !== 280 + dy || bottom !== 640 + dy) fail('board', t, n, low ? 'low' : '', 'spans', top, bottom);
+  const want = { 130: 100, 98: 66, 78: 48 }[sq];
+  if (part.length !== cols || part.some((b) => Math.abs(b.h - want) > 0.61)) fail('board', t, n, 'part rank', part.length, part.map((b) => b.h).join());
+  const below = blocks.filter((b) => b.y === top + want);
+  part.forEach((b, i) => { const under = below.find((u) => u.x === b.x); if (!under || under.fill === b.fill) fail('board', t, n, 'part rank breaks the pattern', i); });
+  for (const p of feet(art.slice(blocks.length))) if (p.foot + dy - sq * 0.84 < top + want - 0.5) fail('board', t, n, 'a piece stands in the part rank');
 }
 if (Object.keys(SHAPES).length !== 6) fail('shapes');
 console.log(bad ? bad + ' problems' : 'All good: ' + puzzles.length + ' puzzles, ' + Object.keys(table).length + ' headlines, worst deal is ' + worst.toFixed(3) + ' off its target; the nearest band edge beside a straight edge of the piece is ' + nearest.toFixed(1) + ' px away');

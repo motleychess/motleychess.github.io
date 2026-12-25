@@ -1,7 +1,7 @@
 // Colour sets derived from one of PALETTES, for loss and dare results. Same shape as PALETTES, so applyTheme and the
 // posters take them as they are. The jobs stay the same: inks[0] is the front piece, inks[1] and inks[2] the stripes.
-// tone, the quiet colour of Sixteen's empty places, is the new background: no colour of a set is quiet beside the
-// background of its loss or win, so there the empty places are left out and only the pieces held show.
+// tone, the quiet colour of Sixteen's empty places: no colour of a set is quiet beside the background of its loss or win,
+// so it is a new one, QUIET from that background on the way toward the colour of the art, as each set's own tone is.
 import type { Style } from './daily';
 
 export type Palette = Style['palette'];
@@ -20,6 +20,20 @@ export const contrast = (a: string, b: string): number => {
 };
 
 const WHITE = '#ffffff';
+const QUIET = 1.45;
+// The colour `t` of the way from `a` to `b`.
+const mix = (a: string, b: string, t: number) => '#' + [1, 3, 5].map((i) => {
+  const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16);
+  return Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
+}).join('');
+// The first colour on the way from bg toward art that is QUIET from bg. Where art itself is nearer than that (Lemon
+// won, white beside its yellow), the way goes on from art toward ink, the text colour.
+export function quiet(bg: string, art: string, ink: string): string {
+  const at = (m: number) => (m <= 1 ? mix(bg, art, m) : mix(art, ink, m - 1));
+  let lo = 0, hi = contrast(bg, art) >= QUIET ? 1 : 2;
+  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (contrast(bg, at(m)) < QUIET) lo = m; else hi = m; }
+  return at(hi);
+}
 const readable = (P: Palette, on: string) => (contrast(P.them, on) > contrast(WHITE, on) ? P.them : WHITE);
 
 // The front piece, then the first two of `from` that can be told apart from the background and from each other.
@@ -34,7 +48,7 @@ function inks(bg: string, front: string, from: string[]): string[] {
 // art in the original background colour, or the front piece's in Black. The fallen king: see lostKing.
 export function lostPalette(P: Palette): Palette {
   const bg = P.them, art = P.bg === bg ? P.inks[0]! : P.bg;
-  return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art), tone: bg };
+  return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art), tone: quiet(bg, art, WHITE) };
 }
 
 // Your king when you have lost. He lies in front of the piece that beat him, so of white and the set's own inks he
@@ -63,5 +77,5 @@ const DRAW_LEAST = 2.5;
 // there it is stripe 2.
 export function wonPalette(P: Palette): Palette {
   const bg = P.inks[1] === P.them ? P.inks[2]! : P.inks[1]!, ink = readable(P, bg);
-  return { ...P, bg, ink, inks: inks(bg, P.bg, [P.them, WHITE, P.inks[2]!, P.inks[0]!]), btn: ink, on: bg, tone: bg };
+  return { ...P, bg, ink, inks: inks(bg, P.bg, [P.them, WHITE, P.inks[2]!, P.inks[0]!]), btn: ink, on: bg, tone: quiet(bg, P.bg, ink) };
 }

@@ -11,7 +11,7 @@ import { FIRST_DAY, styleOfDay } from '../src/game/daily';
 import { decodeDare, encodeDare, LINK_VERSION } from '../src/game/link';
 import { drawLook, newGame, play, type End, type Game } from '../src/game/game';
 import { createMatch, type Happened, type Match } from '../src/game/match';
-import { contrast, drawColours, lostKing, lostPalette, wonPalette } from '../src/game/palettes';
+import { contrast, drawColours, lostKing, lostPalette, quiet, wonPalette } from '../src/game/palettes';
 import type { Cell, Move } from '../src/game/puzzle';
 import type { Opponent } from '../src/opponent/client';
 import { choose, OPPONENT_VERSION } from '../src/opponent/opponent';
@@ -367,8 +367,15 @@ describe('colours of results', () => {
       for (const c of [style.palette.bg, art!.fill]) expect(contrast(art!.king, c), P.name).toBeGreaterThan(1.9);
     });
   });
-  test('on a lost or won dare, Sixteen shows only the pieces held: no colour of the set is quiet beside the new background', () => {
-    for (const P of PALETTES) for (const D of [lostPalette(P), wonPalette(P)]) expect(D.tone, P.name).toBe(D.bg);
+  test('on a lost or won dare, Sixteen shows all sixteen places: the empty ones in a tone 1.45:1 from the new background, toward the art', () => {
+    for (const P of PALETTES) for (const D of [lostPalette(P), wonPalette(P)]) {
+      const art = D.inks[0]!;
+      expect(contrast(D.tone, D.bg), P.name).toBeGreaterThanOrEqual(1.45);
+      expect(contrast(D.tone, D.bg), P.name).toBeLessThan(1.47);
+      if (contrast(D.bg, art) >= 1.45) expect(contrast(D.tone, art), `${P.name}: on the way to the art`).toBeLessThan(contrast(D.bg, art));
+      expect(D.inks, P.name).not.toContain(D.tone);
+    }
+    expect(lostPalette(PALETTES[0]!).tone).toBe(quiet('#0e1145', '#2f3ce0', '#ffffff'));
   });
   test('a won dare never has the background of a lost one', () => {
     for (const P of PALETTES) expect(wonPalette(P).bg, P.name).not.toBe(lostPalette(P).bg);
