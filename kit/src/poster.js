@@ -144,27 +144,31 @@ function sixteen(t, n, I) {
 
 // Bands: one band of colour for each piece, side by side across the poster, and one large piece cut out of them in the
 // background colour, standing on their foot. Its head stays at least 52 px below their top, so every band can be counted.
+// A band's edge that falls just beside a straight upright edge of the piece would leave a thin strip of colour along it,
+// so it moves onto that edge. STRAIGHT: the x of every such edge, in the piece's 200 x 200 box.
+const STRAIGHT = { p: [34, 60, 140, 166], n: [178], b: [34, 48, 152, 166], r: [34, 58, 72, 84, 116, 128, 142, 166], q: [32, 50, 150, 168] };
+const NEAR = 6; // px
 function bands(t, n, I) {
-  const C = clear(I, 1.6), out = [], z = 300, wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z);
-  for (let i = 0; i < n; i++) {
-    const x = Math.round(i * 390 / n), x2 = Math.round((i + 1) * 390 / n);
-    out.push(block(x, 280, x2 - x, 360, C[i % C.length]));
-  }
-  out.push(stand(t, Math.round(195 - wide / 2), 640, z, I.bg));
+  const C = clear(I, 1.6), out = [], z = 300, wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z), x0 = Math.round(195 - wide / 2);
+  const straight = STRAIGHT[t].map((x) => x0 + (x - BOX[t][0]) * z / 200);
+  const edge = (x) => { const s = straight.reduce((a, s) => (Math.abs(s - x) < Math.abs(a - x) ? s : a)); return Math.abs(s - x) <= NEAR ? s : x; };
+  const at = Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? i * 390 / n : edge(Math.round(i * 390 / n))));
+  for (let i = 0; i < n; i++) out.push(block(at[i], 280, at[i + 1] - at[i], 360, C[i % C.length]));
+  out.push(stand(t, x0, 640, z, I.bg));
   return out;
 }
 
 // Board: a corner of a chessboard, its first square dark at the bottom left, the pieces on it filling from the front
 // rank. Each square is a whole number of pixels, and the board runs the width of the poster, with at least one empty
-// rank above the pieces. On a dark square a piece is the player's white, on a light one the opponent's colour, so none
-// stands on a square of its own colour. Sets whose board colours are too close to their background have their own.
+// rank above the pieces. Where it is wider than the poster (4 x 98), it runs off both sides evenly. On a dark square a
+// piece is the player's white, on a light one the opponent's colour, so none stands on a square of its own colour. Sets whose board colours are too close to their background have their own.
 function board(t, n, I) {
   const [C, R, s] = n < 4 ? [3, 2, 130] : n < 9 ? [4, 3, 98] : [5, 4, 78], [light, dark] = I.squares || [I.light, I.dark], out = [];
-  const z = Math.round(s * 0.84), foot = Math.round(s * 0.06), wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z);
-  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) out.push(block(c * s, 640 - (r + 1) * s, s, s, (r + c) % 2 ? light : dark));
+  const z = Math.round(s * 0.84), foot = Math.round(s * 0.06), wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z), x0 = (390 - C * s) / 2;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) out.push(block(x0 + c * s, 640 - (r + 1) * s, s, s, (r + c) % 2 ? light : dark));
   for (let k = 0; k < n; k++) {
     const r = Math.floor(k / C), c = k % C;
-    out.push(stand(t, c * s + Math.round((s - wide) / 2), 640 - r * s - foot, z, (r + c) % 2 ? I.them : YOU));
+    out.push(stand(t, x0 + c * s + Math.round((s - wide) / 2), 640 - r * s - foot, z, (r + c) % 2 ? I.them : YOU));
   }
   return out;
 }
