@@ -1,6 +1,6 @@
 // Poster art and headline, drawn only with the kit. The SVG covers the top 640 px of the 390 x 844 frame,
 // or 664 with a low headline, whose block ends at 658. The armies then follow at 664.
-import { lookOf, SHAPES } from '../../kit/src/poster.js';
+import { compose, lookOf, SHAPES } from '../../kit/src/poster.js';
 import table from '../../kit/data/headlines.json';
 import { isBoxed, posterPieces, TILES_H, type Shape } from './art';
 import { slideIn, isNew } from './arrive';
@@ -59,11 +59,26 @@ export const tileScale = (k: number, u: number) => (k > 0.9995 ? 1 : Math.min(k,
 
 // For the frame of a poster, held sideways: how wide the art is (style.css). It is always at the left. Every look but
 // stripes is laid out as tiles are (art.ts isBoxed).
+// Parade and Sixteen: pieces standing apart inside the side margins of 18 units, rather than blocks of colour from edge
+// to edge.
+const isApart = (piece: string, style: Style) => ['parade', 'sixteen'].includes(lookOf(piece, style));
+
+// The highest point of Parade or Sixteen, as the kit draws it with a high headline (their box being 280 to 640).
+const SHAPE_TOP: Record<string, number> = { p: 6, n: 2, b: 4, r: 14, q: 2 }; // in each silhouette's 200 x 200 box
+function topOf(piece: string, n: number, style: Style) {
+  return Math.min(...compose(piece, n, { ...style, flip: false, low: false }).map((a) => {
+    const m = /translate\((\S+) (\S+)\) scale\(([\d.]+)\)$/.exec(a.tf);
+    return m ? Number(m[2]) + SHAPE_TOP[piece]! * Number(m[3]) : 280;
+  }));
+}
+
 export const heldAs = (piece: string, style: Style) => (isBoxed(piece, style) ? ' tiled' : '');
 
 // The art and the headline. Its one text label is the headline.
 export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGElement {
   const P = style.palette, tiled = isBoxed(piece, style); // tiles, or another look laid out as they are
+  const apart = isApart(piece, style); // Parade or Sixteen: pieces standing apart, inside the margins
+  const apartTop = apart ? topOf(piece, n, style) : 0; // they keep the room above them that striped pieces keep
   const svg = posterFrame(lines, style.low);
   svg.setAttribute('data-look', lookOf(piece, style)); // for tests and pictures
   const art = posterPieces(piece, n, style);
@@ -95,9 +110,12 @@ export function posterArt({ piece, n, style, lines, key }: PosterOpts): SVGEleme
     const row = document.querySelector('.mode-row, .date-row')?.getBoundingClientRect();
     const over = row && row.bottom > box.top + 1; // below 300 px wide the row stands above the poster instead
     const from = style.low ? 432 : 640, to = style.low ? y - GAP : H; // the line the art stands on
-    const room = style.low ? to - (over ? Math.max(ROW, row.bottom - box.top) + (tiled ? UNDER_ROW : -OVER) : 8) / u : to - (tiled ? 280 : 268);
-    const high = room / (from - (tiled ? TILES_TOP : TOP[piece]!) - (style.low ? 0 : 208)), wide = (390 * u - 2 * SIDE) / (354 * u); // wide: with margins of 18 px, a little over 1 on a wide phone
-    const k = tiled ? tileScale(high, u) : Math.min(high, wide);
+    const block = tiled && !apart; // blocks of colour that end on a straight line at the top
+    const room = style.low ? to - (over ? Math.max(ROW, row.bottom - box.top) + (block ? UNDER_ROW : -OVER) : 8) / u : to - (block ? 280 : 268);
+    const high = room / (from - (block ? TILES_TOP : apart ? TILES_TOP + apartTop - 280 : TOP[piece]!) - (style.low ? 0 : 208)), wide = (390 * u - 2 * SIDE) / (354 * u); // wide: with margins of 18 px, a little over 1 on a wide phone
+    // Parade and Sixteen stand 18 units in from the sides, as stripes do, so they take the stripes' width rule: their
+    // edges land on 18 px at every width, where tiles, which have no margin, keep 18 px only once they shrink.
+    const k = apart ? Math.min(high, wide) : tiled ? tileScale(high, u) : Math.min(high, wide);
     const same = k === 1 && Math.abs(to - from) < 0.5;
     fitted.forEach((g, at) => {
       const i = art.pieces[at]!.nth;
@@ -145,9 +163,12 @@ const sheetMeets = (svg: SVGElement, px: number) => svg.closest<HTMLElement>('.f
 // Tiles and Sundays fill the height, whole, from the left. foot: the poster line they stand on. high: their height.
 // Where the words leave too little room for that, they keep the margin at the top too: a thin strip would look like a mistake.
 export function tilesBeside(svg: SVGElement, box: DOMRect, foot: number, high: number) {
-  let k = Math.min(box.height / high, roomBeside(svg, box) / 390);
+  const room = roomBeside(svg, box);
+  let k = Math.min(box.height / high, room / 390);
+  // Under 36 px the strip is the margin's height, 18 px: style.css narrows the column of words a little for that (--fill).
+  // Higher, as at 568 x 320, it reads as meant, and stays.
   const strip = box.height - high * k;
-  if (strip > 0.5 && strip < SIDE) k = (box.height - SIDE) / high;
+  if (strip > 0.5 && strip < 2 * SIDE) k = Math.min((box.height - SIDE) / high, (room + 1) / 390);
   sheetMeets(svg, 390 * k);
   return { k, tf: `translate(0 ${(box.height - foot * k).toFixed(2)}) scale(${k.toFixed(5)})` };
 }
@@ -157,11 +178,11 @@ function artBeside(svg: SVGElement, box: DOMRect, piece: string, n: number, styl
   if (isBoxed(piece, style)) {
     // Parade and Sixteen are pieces standing apart, not blocks of colour, so they keep the margin of striped art at the
     // top, TOP_PX, rather than reaching the edge of the window as tiles do.
-    const look = lookOf(piece, style);
-    if (look !== 'parade' && look !== 'sixteen') return tilesBeside(svg, box, foot, TILES_H).tf;
-    const k = Math.min((H - TOP_PX) / TILES_H, roomBeside(svg, box) / 390);
-    sheetMeets(svg, 390 * k);
-    return `translate(0 ${(H - foot * k).toFixed(2)}) scale(${k.toFixed(5)})`;
+    // Their own edges, 18 units in from the sides of the box, keep the margin at the side of the window too.
+    if (!isApart(piece, style)) return tilesBeside(svg, box, foot, TILES_H).tf;
+    const margin = sideMargin(svg), k = Math.min((H - TOP_PX) / TILES_H, (roomBeside(svg, box) - margin) / (390 - 2 * SIDE)), x = margin - SIDE * k;
+    sheetMeets(svg, x + 390 * k);
+    return `translate(${x.toFixed(2)} ${(H - foot * k).toFixed(2)}) scale(${k.toFixed(5)})`;
   }
   const room = roomBeside(svg, box), margin = sideMargin(svg);
   let left: number, right: number; // of all the pieces together, as the kit draws them before it flips them

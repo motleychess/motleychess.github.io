@@ -60,6 +60,9 @@ test('the new looks show the count: n pieces in colour, or n bands with one piec
       expect(silhouettes.length, what).toBe(16);
       expect(silhouettes.filter((a) => a.fill !== P.tone).length, what).toBe(n);
       expect(silhouettes.filter((a) => a.dark === '2').length, `${what}: the quiet places stay quiet`).toBe(16 - n);
+      // On a dark day every held place is the lighter stripe grey (#45454e), about 1.9:1 from the empty ones
+      // (#18181c); the front grey (#2b2b32) would be only 1.26:1 from them.
+      expect(silhouettes.filter((a) => a.fill !== P.tone).every((a) => a.dark === '1'), `${what}: held places all light grey`).toBe(true);
     } else expect(silhouettes.length, what).toBe(n);
     // Every silhouette is the kit's, at most reaching a little further down: never redrawn or stretched.
     for (const a of silhouettes) expect(a.d.slice(0, 12), what).toBe(SHAPES[piece].slice(0, 12));

@@ -226,6 +226,8 @@ describe('dare links', () => {
     // The codec on its own: board, count, name and look come back as sent.
     const sent = { board: boardOf(deal), moves: 7, paletteIndex: 17, art: 'board' as const, flip: true, low: false, name: 'Zoë <b>' };
     expect(decodeDare(encodeDare(sent))).toEqual(sent);
+    // The version is read strictly, as the count is: "02" is not 2.
+    expect(decodeDare(encodeDare(sent).replace('#d=2.', '#d=02.'))).toBeNull();
   });
   test('a version 1 link, from before step 10, is not read: "Broken link" says it comes from another version', () => {
     const v1 = `#d=1.${armies}.24.721.Sam`, before = linkRoute(v1);

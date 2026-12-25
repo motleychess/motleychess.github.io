@@ -419,9 +419,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
      moves the buttons. The picture covers the whole frame, behind the words. */
   .side { --band: 360; } /* the height of tiled art, 390 wide. Every poster and result keeps that room, whatever its art, so the
      column of words stands in one place on all of them, and a reroll never moves it */
-  :is(.poster, .solved).side { --art: calc(var(--tall) * 390 / var(--band) + 8px);
-    --col: max(286px, calc(var(--vw) - var(--art) - var(--right))); --x: calc(var(--vw) - var(--right) - var(--col)); /* at the right, with its margin. It takes
-       all the width beside the art: 536 px where there are bars, more in a window just too narrow for them */
+  /* --col0: the column of words, at the right with its margin. It takes all the width beside the art: 536 px where there
+     are bars, more in a window just too narrow for them, and at least 286 px. Where that leaves tiled art short of the
+     window's height by under 36 px (667 x 375, 640 x 360), a strip that would look like a mistake, the column gives up
+     the few px (--lack) that let the art stand exactly 18 px below the top (tilesBeside in ui/poster.ts). */
+  .side { --col0: max(286px, calc(var(--vw) - var(--art) - var(--right)));
+    --lack: calc((var(--tall) - 18px) * 390 / var(--band) - (var(--vw) - var(--right) - var(--col0)));
+    --col: calc(var(--col0) - min(max(0px, var(--lack)), max(0px, calc((19.5px - var(--lack)) * 99999)))); }
+  .pick.side { --col: var(--col0); } /* no tiled art, and "Take none, score double" needs the width */
+  :is(.poster, .solved).side { --art: calc(var(--tall) * 390 / var(--band) + 8px); --x: calc(var(--vw) - var(--right) - var(--col));
     --head: clamp(100px, calc(var(--tall) - 177px - var(--foot)), min(212px, calc((var(--col) - 36px) * 212 / 354)));
     --spare: clamp(0px, calc(var(--tall) - 177px - var(--foot) - var(--head)), 40px);
     --clear: max(18px, calc(var(--safe-l) + 4px)); padding: 45px var(--clear) var(--foot) var(--x); } /* --clear: beside the art, see sideMargin */
@@ -525,8 +531,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
   /* Rules, help and the wall: the headline, top row and buttons in the posters' column, at the same place, so going from
      a poster to one of them moves none of the top row. The text or the tiles take the room at the left. */
-  :is(.rules, .help, .wall).side { --art: calc(var(--tall) * 390 / var(--band) + 8px);
-    --col: max(286px, calc(var(--vw) - var(--art) - var(--right))); --x: calc(var(--vw) - var(--right) - var(--col)); } /* as on the posters */
+  :is(.rules, .help, .wall).side { --art: calc(var(--tall) * 390 / var(--band) + 8px); --x: calc(var(--vw) - var(--right) - var(--col)); } /* as on the posters */
   /* Rules and help: the headline and button stay in place while the text beside them scrolls, if it must. */
   :is(.rules, .help).side { display: grid; grid-template-columns: minmax(0, 1fr) var(--col); padding: 0 var(--right) 0 max(18px, calc(var(--safe-l) + 4px));
     --head: min(212px, calc((var(--col) - 36px) * 212 / 354), calc(var(--tall) - 118px - var(--foot))); }

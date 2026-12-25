@@ -121,17 +121,23 @@ const footOf = (a: Shape) => { const m = /translate\(\S+ (\S+)\) scale\(([\d.]+)
 
 // Parade, Sixteen, Bands and Board. Blocks of colour (bands, squares) reach under the ones drawn after them, as tiles
 // do, so no line shows between two. Pieces standing on the foot of the art reach a little below it, under the cover.
-// Dark, on the wall: what is in colour on the poster takes the front grey and the lighter stripe in turn, a quiet place
-// in Sixteen the darker stripe, and a piece on bands or squares is cut out of them in the background.
+// Dark, on the wall: what is in colour on the poster takes the front grey and the lighter stripe in turn, and a piece on
+// bands or squares is cut out of them in the background. Sixteen is the exception: every held place takes the lighter
+// stripe and every empty one the darker, about 1.9:1 apart, so the count can be read (the front grey is only 1.26:1).
 function boxed(look: string, piece: string, n: number, all: Shape[], P: Style['palette'], bleed: boolean): Piece[] {
   const blocks = all.filter(isBlock), standing = all.filter((a) => !isBlock(a)), low = Math.max(...standing.map(footOf));
   const stood = (a: Shape): Shape => (Math.abs(footOf(a) - low) < 0.5 && (look === 'parade' || look === 'sixteen' || look === 'bands') ? deeper(a) : a);
   const greys = [...new Set(standing.filter((a, k) => look !== 'sixteen' || k < n).map((a) => a.fill))];
   const inTurn = (fill: string): Dark => (greys.indexOf(fill) % 2 ? '1' : '0');
   if (look === 'parade' || look === 'sixteen') {
-    return standing.map((a, nth) => ({ nth, shapes: [{ ...stood(a), dark: look === 'sixteen' && nth >= n ? '2' : inTurn(a.fill) }] }));
+    return standing.map((a, nth) => ({ nth, shapes: [{ ...stood(a), dark: look === 'sixteen' ? (nth < n ? '1' : '2') : inTurn(a.fill) }] }));
   }
-  const placed = blocks.map((a, nth) => { const b = blockOf(a); return { ...b, nth, shape: tile(a, b.x, b.y, b.w, b.h, bleed) }; });
+  // A board wider than the poster (4 x 98) ends at its sides, 0 and 390, like every other look: held sideways, the
+  // side beside the words must keep its margin.
+  const placed = blocks.map((a, nth) => {
+    const b = blockOf(a), x = Math.max(0, b.x), w = Math.min(390, b.x + b.w) - x;
+    return { ...b, x, w, nth, shape: tile(a, x, b.y, w, b.h, bleed) };
+  });
   if (look === 'bands') {
     return [...placed.map((b, i): Piece => ({ nth: b.nth, shapes: [{ ...b.shape, dark: i % 2 ? '1' : '0' }] })),
       { nth: n, shapes: standing.map((a) => ({ ...stood(a), dark: 'bg' as const })) }];

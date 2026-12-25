@@ -25,10 +25,10 @@ export function encodeDare({ board, moves, paletteIndex, art, flip, low, name = 
   return `#d=${LINK_VERSION}.${armies}.${count}.${look}.${rest.join('.')}`;
 }
 
-// Null for anything malformed, and for any other version.
+// Null for anything malformed, and for any other version. The version is read strictly, as the count is: "02" is not 2.
 export function decodeDare(hash: string): LinkDeal | null {
   const m = /^#d=(\d+)\.([^.]*)\.([^.]*)\.(\d\d)(\d)([01])([01])\.(.*)$/.exec(hash);
-  if (!m || +m[1]! !== LINK_VERSION || +m[4]! >= PALETTES.length || +m[5]! >= LOOKS.length) return null;
+  if (!m || m[1] !== String(LINK_VERSION) || +m[4]! >= PALETTES.length || +m[5]! >= LOOKS.length) return null;
   const d = decodeDeal(`#d=1.${m[2]}.${m[3]}.000.${m[8]}`);
   if (!d) return null;
   return { board: d.board, moves: d.moves, paletteIndex: +m[4]!, art: LOOKS[+m[5]!]!, flip: m[6] === '1', low: m[7] === '1', name: d.name };
