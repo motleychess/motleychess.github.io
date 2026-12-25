@@ -11,7 +11,7 @@ import { FIRST_DAY, styleOfDay } from '../src/game/daily';
 import { decodeDare, encodeDare, LINK_VERSION } from '../src/game/link';
 import { drawLook, newGame, play, type End, type Game } from '../src/game/game';
 import { createMatch, type Happened, type Match } from '../src/game/match';
-import { contrast, drawColours, lostKing, lostPalette, quiet, wonPalette } from '../src/game/palettes';
+import { contrast, drawColours, lostKing, lostPalette, quiet, squaresOf, wonPalette, type Palette } from '../src/game/palettes';
 import type { Cell, Move } from '../src/game/puzzle';
 import type { Opponent } from '../src/opponent/client';
 import { choose, OPPONENT_VERSION } from '../src/opponent/opponent';
@@ -361,7 +361,7 @@ describe('colours of results', () => {
       // Lilac and Mint: none of white and the inks reaches 1.9, so the dark board square
       '#806ad4', '#368767', '#ffffff', '#e2431f', '#2f9e5a', '#e2231a', '#ffffff', '#ffffff', '#ffffff',
       // Step 10c: Hero, Gamma, Villain, Armour, Blockbuster, Neon, Noir
-      '#ffffff', '#7b3fe4', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#c8102e',
+      '#ffffff', '#7b3fe4', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#c7102e',
     ]);
     PALETTES.forEach((P, paletteIndex) => {
       const { style, art } = resultView('beat-lost', { ...SAMPLES['beat-lost'], deal: { ...SAMPLES['beat-lost'].deal, look: { paletteIndex, flip: false, low: false } } });
@@ -369,15 +369,53 @@ describe('colours of results', () => {
       for (const c of [style.palette.bg, art!.fill]) expect(contrast(art!.king, c), P.name).toBeGreaterThan(1.9);
     });
   });
+  // Step 10c: on a lost result where the art is drawn in Sixteen but under 3:1 from the background, the tone is on the way
+  // toward white instead.
+  const NEUTRAL: Record<string, string> = { Cobalt: '#2f315e', Violet: '#3b2b5b', Green: '#254336', Olive: '#3a3f26', Rust: '#543126', Hero: '#2c3973', Blockbuster: '#234045' };
   test('on a lost or won dare, Sixteen shows all sixteen places: the empty ones in a tone 1.45:1 from the new background, toward the art', () => {
-    for (const P of PALETTES) for (const D of [lostPalette(P), wonPalette(P)]) {
-      const art = D.inks[0]!;
+    for (const P of PALETTES) for (const [kind, D] of [['lost', lostPalette(P)], ['won', wonPalette(P)]] as const) {
+      const art = D.inks[0]!, neutral = kind === 'lost' && P.name in NEUTRAL;
       expect(contrast(D.tone, D.bg), P.name).toBeGreaterThanOrEqual(1.45);
       expect(contrast(D.tone, D.bg), P.name).toBeLessThan(1.47);
-      if (contrast(D.bg, art) >= 1.45) expect(contrast(D.tone, art), `${P.name}: on the way to the art`).toBeLessThan(contrast(D.bg, art));
+      if (!neutral && contrast(D.bg, art) >= 1.45) expect(contrast(D.tone, art), `${P.name}: on the way to the art`).toBeLessThan(contrast(D.bg, art));
       expect(D.inks, P.name).not.toContain(D.tone);
     }
-    expect(lostPalette(PALETTES[0]!).tone).toBe(quiet('#0e1145', '#2f3ce0', '#ffffff'));
+    expect(lostPalette(PALETTES[1]!).tone).toBe(quiet('#0e1145', '#ffc53d', '#ffffff'));
+  });
+  test('on a lost result, Sixteen\'s empty places are neutral where the art is drawn but under 3:1 from the background, and only there', () => {
+    const was = (P: (typeof PALETTES)[number]) => { const L = lostPalette(P); return quiet(L.bg, L.inks[0]!, '#ffffff'); };
+    for (const P of PALETTES) {
+      const L = lostPalette(P);
+      if (P.name in NEUTRAL) {
+        expect(L.tone, P.name).toBe(NEUTRAL[P.name]);
+        expect(L.tone, P.name).toBe(quiet(L.bg, '#ffffff', '#ffffff'));
+        expect(contrast(L.inks[0]!, L.bg), P.name).toBeGreaterThanOrEqual(2.2);
+        expect(contrast(L.inks[0]!, L.bg), P.name).toBeLessThan(3);
+        expect(L.tone, `${P.name}: a new tone, not one of the art's hue`).not.toBe(was(P));
+      } else expect(L.tone, P.name).toBe(was(P));
+      expect(wonPalette(P).tone, P.name).toBe(quiet(wonPalette(P).bg, P.bg, wonPalette(P).ink));
+    }
+    // Nothing else of a lost result moves: its art, button, fallen king and draw kings.
+    expect(lostPalette(PALETTES[18]!)).toMatchObject({ bg: '#0d1b5e', ink: '#ffffff', inks: ['#b3161f', '#ffffff', '#ffc72c'], btn: '#b3161f', on: '#ffffff' });
+    expect(drawColours(PALETTES[18]!, true)).toEqual([lostKing(PALETTES[18]!), '#b3161f']);
+  });
+  test('a won result in the Board look has its own squares where the set\'s light square is under 1.6:1 from its background', () => {
+    const OWN: Record<string, [string, string]> = {
+      Vermilion: ['#cfa6b0', '#bf96a1'], Paper: ['#c28f05', '#af8206'], Ice: ['#a32120', '#8b2022'],
+      Villain: ['#c86a23', '#b45f25'], Armour: ['#c95c35', '#b6512f'], Blockbuster: ['#bf7038', '#a86736'],
+    };
+    for (const P of PALETTES) {
+      const W = wonPalette(P) as Palette & { squares?: [string, string] }, own = squaresOf(P);
+      if (P.name in OWN) {
+        expect(contrast(own[0], W.bg), P.name).toBeLessThan(1.6);
+        expect(W.squares, P.name).toEqual(OWN[P.name]);
+        expect(contrast(W.squares![0], W.bg), P.name).toBeGreaterThanOrEqual(1.6);
+        expect(contrast(W.squares![0], W.squares![1]), P.name).toBeGreaterThanOrEqual(1.2);
+      } else {
+        expect(contrast(own[0], W.bg), P.name).toBeGreaterThanOrEqual(1.6);
+        expect(squaresOf(W), P.name).toEqual(own);
+      }
+    }
   });
   test('a won dare never has the background of a lost one', () => {
     for (const P of PALETTES) expect(wonPalette(P).bg, P.name).not.toBe(lostPalette(P).bg);

@@ -51,9 +51,13 @@ function inks(bg: string, front: string, from: string[]): string[] {
 // SPEC "Loss screens", also for a dare that is lost and a broken link: the opponent's colour behind white text, and the
 // art in the original background colour, or the front piece's where that is the opponent colour too (Black, Neon). The
 // fallen king: see lostKing.
+// Sixteen's empty places: where the art is drawn in Sixteen (DRAWN or more from the background, as the kit's clear) but
+// is under PLAIN from it (Hero, Blockbuster, Cobalt, Green, Olive, Rust, Violet), a tone on the way toward the art would
+// be only about 1.6:1 from the filled places, in the same hue. There it is on the way toward white instead.
+const DRAWN = 2.2, PLAIN = 3;
 export function lostPalette(P: Palette): Palette {
-  const bg = P.them, art = themIsBg(P) ? P.inks[0]! : P.bg;
-  return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art), tone: quiet(bg, art, WHITE) };
+  const bg = P.them, art = themIsBg(P) ? P.inks[0]! : P.bg, near = contrast(art, bg), neutral = near >= DRAWN && near < PLAIN;
+  return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art), tone: quiet(bg, neutral ? WHITE : art, WHITE) };
 }
 
 // Your king when you have lost. He lies in front of the piece that beat him, so of white and the set's own inks he
@@ -80,7 +84,21 @@ const DRAW_LEAST = 2.5;
 // SPEC: "A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white
 // reads better." Where stripe 1 is the opponent colour, as in Yellow and Paper, that would look like a lost dare, so
 // there it is stripe 2.
+// The Board look on a win: where the set's light square is under SQUARE_LEAST from the won background (Villain, Armour,
+// Blockbuster, Vermilion, Paper, Ice), the board would melt into it, so the win has its own squares, from the won
+// background toward the opponent colour: light the first that is SQUARE_LEAST from it, dark the next that is
+// SQUARE_STEP from light.
 export function wonPalette(P: Palette): Palette {
   const bg = P.inks[1] === P.them ? P.inks[2]! : P.inks[1]!, ink = readable(P, bg);
-  return { ...P, bg, ink, inks: inks(bg, P.bg, [P.them, WHITE, P.inks[2]!, P.inks[0]!]), btn: ink, on: bg, tone: quiet(bg, P.bg, ink) };
+  const won = { ...P, bg, ink, inks: inks(bg, P.bg, [P.them, WHITE, P.inks[2]!, P.inks[0]!]), btn: ink, on: bg, tone: quiet(bg, P.bg, ink) };
+  return contrast(squaresOf(P)[0], bg) < SQUARE_LEAST ? { ...won, squares: wonSquares(bg, P.them) } : won;
+}
+const SQUARE_LEAST = 1.6, SQUARE_STEP = 1.2;
+export const squaresOf = (P: Palette): [light: string, dark: string] =>
+  ((P as { squares?: [string, string] }).squares ?? [P.light, P.dark]);
+function wonSquares(bg: string, them: string): [string, string] {
+  let t = 0;
+  const next = (from: string, least: number) => { while (contrast(mix(bg, them, t), from) < least) t += 0.0005; return mix(bg, them, t); };
+  const light = next(bg, SQUARE_LEAST);
+  return [light, next(light, SQUARE_STEP)];
 }

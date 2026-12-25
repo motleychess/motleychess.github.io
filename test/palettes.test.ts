@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { compose, contrast, LOOKS, lookOf, PALETTES } from '../kit/src/poster.js';
 import { lostPalette, themIsBg, wonPalette, type Palette } from '../src/game/palettes';
-import { outside } from '../src/ui/theme';
+import { mark, outside } from '../src/ui/theme';
 
 const NEW = ['Hero', 'Gamma', 'Villain', 'Armour', 'Blockbuster', 'Neon', 'Noir'];
 const KINDS = [...'pnbrq'] as const;
@@ -17,6 +17,7 @@ test('25 sets, the seven new ones at the end so older dare links keep their sets
 
 // Each set as a poster, and as a won and a lost result.
 const ALL: [string, Palette][] = PALETTES.flatMap((P) => [[P.name, P], [P.name + ' won', wonPalette(P)], [P.name + ' lost', lostPalette(P)]] as [string, Palette][]);
+const WON_OWN = ['Vermilion won', 'Ice won'];
 const LEAST = { stripes: 1.2, parade: 1.2, sixteen: 1.3, bands: 1.2, board: 3.1 } as const;
 test('every look shows its count, 1 to 12, in every set and its won and lost results: each piece or band stands out from what is behind it', () => {
   for (const [name, P] of ALL) for (const asked of LOOKS) for (const t of KINDS) for (let n = 1; n <= 12; n++) {
@@ -46,7 +47,10 @@ test('every look shows its count, 1 to 12, in every set and its won and lost res
       });
     } else {
       expect(pieces, what).toHaveLength(n);
-      pieces.forEach((a, k) => expect(contrast(a.fill, blocks[k]!.fill), what).toBeGreaterThanOrEqual(LEAST.board)); // piece k stands on square k
+      // piece k stands on square k. A won result with its own squares (step 10c) is weaker in Vermilion (white on dark
+      // 2.60) and Ice (opponent on light 2.30): the author chose these over squares that melt into the background.
+      const least = WON_OWN.includes(name) ? 2.3 : LEAST.board;
+      pieces.forEach((a, k) => expect(contrast(a.fill, blocks[k]!.fill), what).toBeGreaterThanOrEqual(least));
     }
   }
 });
@@ -57,5 +61,12 @@ test('where the opponent colour is the background (Black, Neon), their pieces an
     expect(contrast(outside(P), P.bg), P.name).toBeGreaterThan(1.4);
     const L = lostPalette(P);
     expect(contrast(L.inks[0]!, L.bg), P.name + ' lost art').toBeGreaterThan(1.4);
+  }
+});
+
+test('the last-move and focus rings on the board are the text colour, white only in Neon, and at least 2:1 from both squares', () => {
+  for (const P of PALETTES) {
+    expect(mark(P), P.name).toBe(P.name === 'Neon' ? '#ffffff' : P.ink);
+    for (const sq of [P.light, P.dark]) expect(contrast(mark(P), sq), P.name).toBeGreaterThanOrEqual(2);
   }
 });

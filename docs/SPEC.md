@@ -189,7 +189,7 @@ Six tiles fill the screen, one for each letter of Motley, in the wordmark’s co
 | The poster | 2.8 s | Headline, art and controls rise into place |
 
 - **It plays once per opening.** Moving between modes, or coming back to a page that is still open, does not play it again.
-- **No matching tile:** for Violet, Sky and Paper, the black tile changes to the day’s colour first. On Sundays the black tile takes over as it is. A dare uses its own colours.
+- **No matching tile:** the tiles are Cobalt, Yellow, Vermilion, Green, Pink and Black. For every other set (Violet, Sky, Paper, Lilac, Mint, Maroon, Peach, Lemon, Ice, Olive, Rust, Plum, Hero, Gamma, Villain, Armour, Blockbuster, Neon and Noir), the black tile changes to the day’s colour first. On Sundays the black tile takes over as it is. A dare uses its own colours.
 - **Not ready in time:** letters and pieces keep swapping. After 8 seconds a line appears: "Still dealing. Your connection is slow." It always leaves on the pieces, never on the letters.
 - **Failed:** "The deal didn’t arrive. Check your connection." with a Try again button.
 - **Wide screens:** three tiles across and two down.
@@ -265,9 +265,9 @@ Every poster is one silhouette repeated in flat colour, once per piece held. It 
 **Parade, Sixteen, Bands and Board.** Like tiles, these four use the art area from y 280 to 640 (72 to 432 with the headline low), keep the 18 px margins where they stand whole, and never stretch a piece. Each shows the count, 1 to 12, for every piece.
 
 - **Parade:** the pieces side by side in balanced rows, fuller rows at the front, a gap of 8% of their height between them, in the set's inks that stand out from the background.
-- **Sixteen:** an army's sixteen places in a 4 × 4 grid, filling from the front rank. Pieces held take the set's inks; the other places take the set's quiet `tone`, about 1.45:1 from the background.
+- **Sixteen:** an army's sixteen places in a 4 × 4 grid, filling from the front rank. Pieces held take the set's inks; the other places take the set's quiet `tone`, about 1.45:1 from the background. On a lost result, where the art colour is drawn but is under 3:1 from the background (Hero, Blockbuster, Cobalt, Green, Olive, Rust, Violet), the tone is taken on the way toward white instead, so empty places do not look like held ones in a paler shade.
 - **Bands:** one band of colour for each piece across the full width, with one large piece cut out of them in the background colour, standing on the art's bottom line.
-- **Board:** a corner of a chessboard, 3 × 2, 4 × 3 or 5 × 4 squares, with at least one empty rank. Pieces fill from the front rank; a piece on a dark square is white and one on a light square is the opponent colour, so no piece stands on a square of its own colour. Paper and Vermilion have their own Board squares.
+- **Board:** a corner of a chessboard, 3 × 2, 4 × 3 or 5 × 4 squares, with at least one empty rank. Pieces fill from the front rank; a piece on a dark square is white and one on a light square is the opponent colour, so no piece stands on a square of its own colour. Paper and Vermilion have their own Board squares. On a won result, where the set's light square is under 1.6:1 from the won background (Villain, Armour, Blockbuster, Vermilion, Paper, Ice), the board takes its own squares, from the won background toward the opponent colour: light is the first that is 1.6:1 from the background, dark the next that is 1.2:1 from light.
 
 **Which look is used.** The day decides, the same for everyone: the six looks come up equally often, in shuffled blocks of six days. Rooks never get stripes; a rook day that would be striped picks one of the other five. Rerolled deals and The Run use the same odds, The Run keeps one look for the whole run, and a dare link carries the look.
 
@@ -310,7 +310,7 @@ Colours are predefined sets, never mixed at random. Each colour in a set has one
 | Armour | #8a1016 | #ffcc4d | #ffcc4d | #2a0406 | #ff7a45 | #c07e81 | #b86d71 | #2a0406 |
 | Blockbuster | #08626a | #fff1e2 | #03252a | #ff8a3d | #fff1e2 | #5e999e | #4b8c92 | #03252a |
 | Neon | #140a26 | #ff4fae | #ff4fae | #2ee6ff | #ffffff | #d0429f | #b93690 | #140a26 |
-| Noir | #e8e4dc | #121212 | #121212 | #c8102e | #ffffff | #908d88 | #82807b | #121212 |
+| Noir | #e8e4dc | #121212 | #121212 | #c7102e | #ffffff | #908d88 | #82807b | #121212 |
 
 The player’s pieces are always white. Button colours, Sixteen's quiet `tone` and the Board squares for Paper and Vermilion are in the starter kit.
 
@@ -361,7 +361,7 @@ Leave 9 px between the lines, plus the first line’s descender when it has one 
 | Selected piece | 4 px inner ring, #ffe14d |
 | Legal empty square | Dot, #ffe14d, about a quarter of the square wide |
 | Legal capture | 4 px inner ring, #ffe14d |
-| Last move | 2 px inner ring on both squares, in the set’s text colour |
+| Last move | 2 px inner ring on both squares, in the set’s text colour, or white where that is under 2:1 from either square (Neon). The keyboard focus ring follows the same rule |
 | Check | Headline changes to “Check on you” |
 
 Some earlier design sketches mark selected squares in solid orange. Ignore those: a white piece on that orange has only 2.1:1 contrast.
@@ -432,7 +432,7 @@ A static site with no server. Vite with TypeScript and plain components, with no
 #d=2.<16 letters: their army><16 letters: your army>.<moves>.<set><look><flip><low>.<name>
 ```
 
-The set is two digits, 00 to 17, its place in `PALETTES`. The look is one digit, 0 to 5, its place in `LOOKS` (stripes, tiles, parade, sixteen, bands, board). Flip and low are 0 or 1. The leading 2 is the format version: it has gone up once, and links of version 1 are no longer read. The opponent’s rules are part of the challenge, so raise it whenever they change, and tell players when a link comes from another version. Reject anything malformed, and show the sender’s name (12 characters at most, optional) as plain text only.
+The set is two digits, 00 to 24, its place in `PALETTES`. The look is one digit, 0 to 5, its place in `LOOKS` (stripes, tiles, parade, sixteen, bands, board). Flip and low are 0 or 1. The leading 2 is the format version: it has gone up once, and links of version 1 are no longer read. The opponent’s rules are part of the challenge, so raise it whenever they change, and tell players when a link comes from another version. Reject anything malformed, and show the sender’s name (12 characters at most, optional) as plain text only.
 
 **Saved data** stays in the browser’s local storage, as one versioned record:
 

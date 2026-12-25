@@ -25,8 +25,14 @@ export function applyTheme(P: Palette) {
   r.setProperty('--sheet-btn', pale ? P.btn : P.bg);
   r.setProperty('--sheet-on', pale ? P.on : P.ink);
   r.setProperty('--outside', outside(P));
+  r.setProperty('--mark', mark(P));
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', P.bg);
 }
+
+// The last-move and keyboard rings on the board: the text colour, or white where that is under MARK_LEAST from either
+// square (Neon's pink on its pink squares).
+const MARK_LEAST = 2;
+export const mark = (P: Palette) => ([P.light, P.dark].every((sq) => contrast(P.ink, sq) >= MARK_LEAST) ? P.ink : '#ffffff');
 
 // Wide screens: the column sits on the opponent colour, or white where that is the background (Black, Neon).
 export const outside = (P: Palette) => (themIsBg(P) ? '#ffffff' : P.them);

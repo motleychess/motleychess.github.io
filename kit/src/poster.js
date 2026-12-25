@@ -38,7 +38,7 @@ export const PALETTES = [
     { name: 'Armour', bg: '#8a1016', ink: '#ffcc4d', inks: ['#ffcc4d', '#2a0406', '#ff7a45'], them: '#2a0406', light: '#c07e81', dark: '#b86d71', btn: '#ffcc4d', on: '#2a0406', tone: '#a43922' },
     { name: 'Blockbuster', bg: '#08626a', ink: '#fff1e2', inks: ['#03252a', '#ff8a3d', '#fff1e2'], them: '#03252a', light: '#5e999e', dark: '#4b8c92', btn: '#ff8a3d', on: '#03252a', tone: '#347c80' },
     { name: 'Neon', bg: '#140a26', ink: '#ff4fae', inks: ['#ff4fae', '#2ee6ff', '#ffffff'], them: '#140a26', light: '#d0429f', dark: '#b93690', btn: '#2ee6ff', on: '#140a26', tone: '#511c49' },
-    { name: 'Noir', bg: '#e8e4dc', ink: '#121212', inks: ['#121212', '#c8102e', '#ffffff'], them: '#121212', light: '#908d88', dark: '#82807b', btn: '#121212', on: '#e8e4dc', tone: '#c1beb8' }
+    { name: 'Noir', bg: '#e8e4dc', ink: '#121212', inks: ['#121212', '#c7102e', '#ffffff'], them: '#121212', light: '#908d88', dark: '#82807b', btn: '#121212', on: '#e8e4dc', tone: '#c1beb8' }
   ];
 
 export const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'];

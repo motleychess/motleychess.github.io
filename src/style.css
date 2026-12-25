@@ -108,7 +108,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .board > :nth-child(n + 57)::before, .hunt-board > :nth-child(n + 31)::before { bottom: 0; }
 .sq-light { background: var(--light); }
 .sq-dark { background: var(--dark); }
-.sq:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; z-index: 0; }
+.sq:focus-visible { outline: 3px solid var(--mark); outline-offset: -3px; z-index: 0; }
 .sq:focus-visible::before, .sq:focus-visible > * { z-index: -1; } /* the ring stands above all of them, so it shows whole */
 .sq:has(> .moving):focus-visible { z-index: 3; } /* its piece passes over the other squares */
 /* A square with a ring of its own shows the focus just inside it. */
@@ -123,7 +123,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* Marks, from SPEC Components: selected and capture 4 px rings, legal empty a dot, last move 2 px in the text colour. */
 .sq::after { content: none; position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .is-selected::after, .is-capture::after { content: ''; border: 4px solid #ffe14d; }
-.is-last::after { content: ''; border: 2px solid var(--ink); }
+.is-last::after { content: ''; border: 2px solid var(--mark); }
 .dot { position: absolute; inset: 0; width: 100%; height: 100%; color: #ffe14d; pointer-events: none; }
 .play .actions { padding-top: 20px; }
 /* Short windows (such as 360 x 640): less space around the words and buttons, so nothing is left to scroll. */

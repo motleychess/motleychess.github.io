@@ -8,7 +8,7 @@ import { btn, copyDare, DATE, GAMES, linkOf, move, phone as phoneOf, replied, sa
 const WIN = GAMES.win, FIRST = [WIN.line[0]! >> 6, WIN.line[0]! % 64];
 
 // Step 10, playtest round 2: the changed looks (Bands colours, Parade 7 and 8 in three rows, Board filling its box),
-// the new Ice, and Sixteen on won and lost dares, in all 18 sets, upright and held sideways.
+// the new Ice, and Sixteen on won and lost dares, in every set, upright and held sideways.
 
 const UPRIGHT = { width: 390, height: 844 }, SIDE = { width: 844, height: 390 }, SMALL_SIDE = { width: 667, height: 375 };
 const art = (page: Page) => page.locator('svg.poster-art, svg.solved-art').first();
@@ -197,14 +197,15 @@ const sharedImage = async (page: Page, i: number) => {
   }, i);
 };
 
-// Days of 2027 by the step 10 day rule: Ice in all six looks, Parade at 7 and 8, Bands in sets that lost a colour, Board.
+// Days of 2027 by the step 10c day rule: all six looks, Parade at 7 and 8, Bands, and Board. (Chosen under the step 10
+// rule, when the first six were all Ice; the titles name what the day is now.)
 const SHARED: [string, string][] = [
-  ['2027-05-08', 'Ice, Board, seven pawns'], ['2027-08-09', 'Ice, Bands, ten bishops, low'], ['2027-11-20', 'Ice, Parade, three rooks'],
-  ['2027-08-23', 'Ice, Sixteen, seven rooks, low'], ['2027-01-11', 'Ice, stripes, seven bishops, low'], ['2027-07-22', 'Ice, tiles, ten pawns'],
-  ['2027-01-20', 'Rust, Parade, seven bishops'], ['2027-02-06', 'Vermilion, Parade, eight rooks, low'], ['2027-10-29', 'Lilac, Parade, eight bishops'],
-  ['2027-01-12', 'Lilac, Bands, five knights, low'], ['2027-04-05', 'Pink, Bands, seven knights, low'], ['2027-11-08', 'Sky, Bands, four knights'],
-  ['2027-01-14', 'Vermilion, Bands, twelve pawns, low'], ['2027-05-01', 'Green, Bands, three queens'], ['2027-11-05', 'Pink, Board, twelve bishops'],
-  ['2027-06-09', 'Vermilion, Board, eight knights'],
+  ['2027-05-08', 'Sky, Board, seven pawns'], ['2027-08-09', 'Pink, Bands, ten bishops, low'], ['2027-11-20', 'Lemon, Parade, three rooks'],
+  ['2027-08-23', 'Violet, Sixteen, seven rooks, low'], ['2027-01-11', 'Pink, stripes, seven bishops, low'], ['2027-07-22', 'Violet, tiles, ten pawns'],
+  ['2027-01-20', 'Green, Parade, seven bishops'], ['2027-02-06', 'Plum, Parade, eight rooks, low'], ['2027-10-29', 'Peach, Parade, eight bishops'],
+  ['2027-01-12', 'Olive, Bands, five knights, low'], ['2027-04-05', 'Vermilion, Bands, seven knights, low'], ['2027-11-08', 'Lilac, Bands, four knights'],
+  ['2027-01-14', 'Maroon, Bands, twelve pawns, low'], ['2027-05-01', 'Armour, Bands, three queens'], ['2027-11-05', 'Sky, Board, twelve bishops'],
+  ['2027-06-09', 'Olive, Board, eight knights'],
 ];
 for (const [date, what] of SHARED) {
   test(`the shared image is the poster on screen, and the same when shared held sideways: ${what}`, async ({ browser }) => {
