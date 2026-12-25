@@ -211,7 +211,7 @@ describe('dare links', () => {
     }
     expect(two.seen.map((x) => x.move)).toEqual(one.seen.map((x) => x.move));
   });
-  test('"It must hold 18 sets and 6 looks plus flip and low": every one goes there and back', () => {
+  test('"It must hold 25 sets and 6 looks plus flip and low": every one goes there and back', () => {
     const lookOf = (h: string) => (linkRoute(h)!.params as Table).deal.look;
     PALETTES.forEach((P, paletteIndex) => LOOKS.forEach((art, a) => {
       for (const flip of [false, true]) for (const low of [false, true]) {
@@ -360,6 +360,8 @@ describe('colours of results', () => {
       '#ffffff', '#e2431f', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#b3123a', '#ff5a36', '#e2231a',
       // Lilac and Mint: none of white and the inks reaches 1.9, so the dark board square
       '#806ad4', '#368767', '#ffffff', '#e2431f', '#2f9e5a', '#e2231a', '#ffffff', '#ffffff', '#ffffff',
+      // Step 10c: Hero, Gamma, Villain, Armour, Blockbuster, Neon, Noir
+      '#ffffff', '#7b3fe4', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#c8102e',
     ]);
     PALETTES.forEach((P, paletteIndex) => {
       const { style, art } = resultView('beat-lost', { ...SAMPLES['beat-lost'], deal: { ...SAMPLES['beat-lost'].deal, look: { paletteIndex, flip: false, low: false } } });

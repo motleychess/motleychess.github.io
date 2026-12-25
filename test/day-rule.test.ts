@@ -14,7 +14,7 @@ test('"The same day must give the same style on every device": the rule depends 
   // Pinned, so a change to the rule cannot slip by: it would change every poster and every reroll.
   const pinned = [20817, 20821, 20827, 20828, 20834].map((d) => { const s = styleOfDay(d); return [s.palette.name, s.look, s.flip, s.low]; });
   expect(pinned).toEqual([
-    ['Plum', 'bands', false, true], ['Rust', 'tiles', false, true], ['Plum', 'tiles', true, false], ['Sky', 'sixteen', true, false], ['Black', 'parade', false, false],
+    ['Noir', 'bands', false, true], ['Vermilion', 'tiles', false, true], ['Mint', 'tiles', true, false], ['Noir', 'sixteen', true, false], ['Paper', 'parade', false, false],
   ]);
 });
 
@@ -26,10 +26,10 @@ test('"Keep flip and low as they are", and tiles is true exactly when the look i
   }
 });
 
-test('"Use one rule for every day, choosing from all 18 sets": over 2027 each set comes up about evenly, and never two days running', () => {
+test('"Use one rule for every day, choosing from all 25 sets": over 2027 each set comes up about evenly, and never two days running', () => {
   const sets = tally(YEAR.map((d) => styleOfDay(d).palette.name));
-  expect(sets.size).toBe(18);
-  for (const n of sets.values()) expect(n === 20 || n === 21 || n === 22, String(n)).toBe(true); // 365 / 18 = 20.3
+  expect(sets.size).toBe(25);
+  for (const n of sets.values()) expect(n >= 14 && n <= 16, String(n)).toBe(true); // 365 / 25 = 14.6
   for (let day = FIRST_DAY - 3650; day < FIRST_DAY + 3650; day++) expect(styleOfDay(day).palette).not.toBe(styleOfDay(day + 1).palette);
 });
 

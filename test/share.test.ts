@@ -10,7 +10,7 @@ const HERE = 'https://motleychess.github.io/?screen=daily-solved#d=1';
 test('a weekday, as in share-daily.png: the sample in its picture\'s set, the real day in the step 10 day rule\'s', () => {
   const { sample, ...real } = SAMPLE_SOLVED;
   expect(sample).toBe(true);
-  expect(dailyCard(real, HERE).art).toMatchObject({ kind: 'daily', piece: 'n', n: 6, style: { palette: { name: 'Plum' }, look: 'tiles' } });
+  expect(dailyCard(real, HERE).art).toMatchObject({ kind: 'daily', piece: 'n', n: 6, style: { palette: { name: 'Mint' }, look: 'tiles' } });
   expect(dailyCard(SAMPLE_SOLVED, HERE)).toMatchObject({
     lines: ['Six', 'knights'],
     art: { kind: 'daily', piece: 'n', n: 6, style: { palette: { name: 'Green' }, look: 'stripes' } },

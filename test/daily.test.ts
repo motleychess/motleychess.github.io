@@ -21,10 +21,10 @@ test('Sundays use their own file, starting on 3 January 2027', () => {
   expect(s.kind).toBe('sunday');
 });
 // The pictures show Green, from before step 10's day rule, which may change past posters.
-test('9 January 2027 is six knights, in Plum on tiles', () => {
+test('9 January 2027 is six knights, in Mint on tiles', () => {
   const p = puzzleOf(20827);
   if (p.kind !== 'daily') throw new Error('expected a daily');
-  expect([p.piece, p.n, p.style.palette.name, p.style.look]).toEqual(['n', 6, 'Plum', 'tiles']);
+  expect([p.piece, p.n, p.style.palette.name, p.style.look]).toEqual(['n', 6, 'Mint', 'tiles']);
 });
 test('every day of 2027 and the days after it have a puzzle', () => {
   for (let d = FIRST_DAY; d < FIRST_DAY + 400; d++) expect(puzzleOf(d)).toBeTruthy();

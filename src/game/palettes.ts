@@ -20,6 +20,10 @@ export const contrast = (a: string, b: string): number => {
 };
 
 const WHITE = '#ffffff';
+// Sets whose opponent colour is their background, or so near it that nothing in that colour would show on it (Black,
+// Neon). There the opponent's pieces and the bars beside the page need another colour.
+export const NEAR_BG = 1.2;
+export const themIsBg = (P: Pick<Palette, 'bg' | 'them'>): boolean => contrast(P.them, P.bg) < NEAR_BG;
 const QUIET = 1.45;
 // The colour `t` of the way from `a` to `b`.
 const mix = (a: string, b: string, t: number) => '#' + [1, 3, 5].map((i) => {
@@ -45,9 +49,10 @@ function inks(bg: string, front: string, from: string[]): string[] {
 }
 
 // SPEC "Loss screens", also for a dare that is lost and a broken link: the opponent's colour behind white text, and the
-// art in the original background colour, or the front piece's in Black. The fallen king: see lostKing.
+// art in the original background colour, or the front piece's where that is the opponent colour too (Black, Neon). The
+// fallen king: see lostKing.
 export function lostPalette(P: Palette): Palette {
-  const bg = P.them, art = P.bg === bg ? P.inks[0]! : P.bg;
+  const bg = P.them, art = themIsBg(P) ? P.inks[0]! : P.bg;
   return { ...P, bg, ink: WHITE, inks: inks(bg, art, [WHITE, P.inks[1]!, P.inks[2]!, P.inks[0]!]), btn: art, on: readable(P, art), tone: quiet(bg, art, WHITE) };
 }
 

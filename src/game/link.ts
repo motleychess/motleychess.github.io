@@ -1,9 +1,9 @@
 // The dare link, format version 2. It wraps the kit's version 1 (kit/src/link.js), which checks the armies, the count
-// and the name, and adds what version 1 cannot hold: 18 colour sets and six looks.
+// and the name, and adds what version 1 cannot hold: 25 colour sets and six looks.
 //
 //   #d=2.<16 letters: their army><16 letters: your army>.<moves>.<set><look><flip><low>.<name>
 //
-// <set> is two digits, 00 to 17 (the index in PALETTES). <look> is one digit, 0 to 5 (the index in LOOKS). <flip> and
+// <set> is two digits, 00 to 24 (the index in PALETTES). New sets go at the end, so a link keeps its colours. <look> is one digit, 0 to 5 (the index in LOOKS). <flip> and
 // <low> are 0 or 1. A link of any other version is not read: linkRoute (beat.ts) sends it to "Broken link", which says
 // it comes from another version of the game.
 import { decodeDeal, encodeDeal } from '../../kit/src/link.js';

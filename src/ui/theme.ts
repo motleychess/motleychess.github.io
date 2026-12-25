@@ -1,5 +1,5 @@
 import type { PALETTES } from '../../kit/src/poster.js';
-import { contrast } from '../game/palettes';
+import { contrast, themIsBg } from '../game/palettes';
 import { sounds } from './sounds';
 
 export type Palette = (typeof PALETTES)[number];
@@ -28,8 +28,8 @@ export function applyTheme(P: Palette) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', P.bg);
 }
 
-// Wide screens: the column sits on the opponent colour, or white in Black (where them equals bg).
-export const outside = (P: Palette) => (P.them === P.bg ? '#ffffff' : P.them);
+// Wide screens: the column sits on the opponent colour, or white where that is the background (Black, Neon).
+export const outside = (P: Palette) => (themIsBg(P) ? '#ffffff' : P.them);
 
 // The inks of the three panels of "Take one", from the left. One in the colour of the bars beside the page goes in the
 // middle, so it never runs into a bar and looks wider than the others.

@@ -304,6 +304,13 @@ Colours are predefined sets, never mixed at random. Each colour in a set has one
 | Olive | #555f1c | #f4f1c9 | #1f2408 | #f4f1c9 | #ff8a1f | #8a9640 | #7c8836 | #1f2408 |
 | Rust | #a03d19 | #fff1e0 | #3a1206 | #fff1e0 | #ffc53d | #d66a40 | #c95e36 | #3a1206 |
 | Plum | #4a1a5c | #ffd84d | #ffd84d | #1c0624 | #ff9ede | #a86cc0 | #975cae | #1c0624 |
+| Hero | #b3161f | #ffffff | #0d1b5e | #ffc72c | #ffffff | #d17379 | #cb6167 | #0d1b5e |
+| Gamma | #7fd13b | #22093f | #22093f | #ffffff | #7b3fe4 | #619f2d | #589029 | #22093f |
+| Villain | #55207f | #b8f53c | #b8f53c | #1c0730 | #ff8a1f | #a284b9 | #9675b0 | #1c0730 |
+| Armour | #8a1016 | #ffcc4d | #ffcc4d | #2a0406 | #ff7a45 | #c07e81 | #b86d71 | #2a0406 |
+| Blockbuster | #08626a | #fff1e2 | #03252a | #ff8a3d | #fff1e2 | #5e999e | #4b8c92 | #03252a |
+| Neon | #140a26 | #ff4fae | #ff4fae | #2ee6ff | #ffffff | #d0429f | #b93690 | #140a26 |
+| Noir | #e8e4dc | #121212 | #121212 | #c8102e | #ffffff | #908d88 | #82807b | #121212 |
 
 The player’s pieces are always white. Button colours, Sixteen's quiet `tone` and the Board squares for Paper and Vermilion are in the starter kit.
 
@@ -311,12 +318,12 @@ The player’s pieces are always white. Button colours, Sixteen's quiet `tone` a
 
 **Which set is used**
 
-- **Daily:** the date picks it, the same for everyone. The 18 sets come in shuffled blocks of 18 days, so each comes up evenly and two weekdays in a row never share a set. Sundays are always Black, so a Black Saturday or Monday may stand beside one; that is fine.
+- **Daily:** the date picks it, the same for everyone. The 25 sets come in shuffled blocks of 25 days, so each comes up evenly and two weekdays in a row never share a set. Sundays are always Black, so a Black Saturday or Monday may stand beside one; that is fine.
 - **Beat my deal:** a fresh deal picks one at random, and the link carries it to the friend.
 - **The Run:** picked at the start and kept until the end.
-- **Loss screens:** the background becomes the set’s opponent colour, with white text and the art in the original background colour. In Black, use the front piece colour for the art. A lost dare uses the same treatment. A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white reads better.
+- **Loss screens:** the background becomes the set’s opponent colour, with white text and the art in the original background colour. Where the opponent colour is the background (Black, Neon), use the front piece colour for the art. A lost dare uses the same treatment. A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white reads better.
 
-A new set must pass the same contrast levels before it is added. The aim is about 20 sets, so a colour returns less often than every nine days.
+A new set must pass the same contrast levels before it is added. There are 25 sets, so a colour returns about once in 25 days.
 
 ## Typography
 
@@ -379,7 +386,7 @@ When the device asks for reduced motion, everything appears in place at once.
 - Poster art has one text label: its headline.
 - Touch targets are at least 44 px.
 - Never rely on colour alone. Your pieces and theirs differ in lightness in every set.
-- On wide screens, keep the poster in a centred 390 to 480 px column, surrounded by the set’s opponent colour, or white in Black.
+- On wide screens, keep the poster in a centred 390 to 480 px column, surrounded by the set’s opponent colour, or white where that is the background (Black, Neon).
 
 ## Daily content
 
@@ -452,4 +459,4 @@ The spec already assumes the choice shown first in each line. Change any of thes
 - [ ] **The Run’s numbers.** 20 points plus 4 a round is a first guess. Tune it by playing.
 - [ ] **Undo in Beat my deal.** Allowed on your own deal, off when answering a dare.
 - [ ] **Launch date.** The puzzle file starts on 1 January 2027.
-- [ ] **More colour sets.** 18 now; seven sets are planned as step 10c.
+- [x] **More colour sets.** 25 now: the seven sets (Hero, Gamma, Villain, Armour, Blockbuster, Neon and Noir) are in.

@@ -11,7 +11,7 @@ import {
   type Game, type SavedGame,
 } from './game';
 import { decodeDare, encodeDare, LINK_VERSION } from './link';
-import { lostKing, lostPalette, wonPalette } from './palettes';
+import { lostKing, lostPalette, themIsBg, wonPalette } from './palettes';
 import { cap, inWords, NAMES, type Cell, type Move } from './puzzle';
 import { siteUrl } from './share';
 
@@ -211,7 +211,7 @@ export function boardLook(g: Game, selected: number | null, P: Style['palette'],
     : picked ? [cap(NAMES[picked]!), 'to move'] : checkOn(g) === 'you' ? ['Check', 'on you'] : g.turn === 'you' ? ['Your', 'move'] : ['Their', 'turn'];
   const theirs = !picked && !!lastMove(g) && g.line.length % 2 === 0;
   // In Black the opponent's colour is the background, so their piece takes the front piece's, as on loss screens.
-  return { lines, art: { piece: picked ?? lastPiece(g) ?? first, fill: !theirs ? P.inks[1]! : P.them === P.bg ? P.inks[0]! : P.them } };
+  return { lines, art: { piece: picked ?? lastPiece(g) ?? first, fill: !theirs ? P.inks[1]! : themIsBg(P) ? P.inks[0]! : P.them } };
 }
 
 export interface BoardView extends BoardLook {

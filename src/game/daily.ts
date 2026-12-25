@@ -29,7 +29,7 @@ const SETS = 1, ARTS = 3, ROOKS = 5; // salts
 
 // The colours and look of a day. piece: the featured piece of the poster it is for (a day's puzzle and its deal may
 // differ), or none on Sundays.
-// - The set: shuffled cycles of all of PALETTES, a new cycle every 18 days.
+// - The set: shuffled cycles of all of PALETTES, a new cycle every 25 days.
 // - The look: shuffled cycles of the six LOOKS, a new cycle every 6 days. A rook on a striped day takes one of the
 //   other five, fairly.
 // - Facing and headline: as the kit has always drawn them.

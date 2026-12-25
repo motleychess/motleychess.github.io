@@ -32,6 +32,14 @@ export const KEYS: Record<string, Key> = {
   Olive: { root: 49, mode: MIXO, bpm: 84, swing: 0.24, chords: [0, 6, 0, 3] },
   Rust: { root: 53, mode: DORIAN, bpm: 94, swing: 0.14, chords: [0, 5, 6, 4] },
   Plum: { root: 54, mode: MINOR, bpm: 72, swing: 0.2, chords: [0, 5, 3, 6] },
+  // Step 10c: bold sets, each in its own mood and unlike the set before it.
+  Hero: { root: 50, mode: MAJOR, bpm: 112, swing: 0.04, chords: [0, 4, 5, 3] },
+  Gamma: { root: 47, mode: PHRYGIAN, bpm: 118, swing: 0.03, chords: [0, 1, 0, 6] },
+  Villain: { root: 52, mode: MINOR, bpm: 88, swing: 0.28, chords: [0, 1, 6, 4] },
+  Armour: { root: 45, mode: MIXO, bpm: 104, swing: 0.1, chords: [0, 3, 6, 4] },
+  Blockbuster: { root: 50, mode: MINOR, bpm: 76, swing: 0.06, chords: [0, 2, 5, 6] },
+  Neon: { root: 57, mode: DORIAN, bpm: 106, swing: 0, chords: [0, 6, 3, 5] },
+  Noir: { root: 49, mode: MINOR, bpm: 62, swing: 0.3, chords: [0, 3, 1, 4] },
 };
 const PENTA = [0, 1, 2, 4, 5]; // steps of the mode that never clash
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);

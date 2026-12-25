@@ -50,7 +50,7 @@ describe('days', () => {
   test('a weekday: poster, label and route', () => {
     const w = wallMonth(undefined, withDays({ 20827: { tries: 2, solved: true } }), 20828);
     expect(w.days[8]).toMatchObject({
-      kind: 'daily', day: 20827, date: 9, piece: 'n', n: 6, style: { palette: { name: 'Plum' } }, solved: true, result: 'Second',
+      kind: 'daily', day: 20827, date: 9, piece: 'n', n: 6, style: { palette: { name: 'Mint' } }, solved: true, result: 'Second',
       label: 'Saturday 9 January, six knights, solved on the second try', route: { name: 'daily-poster', params: { day: 20827 } },
     });
     expect(w.days[8]!.route.params).not.toHaveProperty('home');
