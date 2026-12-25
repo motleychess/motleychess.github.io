@@ -64,7 +64,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* Two-tap buttons (Resign, Reroll, New deal): both labels in one place, only one seen (ui/controls.ts twoTapButton).
    On a board, a label too long for one line takes two, split evenly. */
 .play .btn { line-height: 22px; text-align: center; text-wrap: balance; }
-.two-tap > * { grid-area: 1 / 1; } .two-tap > :last-child, .two-tap.is-asking > :first-child { visibility: hidden; } .two-tap.is-asking > :last-child { visibility: visible; }
+.two-tap > *, .two-tap::after { grid-area: 1 / 1; } .two-tap::after { content: attr(data-armed); visibility: hidden; }
+.two-tap.is-asking > :first-child, .two-tap.is-asking::after { visibility: hidden; } /* the second span holds "Tap again" only while asking */
 
 @media (max-height: 600px) { .frame { padding-bottom: 22px; } }
 
@@ -157,6 +158,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (min-width: 391px) { .result-note { text-wrap: pretty; } } /* no word alone on the last line; at 390 the lines break as in the pictures */
 .result-note.is-flowing br { display: none; }
 .result-note.is-small { font-size: 16px; line-height: 21px; }
+/* The Daily's time to the next puzzle holds the width of its longest form, "Next in 14 h 44 min." (8.872 em in Archivo
+   600) or "Next puzzle in 14 h 44 min." (12.078 em), so the note's lines never break anew as it counts down. */
+.result-note .next { display: inline-block; min-width: 8.88em; } .result-note .next.alone { min-width: 12.08em; }
 
 /* ---- Beat my deal and The Run ------------------------------------------------------------------------------
    Posters and results are those of the Daily; the buttons are 133 and 211 px wide at 390, as in the pictures. */

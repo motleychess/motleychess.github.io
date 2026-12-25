@@ -25,25 +25,43 @@ export interface TwoTap {
 }
 
 // A secondary button that asks before it does something that cannot be undone: the first tap turns it into "Tap again"
-// for a few seconds, and a second tap in that time does it. Both labels are always in it, one of them hidden, so it is
-// as wide as the longer and nothing moves when they change (style.css .two-tap).
+// for a few seconds, and a second tap in that time does it. The second tap of a quick double tap is not one: it comes
+// too soon (SETTLE), as on a board's buttons (ui/taps.ts ignoreRepeats). Both labels always take their room in it, so it
+// is as wide as the longer and nothing moves when they change: while it is normal, style.css holds the room of "Tap
+// again" from data-armed, so no hidden words are left in the page. say(''): the spoken question goes then too.
+const SETTLE = 400; // ms
 export function twoTapButton({ text, spoken, named, asks = () => true, armed = false, go, say }: TwoTap): HTMLButtonElement {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const calm = () => { timer = undefined; b.classList.remove('is-asking'); b.removeAttribute('aria-label'); };
+  let timer: ReturnType<typeof setTimeout> | undefined, at = 0;
+  const again = h('span', {});
+  const calm = (quiet = false) => {
+    clearTimeout(timer);
+    again.textContent = '';
+    timer = undefined;
+    b.classList.remove('is-asking');
+    b.removeAttribute('aria-label');
+    if (!quiet) say('');
+  };
   const arm = (ms: number) => {
+    at = performance.now();
+    again.textContent = 'Tap again';
     b.classList.add('is-asking');
     b.setAttribute('aria-label', named);
     timer = setTimeout(calm, ms);
   };
   const b = button('', 'second', () => {
-    if (timer) { clearTimeout(timer); calm(); return go(); }
+    if (timer) {
+      if (performance.now() - at < SETTLE) return; // the second half of a double tap
+      calm(true);
+      return go();
+    }
     if (!asks()) return go();
     arm(ASKING);
     say(spoken);
   });
   b.classList.add('two-tap');
-  b.append(h('span', {}, text), h('span', {}, 'Tap again'));
-  if (armed) arm(2 ** 31 - 1);
+  b.dataset.armed = 'Tap again';
+  b.append(h('span', {}, text), again);
+  if (armed) { arm(2 ** 31 - 1); at = -Infinity; }
   return b;
 }
 

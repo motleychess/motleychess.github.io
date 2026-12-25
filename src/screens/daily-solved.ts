@@ -16,18 +16,25 @@ import type { Screen } from '../router';
 const SAMPLE_LEFT = 432 * MINUTE; // "7 h 12 min", as in the mockups
 
 // The second line: "Streak: six days. Next in 7 h 12 min.", or "Next puzzle in 7 h 12 min." with no streak. The time
-// keeps to one line, and is kept up to date each minute. A shown day with a streak says "Streak stays at six days."
-// alone, as the time would take the note to three lines.
+// is there only on the result of today's puzzle, and goes when the clock passes midnight. It is kept up to date each
+// minute in a box as wide as its longest form, so the lines never break anew during the day; the streak keeps to one
+// line too, so it always starts the line. A shown day with a streak says "Streak stays at six days." alone, as the
+// time would take the note to three lines.
 function streakLine(p: SolvedParams, frameLeft: (stop: () => void) => void): (string | Node)[] {
-  const time = h('span', { class: 'nowrap' });
   const n = p.streak, days = `${inWords(n)} ${n === 1 ? 'day' : 'days'}`;
-  if (n && p.shown) return [`Streak stays at ${days}.`];
-  const lead = n ? streakNote(n) : '';
+  const lead = n ? h('span', { class: 'nowrap' }, p.shown ? `Streak stays at ${days}.` : streakNote(n)) : null;
+  if ((n && p.shown) || (!p.sample && p.day !== today())) return lead ? [lead] : [];
+  const time = h('span', { class: 'next' + (lead ? '' : ' alone') }), gap = document.createTextNode(' ');
   const set = (ms: number) => { time.textContent = `${lead ? 'Next' : 'Next puzzle'} in ${timeWords(ms)}.`; };
   if (p.sample) set(SAMPLE_LEFT);
   else {
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
+      if (today() !== p.day) { // a new day: the next puzzle is out
+        time.remove(); gap.remove();
+        window.dispatchEvent(new Event('resize')); // the note fits itself again
+        return;
+      }
       const ms = untilNext();
       set(ms);
       timer = setTimeout(tick, untilChange(ms));
@@ -35,7 +42,7 @@ function streakLine(p: SolvedParams, frameLeft: (stop: () => void) => void): (st
     tick();
     frameLeft(() => clearTimeout(timer));
   }
-  return lead ? [lead + ' ', time] : [time];
+  return lead ? [lead, gap, time] : [time];
 }
 
 // That day's Beat deal, if it has been won: the best count, and a dare link for it with no name.
@@ -53,7 +60,7 @@ function render(p: SolvedParams, nav: Parameters<Screen<SolvedParams>['render']>
   const frame = resultPoster({
     label: 'Daily', day: p.day, lines: resultHeadline(p.tries, p.shown), ink: P.ink,
     ...matePicture(p.matePiece, P.inks[1]!, P.inks[0]!),
-    note: [[solvedNote(p.firstPiece, p.firstTo, p.matePiece)], streakLine(p, (stop) => stops.push(stop))],
+    note: [[solvedNote(p.firstPiece, p.firstTo, p.matePiece)], streakLine(p, (stop) => stops.push(stop))].filter((line) => line.length),
     card: dailyCard(p, location.href, wonDeal(p)),
   }, nav);
   frame.addEventListener('leave', () => stops.forEach((stop) => stop()));
