@@ -163,14 +163,23 @@ function sixteen(t, n, I) {
 // Bands: one band of colour for each piece, side by side across the poster, and one large piece cut out of them in the
 // background colour, standing on their foot. Its head stays at least 52 px below their top, so every band can be counted.
 // A band's edge that falls just beside a straight upright edge of the piece would leave a thin strip of colour along it,
-// so it moves onto that edge. STRAIGHT: the x of every such edge, in the piece's 200 x 200 box.
-const STRAIGHT = { p: [34, 60, 140, 166], n: [178], b: [34, 48, 152, 166], r: [34, 58, 72, 84, 116, 128, 142, 166], q: [32, 50, 150, 168] };
+// so it moves onto that edge. STRAIGHT: the x of every such edge, in the piece's 200 x 200 box, and of the top of each
+// neck, where its curve stands upright (pawn, bishop, queen). [near, onto]: an edge near the first moves onto the
+// second, as the queen's outer balls stand 1 inside the sides of her foot, and an edge on the foot would leave a sliver
+// beside the ball.
+// One beside a near-upright curve that has no such x would leave a sliver too, so it moves a few px into the piece.
+// CURVE: [the curve's x in the box, the side the piece lies on (1 right, -1 left), how near counts, how far it moves], in
+// px: the knight's front foot, and the sides of the queen's balls.
+const STRAIGHT = { p: [34, 60, 76, 124, 140, 166], n: [178], b: [34, 48, 70, 130, 152, 166], r: [34, 58, 72, 84, 116, 128, 142, 166], q: [[32, 33], 50, 71, 129, 150, [168, 167]] };
+const CURVE = { n: [[44, 1, 6, 6]], q: [[51, -1, 2, 4], [59, 1, 2, 4], [81, -1, 2, 4], [86, 1, 2, 4], [114, -1, 2, 4], [119, 1, 2, 4], [141, -1, 2, 4], [149, 1, 2, 4]] };
 const NEAR = 6; // px
 function bands(t, n, I) {
   const C = bandColours(I), out = [], z = 300, wide = Math.round((BOX[t][1] - BOX[t][0]) / 200 * z), x0 = Math.round(195 - wide / 2);
-  const straight = STRAIGHT[t].map((x) => x0 + (x - BOX[t][0]) * z / 200);
-  const edge = (x) => { const s = straight.reduce((a, s) => (Math.abs(s - x) < Math.abs(a - x) ? s : a)); return Math.abs(s - x) <= NEAR ? s : x; };
-  const at = Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? i * 390 / n : edge(Math.round(i * 390 / n))));
+  const px = (x) => x0 + (x - BOX[t][0]) * z / 200, pairs = STRAIGHT[t].map((x) => (Array.isArray(x) ? x : [x, x]).map(px)), straight = pairs.map((a) => a[1]);
+  const edge = (x) => { const [s, onto] = pairs.reduce((a, s) => (Math.abs(s[0] - x) < Math.abs(a[0] - x) ? s : a)); return Math.abs(s - x) <= NEAR ? onto : x; };
+  const curve = (CURVE[t] || []).map(([x, side, near, by]) => [px(x), side, near, by]);
+  const off = (x) => { for (const [c, side, near, by] of curve) if (Math.abs(x - c) < near && !straight.includes(x)) return Math.round(c + by * side); return x; };
+  const at = Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? i * 390 / n : off(edge(Math.round(i * 390 / n)))));
   for (let i = 0; i < n; i++) out.push(block(at[i], 280, at[i + 1] - at[i], 360, C[i % C.length]));
   out.push(stand(t, x0, 640, z, I.bg));
   return out;

@@ -48,9 +48,10 @@ for (const P of PALETTES) {
   pieces.forEach((a, i) => low('piece on Board square', [a.fill, board[Math.floor(i / 5) * 5 + (i % 5)].fill], 3.1));
   low('Sixteen tone', [P.tone, P.bg], 1.4);
 }
-// Bands: no band edge falls just beside a straight upright edge of the large piece, where it would leave a thin strip.
+// Bands: no band edge falls just beside a straight upright edge of the large piece, outside it, where it would leave a
+// thin strip. (One just inside, as at the queen's foot under her outer balls, leaves none.)
 // Board: a board wider than the poster runs off both sides evenly.
-const uprights = (d) => { // the x of each straight vertical segment of a path, in its 200 x 200 box
+const uprights = (d) => { // each straight vertical segment of a path, as [x, the y of its middle], in its 200 x 200 box
   const t = d.match(/[A-Za-z]|-?\d*\.?\d+/g), out = [], n = () => +t[i++]; let i = 0, c = '', x = 0, y = 0, sx = 0, sy = 0;
   while (i < t.length) {
     if (/[A-Za-z]/.test(t[i])) c = t[i++];
@@ -59,18 +60,77 @@ const uprights = (d) => { // the x of each straight vertical segment of a path, 
     if (c === 'L') { x = n(); y = n(); } else if (c === 'l') { x += n(); y += n(); } else if (c === 'H') x = n(); else if (c === 'h') x += n();
     else if (c === 'V') y = n(); else if (c === 'v') y += n(); else if (c === 'C') { i += 4; x = n(); y = n(); } else if (c === 'A') { i += 5; x = n(); y = n(); }
     else if (c === 'a') { i += 5; x += n(); y += n(); } else if (/z/i.test(c)) { x = sx; y = sy; c = ''; }
-    if ('LlHhVvZz'.includes(c || 'z') && px === x && py !== y) out.push(x);
+    if ('LlHhVvZz'.includes(c || 'z') && px === x && py !== y) out.push([x, (py + y) / 2]);
   }
+  return out;
+};
+const outline = (d) => { // a path as closed polygons, its curves cut into short lines, in its 200 x 200 box
+  const t = d.match(/[A-Za-z]|-?\d*\.?\d+/g), out = [], n = () => +t[i++]; let i = 0, c = '', x = 0, y = 0, p = null;
+  const to = (X, Y) => { p.push([X, Y]); x = X; y = Y; };
+  while (i < t.length) {
+    if (/[A-Za-z]/.test(t[i])) c = t[i++];
+    if (c === 'M') { x = n(); y = n(); p = [[x, y]]; out.push(p); c = 'L'; } else if (c === 'L') to(n(), n()); else if (c === 'H') to(n(), y); else if (c === 'V') to(x, n());
+    else if (c === 'C') { const [a, b, e, f, g, h] = [n(), n(), n(), n(), n(), n()], [x1, y1] = [x, y]; for (let k = 1; k <= 64; k++) { const u = k / 64, v = 1 - u; to(v ** 3 * x1 + 3 * v * v * u * a + 3 * v * u * u * e + u ** 3 * g, v ** 3 * y1 + 3 * v * v * u * b + 3 * v * u * u * f + u ** 3 * h); } }
+    else if (c === 'A' || c === 'a') { // circular arcs only, as the shapes use
+      const r = n(); i += 2; const large = n(), sweep = n(); let X = n(), Y = n(); if (c === 'a') { X += x; Y += y; }
+      const mx = (x - X) / 2, my = (y - Y) / 2, k = Math.sqrt(Math.max(0, (r * r) / (mx * mx + my * my) - 1)) * (large === sweep ? -1 : 1);
+      const cx = (x + X) / 2 + k * my, cy = (y + Y) / 2 - k * mx, R = Math.hypot(x - cx, y - cy), a0 = Math.atan2(y - cy, x - cx); let da = Math.atan2(Y - cy, X - cx) - a0;
+      if (sweep && da < 0) da += 2 * Math.PI; if (!sweep && da > 0) da -= 2 * Math.PI;
+      for (let j = 1; j <= 64; j++) to(cx + R * Math.cos(a0 + (da * j) / 64), cy + R * Math.sin(a0 + (da * j) / 64));
+    } else if (/z/i.test(c)) { x = p[0][0]; y = p[0][1]; c = ''; } else fail('outline: path command', c);
+  }
+  return out;
+};
+const inside = (polys, rule, y) => { // where the row y runs through the shape, as [from, to]
+  const hits = [], out = []; let w = 0, from = 0;
+  for (const p of polys) p.forEach((a, k) => { const b = p[(k + 1) % p.length]; if (a[1] <= y !== b[1] <= y) hits.push([a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]), b[1] > a[1] ? 1 : -1]); });
+  hits.sort((a, b) => a[0] - b[0]);
+  for (const [x, s] of hits) { const was = rule === 'evenodd' ? w % 2 : w; w += s; const is = rule === 'evenodd' ? w % 2 : w; if (!was && is) from = x; if (was && !is) out.push([from, x]); }
   return out;
 };
 const across = (a, x) => { const m = /translate\(390 0\) scale\(-1 1\)/.test(a.tf); return m ? 390 - x : x; };
 let nearest = Infinity;
 for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) for (const flip of [false, true]) {
   const art = compose(t, n, { palette: PALETTES[0], flip, low: false, look: 'bands' }), big = art[n], [, tx, s] = /translate\(([\d.-]+) [\d.-]+\) scale\(([\d.]+)\)$/.exec(big.tf).map(Number);
-  const edges = uprights(SHAPES[t]).map((x) => across(big, tx + x * s));
+  const polys = outline(SHAPES[t]);
   for (const a of art.slice(1, n)) {
-    const x = across(a, +/^M([\d.-]+) /.exec(a.d)[1]);
-    for (const e of edges) { const gap = Math.abs(e - x); if (gap > 0.01) nearest = Math.min(nearest, gap); if (gap > 0.01 && gap <= 6) fail('bands', t, n, flip ? 'flipped' : '', 'edge', x, 'beside', e); }
+    const raw = +/^M([\d.-]+) /.exec(a.d)[1], x = across(a, raw);
+    for (const [ux, uy] of uprights(SHAPES[t])) {
+      const e = across(big, tx + ux * s), gap = Math.abs(e - x), mid = ((raw - tx) / s + ux) / 2;
+      if (gap <= 0.01 || inside(polys, big.rule, uy).some(([l, r]) => l < mid && mid < r)) continue;
+      nearest = Math.min(nearest, gap);
+      if (gap <= 6) fail('bands', t, n, flip ? 'flipped' : '', 'edge', x, 'beside', e);
+    }
+  }
+}
+// Bands: no band edge leaves a sliver beside a curve of the large piece either: a strip of band colour between the edge
+// and the piece, under 4 px wide for 12 px or more of its height, that widens or narrows by less than 1 px in 4 as it
+// goes, so it runs along the piece. (A wedge that opens faster reads as the piece's own shape.) Rows every 0.25 px.
+// Flipped posters are mirror images, so the unflipped ones stand for them. WEDGE: the one the owner accepted (25 Dec),
+// 2 px wide where the knight's back arc meets the straight edge the band edge moves onto.
+const THIN = 4, TALL = 12, WEDGE = { n: 178 };
+let slivers = 0;
+for (const t of 'pnbrq') {
+  const polys = outline(SHAPES[t]), first = compose(t, 1, { palette: PALETTES[0], flip: false, low: false, look: 'bands' })[1];
+  const [, tx, ty, s] = /translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\)$/.exec(first.tf).map(Number), rows = [];
+  for (let y = ty + 0.125; y < 640; y += 0.25) rows.push(inside(polys, first.rule, (y - ty) / s).map(([l, r]) => [tx + l * s, tx + r * s]));
+  for (let n = 2; n <= 15; n++) {
+    const art = compose(t, n, { palette: PALETTES[0], flip: false, low: false, look: 'bands' }), edges = art.slice(1, n).map((a) => +/^M([\d.-]+) /.exec(a.d)[1]);
+    for (const e of edges) for (const side of [-1, 1]) {
+      if (WEDGE[t] !== undefined && Math.abs(e - (tx + WEDGE[t] * s)) < 0.01) continue;
+      let run = [];
+      const end = () => {
+        if (run.length * 0.25 >= TALL && Math.max(...run) - Math.min(...run) < (run.length * 0.25) / 4) { slivers++; fail('bands', t, n, 'sliver', Math.max(...run).toFixed(1), 'px wide beside the edge at', e, side < 0 ? 'on its left' : 'on its right', run.length * 0.25, 'px tall'); }
+        run = [];
+      };
+      for (const iv of rows) {
+        // the piece's nearest side across the strip, with no other band edge between
+        const near = side > 0 ? Math.min(...iv.map(([l]) => l).filter((l) => l > e)) : Math.max(...iv.map(([, r]) => r).filter((r) => r < e));
+        const w = Math.abs(near - e), thin = !iv.some(([l, r]) => l <= e && e <= r) && w > 0.25 && w <= THIN && !edges.some((f) => (f - e) * side > 0 && (f - near) * side < 0);
+        if (thin) run.push(w); else end();
+      }
+      end();
+    }
   }
 }
 for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) {
@@ -124,5 +184,5 @@ for (const t of 'pnbrq') for (let n = 1; n <= 15; n++) for (const low of [false,
   for (const p of feet(art.slice(blocks.length))) if (p.foot + dy - sq * 0.84 < top + want - 0.5) fail('board', t, n, 'a piece stands in the part rank');
 }
 if (Object.keys(SHAPES).length !== 6) fail('shapes');
-console.log(bad ? bad + ' problems' : 'All good: ' + puzzles.length + ' puzzles, ' + Object.keys(table).length + ' headlines, worst deal is ' + worst.toFixed(3) + ' off its target; the nearest band edge beside a straight edge of the piece is ' + nearest.toFixed(1) + ' px away');
+console.log(bad ? bad + ' problems' : 'All good: ' + puzzles.length + ' puzzles, ' + Object.keys(table).length + ' headlines, worst deal is ' + worst.toFixed(3) + ' off its target; the nearest band edge beside a straight edge of the piece is ' + nearest.toFixed(1) + ' px away, and none leaves a sliver');
 process.exit(bad ? 1 : 0);
