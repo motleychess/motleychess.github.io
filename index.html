@@ -111,7 +111,7 @@ window.motleyLoading = (function () {
   }
   function takeOver() {
     var colour = ground(), t = tiles.filter(function (x) { return x.getAttribute('style') === 'background:' + colour; })[0];
-    if (!t) { t = tiles[5]; t.style.background = colour; } // Violet, Sky and Paper have no tile: the black one changes first
+    if (!t) { t = tiles[5]; t.style.background = colour; } // Only six sets have a tile of their own; for the rest the black one changes first
     t.classList.add('gone');
     if (bar) bar.content = colour;
     return wait(180).then(function () {
