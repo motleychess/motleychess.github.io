@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { apply, ending, isWhite } from '../kit/src/chess.js';
 import { createStore, upgrade } from '../src/store';
-import { FIRST_DAY, isSunday } from '../src/game/daily';
+import { FIRST_DAY, isSunday, today } from '../src/game/daily';
 import {
   answer, isSolved, play, restart, resultHeadline, sample, SAMPLE_DAY, solvedNote, solvedParams, start, streakNote, streakNow, targets, triesSoFar,
   type Move, type PuzzleState,
@@ -27,7 +27,7 @@ describe('the sample day, Saturday 9 January 2027', () => {
     expect(r.state.board).toEqual(st.board);
     expect(r.state.wrong).toEqual([5, 40]);
     expect(r.state.tries).toBe(1);
-    expect(s.get().daily[String(SAMPLE_DAY)]).toEqual({ tries: 1, solved: false });
+    expect(s.get().daily[String(SAMPLE_DAY)]).toEqual({ tries: 1, solved: false, started: today() });
   });
   test('the right first move, the reply c8 to b8, then a knight mates: "Second try"', () => {
     at(SAMPLE_DAY);
@@ -119,8 +119,8 @@ describe('two tabs on the same day', () => {
     play(stale, 5, 40, one);
     restart(stale, one);
     for (const s of [one, two]) {
-      expect(s.get().daily[key]).toEqual({ tries: 1, solved: true, mate: [43, 37] });
-      expect(s.get().streak).toEqual({ current: 1, best: 1, lastDay: SAMPLE_DAY });
+      expect(s.get().daily[key]).toEqual({ tries: 1, solved: true, mate: [43, 37], started: SAMPLE_DAY, counts: true });
+      expect(s.get().streak).toEqual({ best: 1 });
       expect(streakNow(SAMPLE_DAY, s)).toBe(1);
       expect(start(SAMPLE_DAY, s).phase).toBe('solved');
     }
@@ -133,7 +133,7 @@ describe('two tabs on the same day', () => {
     expect(restart(stale, one).tries).toBe(3);
     expect(two.get().daily[key]!.tries).toBe(3);
     const r = play(stale, 5, 21, one);
-    expect(two.get().daily[key]).toEqual({ tries: 3, solved: false, found: true });
+    expect(two.get().daily[key]).toEqual({ tries: 3, solved: false, found: true, started: today() });
     expect(play(answer(r.state), 43, 37, one).state.tries).toBe(4);
     expect(two.get().daily[key]).toMatchObject({ tries: 4, solved: true });
   });
@@ -156,14 +156,15 @@ describe('the streak', () => {
     const s = mem();
     at(20826); solve(20826, s);
     at(20827); solve(20827, s);
-    expect(s.get().streak).toEqual({ current: 2, best: 2, lastDay: 20827 });
+    expect(s.get().streak).toEqual({ best: 2 });
+    expect(streakNow(20827, s)).toBe(2);
     expect(streakNow(20828, s)).toBe(2);
     expect(streakNow(20829, s)).toBe(0);
   });
   test('a past day solved later does not count', () => {
     const s = mem();
     at(20827); solve(20826, s);
-    expect(s.get().streak.current).toBe(0);
+    expect(streakNow(20827, s)).toBe(0);
   });
   test('a past day solved during a streak leaves it alone, and can be reopened', () => {
     const s = mem();
@@ -182,7 +183,8 @@ describe('the streak', () => {
     at(20825); solve(20825, s);
     at(20826); solve(20826, s);
     at(20829); solve(20829, s);
-    expect(s.get().streak).toEqual({ current: 1, best: 2, lastDay: 20829 });
+    expect(s.get().streak).toEqual({ best: 2 });
+    expect(streakNow(20829, s)).toBe(1);
   });
   test('a solved day reopens solved and does not count twice', () => {
     const s = mem();
@@ -190,7 +192,7 @@ describe('the streak', () => {
     const st = start(20827, s);
     expect(st.phase).toBe('solved');
     expect(play(st, st.mate![0], st.mate![1], s).outcome).toBe('illegal');
-    expect(s.get().streak.current).toBe(1);
+    expect(streakNow(20827, s)).toBe(1);
   });
 });
 

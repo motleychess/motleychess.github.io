@@ -3,7 +3,7 @@ import headlines from '../kit/data/headlines.json';
 import { allMoves } from '../kit/src/chess.js';
 import { dealOfTheDay, LOOKS, PALETTES } from '../kit/src/poster.js';
 import {
-  beatHome, boardOf, boardRoute, boardView, brokenView, cleanName, dareMessage, dealOfDay, featured, freshDeal, inProgress,
+  beatHome, boardOf, boardRoute, boardView, brokenView, cleanName, dareMessage, dealOfDay, endsGame, featured, freshDeal, inProgress,
   linkRoute, nextDeal, posterRoute, posterView, resultRoute, resultView, sampleBoard, SAMPLES, savedMatch, saveMatch, sheetView, styleOf,
   type Dare, type Deal, type Result, type ResultName, type Table,
 } from '../src/game/beat';
@@ -55,6 +55,39 @@ describe('deals', () => {
     expect(new Set([deal, one.deal, two.deal].map((d) => d.armies)).size).toBe(3);
     expect(one.deal.day).toBeUndefined();
     expect(structuredClone(one)).toEqual(one);
+  });
+});
+
+describe('"Anything that would end a Beat game in progress needs two taps"', () => {
+  test('nothing needs two taps while no game is in progress', () => {
+    const s = memory();
+    for (const t of [{ deal }, { deal, dare: SAM }]) for (const a of ['next', 'move'] as const) expect(endsGame(t, a, s)).toBe(false);
+  });
+  test('Reroll and New deal on the poster of the game in progress, but not on any other poster', () => {
+    const s = memory(), other = { deal: freshDeal(7) }, { match } = table(other, s);
+    match.play(...first(match));
+    expect(endsGame(other, 'next', s)).toBe(true);
+    expect(endsGame({ deal }, 'next', s)).toBe(false);
+    expect(endsGame({ ...other, dare: SAM }, 'next', s)).toBe(false);
+  });
+  test('the first move on a dare, or on any other board, while another game is in progress; not on the game itself', () => {
+    const s = memory(), other = { deal: freshDeal(7) }, { match } = table(other, s);
+    match.play(...first(match));
+    expect(endsGame(other, 'move', s)).toBe(false);
+    expect(endsGame({ deal }, 'move', s)).toBe(true);
+    expect(endsGame({ ...other, dare: SAM }, 'move', s)).toBe(true); // same armies, but a dare is another game
+    const dare = table({ deal, dare: SAM }, s);
+    dare.match.play(...first(dare.match));
+    expect(endsGame({ deal, dare: SAM }, 'move', s)).toBe(false); // the dare is now the game in progress
+    expect(endsGame(other, 'move', s)).toBe(true);
+    expect(endsGame({ deal, dare: SAM }, 'next', s)).toBe(true);
+  });
+  test('after a game ends, nothing needs two taps', () => {
+    const s = memory(), t = { deal };
+    const { match } = table(t, s);
+    match.play(...first(match));
+    saveMatch(over(3, 'won'), t, s);
+    expect([endsGame(t, 'next', s), endsGame({ deal: freshDeal(7) }, 'move', s)]).toEqual([false, false]);
   });
 });
 

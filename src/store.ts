@@ -5,8 +5,13 @@ export const KEY = 'motley';
 export const VERSION = 1;
 
 // found: the right first move was played. mate: the move that gave mate, so a solved day shows the same poster.
+// started: the day number on which this record was first saved. counts: solved in time to count towards the streak
+// (src/game/puzzle.ts dated). shown: the answer was shown after three wrong tries; never with solved.
 // On a Sunday, tries holds the total looks and hunt holds the board.
-export interface DayResult { tries: number; solved: boolean; found?: boolean; mate?: [number, number]; hunt?: SavedHunt }
+export interface DayResult {
+  tries: number; solved: boolean; found?: boolean; mate?: [number, number]; hunt?: SavedHunt;
+  started?: number; counts?: true; shown?: true;
+}
 // Squares are 0 to 35. placed: [square, place in the army], oldest first. woken: which of those squares were woken.
 // checked: this army was checked and is wrong, and nothing has changed since. Left out otherwise.
 export interface SavedHunt { open: number[]; placed: [number, number][]; woken: number[]; wrong: number; checked?: true }
@@ -15,20 +20,20 @@ export type SoundSetting = (typeof SOUND_SETTINGS)[number];
 export interface Saved {
   v: typeof VERSION;
   daily: Record<string, DayResult>; // keyed by day number
-  streak: { current: number; best: number; lastDay: number | null };
+  streak: { best: number }; // the current streak is worked out from the days (src/game/puzzle.ts streakOf)
   beat: { game: unknown; best: Record<string, number> }; // game in progress, best move counts by deal
   run: { current: unknown; best: number };
-  seen: { rules: boolean };
+  seen: { rules: boolean; help: boolean }; // the Sunday rules screen, and the Daily board's one-line hint
   sound: SoundSetting;
 }
 
 export const empty = (): Saved => ({
   v: VERSION,
   daily: {},
-  streak: { current: 0, best: 0, lastDay: null },
+  streak: { best: 0 },
   beat: { game: null, best: {} },
   run: { current: null, best: 0 },
-  seen: { rules: false },
+  seen: { rules: false, help: false },
   sound: 'sounds',
 });
 
@@ -66,13 +71,25 @@ export function upgrade(raw: unknown): Saved {
         if (Array.isArray(d.mate) && d.mate.length === 2 && d.mate.every(sq)) r.mate = [d.mate[0], d.mate[1]];
         const hunt = savedHunt(d.hunt);
         if (hunt) r.hunt = hunt;
+        if (Number.isInteger(d.started) && (d.started as number) >= 0) r.started = d.started as number;
+        if (d.counts === true && r.solved) r.counts = true;
+        if (d.shown === true && !r.solved) r.shown = true;
         out.daily[k] = r;
       }
     }
   }
   if (isObj(raw.streak)) {
     const s = raw.streak, n = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
-    out.streak = { current: n(s.current), best: n(s.best), lastDay: Number.isInteger(s.lastDay) ? (s.lastDay as number) : null };
+    out.streak = { best: n(s.best) };
+    // Saved before step 11, the streak was a count and the day it last grew. Those days were each solved on their
+    // date, so they are marked as counting, and the streak stays what it was. Older solved days are left uncounted.
+    const current = n(s.current), last = s.lastDay;
+    if (Number.isInteger(last)) {
+      for (let i = 0; i < current; i++) {
+        const r = out.daily[String((last as number) - i)];
+        if (r?.solved) r.counts = true;
+      }
+    }
   }
   if (isObj(raw.beat)) {
     out.beat.game = raw.beat.game ?? null;
@@ -83,6 +100,7 @@ export function upgrade(raw: unknown): Saved {
     if (Number.isInteger(raw.run.best) && (raw.run.best as number) >= 0) out.run.best = raw.run.best as number;
   }
   if (isObj(raw.seen) && typeof raw.seen.rules === 'boolean') out.seen.rules = raw.seen.rules;
+  if (isObj(raw.seen) && typeof raw.seen.help === 'boolean') out.seen.help = raw.seen.help;
   if (SOUND_SETTINGS.includes(raw.sound as SoundSetting)) out.sound = raw.sound as SoundSetting;
   return out;
 }

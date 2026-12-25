@@ -13,11 +13,11 @@ describe('saved data stays in local storage as one versioned record', () => {
   });
   test('a change is written under one key and read back next visit', () => {
     const b = memory();
-    createStore(b).update((s) => { s.daily['20819'] = { tries: 2, solved: true }; s.streak.current = 1; });
+    createStore(b).update((s) => { s.daily['20819'] = { tries: 2, solved: true }; s.streak.best = 1; });
     expect([...b.m.keys()]).toEqual([KEY]);
     const again = createStore(b).get();
     expect(again.daily['20819']).toEqual({ tries: 2, solved: true });
-    expect(again.streak.current).toBe(1);
+    expect(again.streak.best).toBe(1);
     expect(JSON.parse(b.m.get(KEY)!).v).toBe(1);
   });
   test('the site still works when storage is blocked', () => {
@@ -87,7 +87,7 @@ describe('saved data stays in local storage as one versioned record', () => {
     s.update((d) => { d.run.best = 2; });
     b.m.set(KEY, '{oops');
     s.update((d) => { d.seen.rules = true; });
-    expect(createStore(b).get()).toEqual({ ...empty(), seen: { rules: true } });
+    expect(createStore(b).get()).toEqual({ ...empty(), seen: { rules: true, help: false } });
   });
   test('a damaged or foreign record is replaced, not trusted', () => {
     const b = memory();
@@ -99,12 +99,12 @@ describe('saved data stays in local storage as one versioned record', () => {
   test('bad parts of a record are dropped and good parts kept', () => {
     const s = upgrade({ v: 1, daily: { 5: { tries: 3, solved: true }, x: { tries: 1, solved: true }, 6: { tries: -1, solved: true }, 7: '<b>' }, streak: { current: 'lots', best: 4 }, seen: { rules: true } });
     expect(s.daily).toEqual({ 5: { tries: 3, solved: true } });
-    expect(s.streak).toEqual({ current: 0, best: 4, lastDay: null });
+    expect(s.streak).toEqual({ best: 4 });
     expect(s.seen.rules).toBe(true);
   });
   test('the sound setting is on in a new record, an older one and one where it is damaged, and the rest is kept', () => {
     expect(empty().sound).toBe('sounds');
-    const { sound: _, ...older } = { ...empty(), run: { current: null, best: 5 }, seen: { rules: true } };
+    const { sound: _, ...older } = { ...empty(), run: { current: null, best: 5 }, seen: { rules: true, help: false } };
     for (const sound of [undefined, null, true, 'loud', 3, ['off']]) {
       const s = upgrade(sound === undefined ? older : { ...older, sound });
       expect(s).toEqual({ ...older, sound: 'sounds' });

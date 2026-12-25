@@ -5,7 +5,7 @@
 // impossible, nothing happens and nothing is charged; the returned state shows the latest hunt.
 import { armyOf, check, clues, look, SIZE } from '../../kit/src/hidden.js';
 import { puzzleOf, styleOfDay, today, type Piece, type SundayPuzzle } from './daily';
-import { cap, countStreak, inWords, NAMES, streakNote, streakNow } from './puzzle';
+import { cap, dated, inWords, NAMES, streakNote, streakNow } from './puzzle';
 import { createStore, store, type DayResult, type Store } from '../store';
 
 export type HuntPiece = Piece | 'k';
@@ -177,13 +177,12 @@ export function catchUp(st: HuntState, s: Store = store()): HuntState {
 const none = (st: HuntState, s: Store): HuntResult => ({ state: catchUp(st, s), outcome: 'none' });
 
 function act(st: HuntState, intent: Intent, s: Store): HuntResult {
-  const key = String(st.day), onItsDate = st.day === today();
+  const key = String(st.day), now = today();
   const last: { change: Change | null } = { change: null };
   s.update((d) => { // may run again later on a newer record
     const c = (last.change = change(st.puzzle, load(st.puzzle, d.daily[key]), intent));
     if (!c) return;
-    d.daily[key] = record(c.hunt);
-    if (c.hunt.solved && onItsDate) countStreak(d, st.day);
+    dated(d, st.day, record(c.hunt), now);
   });
   const c = last.change;
   if (!c) return none(st, s);

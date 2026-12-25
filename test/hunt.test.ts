@@ -379,7 +379,8 @@ describe('two tabs on the same Sunday', () => {
       expect(r).toMatchObject({ outcome: 'none', state: { solved: true, event: { kind: 'solved' } } });
     }
     expect(JSON.stringify(one.get())).toBe(saved);
-    expect(one.get().streak).toEqual({ current: 1, best: 1, lastDay: DAY });
+    expect(one.get().streak).toEqual({ best: 1 });
+    expect(streakNow(DAY, one)).toBe(1);
   });
   test('catchUp shows the other tab\'s work, and returns the same state when there is none', () => {
     const [one, two] = tabs(), st = tapTray(begin(one), 0, one).state;
@@ -409,23 +410,25 @@ describe('a Sunday counts towards the streak like any other Daily', () => {
     at(DAY);
     expect(foundParams(solveSunday(DAY, s).state, s).streak).toBe(2);
     at(DAY + 1); solveWeekday(DAY + 1, s);
-    expect(s.get().streak).toEqual({ current: 3, best: 3, lastDay: DAY + 1 });
+    expect(s.get().streak).toEqual({ best: 3 });
+    expect(streakNow(DAY + 1, s)).toBe(3);
   });
   test('a missed Sunday breaks it, and solving that Sunday later does not count', () => {
     const s = createStore(null);
     at(DAY - 1); solveWeekday(DAY - 1, s);
     at(DAY + 1);
     expect(solveSunday(DAY, s).outcome).toBe('solved');
-    expect(s.get().streak).toEqual({ current: 1, best: 1, lastDay: DAY - 1 });
+    expect(s.get().streak).toEqual({ best: 1 });
     expect(streakNow(DAY + 1, s)).toBe(0);
     solveWeekday(DAY + 1, s);
-    expect(s.get().streak.current).toBe(1);
+    expect(streakNow(DAY + 1, s)).toBe(1);
   });
   test('a wrong check does not count', () => {
     at(DAY);
     const s = createStore(null);
     checkHunt(put(begin(s), s, ...WRONG), s);
-    expect(s.get().streak.lastDay).toBeNull();
+    expect(streakNow(DAY, s)).toBe(0);
+    expect(s.get().streak.best).toBe(0);
   });
 });
 
@@ -555,7 +558,7 @@ describe('the samples match the pictures', () => {
   test('the result samples can really be played', () => {
     const go = (opened: number[], ...first: [number, number][]) => {
       const s = createStore(null);
-      s.update((d) => { d.streak = { current: 6, best: 6, lastDay: DAY - 1 }; });
+      s.update((d) => { for (let i = 1; i <= 6; i++) d.daily[String(DAY - i)] = { tries: 1, solved: true, counts: true }; });
       at(DAY);
       let st = open(begin(s), s, ...opened);
       if (first.length) st = checkHunt(put(st, s, ...first), s).state, st = tapSquare(tapSquare(st, 27, s).state, 28, s).state;

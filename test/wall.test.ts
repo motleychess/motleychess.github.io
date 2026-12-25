@@ -93,7 +93,7 @@ test('the streak line', () => {
     'Streak seven days. Best 14.', 'Streak one day. Best 1.', 'Streak 21 days. Best 21.', 'No streak now. Best 14.', 'Solve today’s puzzle to start a streak.',
   ]);
   const s = none();
-  s.update((d) => { d.streak = { current: 3, best: 5, lastDay: 20826 }; });
+  s.update((d) => { d.streak = { best: 5 }; for (const day of [20824, 20825, 20826]) d.daily[String(day)] = { tries: 1, solved: true, counts: true }; });
   expect([20826, 20827, 20828].map((n) => wallMonth(undefined, s, n).streak)).toEqual(['Streak three days. Best 5.', 'Streak three days. Best 5.', 'No streak now. Best 5.']);
 });
 

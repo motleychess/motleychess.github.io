@@ -3,20 +3,21 @@
 // Flow: 'first' -> (right first move) 'reply' -> (opponent answers) 'finish' -> (any mate) 'solved'.
 // A wrong move at 'first' or 'finish' slides back: the board stays as it was, `wrong` names the move,
 // and the try counts. The tries shown on the result are the wrong moves plus the one that worked.
+// After three wrong tries the player may ask to be shown the answer: 'first' or 'finish' -> 'shown', which is final.
 import { apply, isWhite, movesFrom, parse, reply as opponentReply, ending } from '../../kit/src/chess.js';
 import { pictureStyle, puzzleOf, today, type DailyPuzzle, type Piece } from './daily';
-import { createStore, store, type Saved, type Store } from '../store';
+import { createStore, store, type DayResult, type Saved, type Store } from '../store';
 
 export type Cell = string | null;
 export type Move = [from: number, to: number];
-export type Phase = 'first' | 'reply' | 'finish' | 'solved';
+export type Phase = 'first' | 'reply' | 'finish' | 'solved' | 'shown';
 
 export interface PuzzleState {
   day: number;
   puzzle: DailyPuzzle;
   board: Cell[]; // the position on screen now
   phase: Phase;
-  tries: number; // wrong moves so far, plus one once solved
+  tries: number; // wrong moves so far, plus one once solved (not once shown)
   last: Move | null; // the last move on the board (for the 2 px rings)
   wrong: Move | null; // the move that has just slid back, until the next move
   first: Move | null; // the right first move, once played
@@ -43,6 +44,7 @@ export function start(day: number, s: Store = store()): PuzzleState {
   if (!saved) return st;
   st.tries = saved.tries;
   if (saved.solved) return solvedState(st, saved.mate);
+  if (saved.shown) return shownState(st);
   if (saved.found) return afterFirst(st);
   return st;
 }
@@ -62,6 +64,11 @@ function solvedState(st: PuzzleState, saved?: Move): PuzzleState {
   const f = afterFirst(st), all = mates(f.board);
   const mate = all.find((m) => saved && m[0] === saved[0] && m[1] === saved[1]) ?? all[0]!;
   return { ...f, board: apply(f.board, ...mate) as Cell[], phase: 'solved', last: mate, mate };
+}
+
+// A shown day: the final position, with the mate a solved day without a saved one would show.
+function shownState(st: PuzzleState): PuzzleState {
+  return { ...solvedState(st), phase: 'shown', tries: st.tries, wrong: null };
 }
 
 const mates = (b: Cell[]): Move[] => {
@@ -113,11 +120,43 @@ export function answer(st: PuzzleState): PuzzleState {
 
 // "Start again": back to the puzzle's first position. Tries are kept; they are never refunded.
 export function restart(st: PuzzleState, s: Store = store()): PuzzleState {
-  if (st.phase === 'solved') return st;
+  if (st.phase === 'solved' || st.phase === 'shown') return st;
   const state = { ...fresh(st.day, st.puzzle), tries: catchUp(st, s).tries };
   save(state, s, true);
   return state;
 }
+
+// --- Show me (weekdays only) -------------------------------------------------------------
+
+export const SHOW_AFTER = 3; // wrong tries
+
+// Whether "Show me" is offered: three wrong tries, while it is the player's move, on a day neither solved nor shown.
+export const canShow = (st: PuzzleState) => (st.phase === 'first' || st.phase === 'finish') && st.tries >= SHOW_AFTER;
+
+// "Show me": saves the day as shown, and returns the moves still to play from where the player is (the right first
+// move unless it was found, the reply, then the mate) and the final state, phase 'shown'.
+// If another tab solved the day first it stays solved: line is empty and state is the solved day (phase 'solved').
+// If another tab showed it first, the line is played out all the same.
+export function show(st: PuzzleState, s: Store = store()): { line: Move[]; state: PuzzleState } {
+  if (!canShow(st)) return { line: [], state: st };
+  const key = String(st.day), now = today();
+  s.update((d) => {
+    const before = d.daily[key];
+    if (before?.solved) return;
+    d.daily[key] = { tries: Math.max(st.tries, before?.tries ?? 0), solved: false, shown: true, started: before?.started ?? now };
+  });
+  const state = start(st.day, s);
+  if (state.phase !== 'shown') return { line: [], state };
+  const line: Move[] = st.phase === 'first' ? [state.first!, state.answer!, state.mate!] : [state.mate!];
+  return { line, state };
+}
+
+export const isShown = (day: number, s: Store = store()): boolean => !!s.get().daily[String(day)]?.shown;
+
+// --- The one-line hint on the Daily board, until the first move ---------------------------------
+
+export const helpSeen = (s: Store = store()): boolean => s.get().seen.help;
+export const markHelpSeen = (s: Store = store()): void => { if (!helpSeen(s)) s.update((d) => { d.seen.help = true; }); };
 
 // The piece that moved in a move, as it stands after the move (a promoted pawn is a queen).
 export const pieceOf = (st: PuzzleState, m: Move | null): Piece | 'k' | null => {
@@ -134,39 +173,53 @@ function catchUp(st: PuzzleState, s: Store): PuzzleState {
   return saved && !saved.solved && saved.tries > st.tries ? { ...st, tries: saved.tries } : st;
 }
 
-// The record may hold newer progress from another tab: a solved day stays solved, tries never go down,
+// The record may hold newer progress from another tab: a solved or shown day stays as it is, tries never go down,
 // and a found first move is forgotten only by "Start again".
 function save(st: PuzzleState, s: Store, forgetFound = false) {
-  const key = String(st.day), solved = st.phase === 'solved', onItsDate = st.day === today();
+  const key = String(st.day), solved = st.phase === 'solved', now = today();
   s.update((d) => {
     const before = d.daily[key];
-    if (before?.solved) return; // a solved day stays as it was solved
+    if (before?.solved || before?.shown) return;
     const found = st.phase === 'finish' || st.phase === 'reply' || (before?.found && !forgetFound);
-    d.daily[key] = { tries: Math.max(st.tries, before?.tries ?? 0), solved };
-    if (found && !solved) d.daily[key]!.found = true;
-    if (solved && st.mate) d.daily[key]!.mate = [st.mate[0], st.mate[1]];
-    if (solved && onItsDate) countStreak(d, st.day);
+    const r: DayResult = { tries: Math.max(st.tries, before?.tries ?? 0), solved };
+    if (found && !solved) r.found = true;
+    if (solved && st.mate) r.mate = [st.mate[0], st.mate[1]];
+    dated(d, st.day, r, now);
   });
 }
 
-// A day solved on its own date adds to the streak, once. Shared by weekdays and Sundays; the caller checks the date.
-export function countStreak(d: Saved, day: number) {
-  const k = d.streak;
-  if (k.lastDay !== day) k.current = k.lastDay === day - 1 ? k.current + 1 : 1;
-  k.lastDay = day;
-  k.best = Math.max(k.best, k.current);
+// Saves a day's record, weekday or Sunday, with the day it was started and whether its solving counts.
+// A day counts if it was started on its own date and solved before the end of the next day. `now`: today().
+export function dated(d: Saved, day: number, r: DayResult, now: number) {
+  const before = d.daily[String(day)];
+  r.started = before?.started ?? now;
+  if (r.solved && r.started === day && now <= day + 1) r.counts = true;
+  d.daily[String(day)] = r;
+  if (r.solved) d.streak.best = Math.max(d.streak.best, streakOf(d, now));
 }
 
-// The streak as it stands on a given day: it is still alive if the last solved day was that day or the day before.
-export function streakNow(day = today(), s: Store = store()): number {
-  const k = s.get().streak;
-  return k.lastDay !== null && (k.lastDay === day || k.lastDay === day - 1) ? k.current : 0;
+// The streak on a given day: counted days in a row, back from that day. Shown days are skipped, as if not there.
+// Today is skipped while it is not counted, and so is a day that can still count (started on its date, not yet
+// solved, and today is that day or the next). Any other day breaks it.
+export function streakOf(d: Readonly<Saved>, now: number): number {
+  let n = 0;
+  for (let day = now; ; day--) {
+    const r = d.daily[String(day)];
+    if (r?.solved && r.counts) n++;
+    else if (r?.shown || day === now || (r && !r.solved && r.started === day && now <= day + 1)) continue;
+    else return n;
+  }
 }
+
+export const streakNow = (day = today(), s: Store = store()): number => streakOf(s.get(), day);
+
 
 // --- Words --------------------------------------------------------------------------------
 
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
-export const resultHeadline = (tries: number): [string, string] => (tries <= 5 ? [ORDINAL[Math.max(1, tries) - 1]!, 'try'] : ['Got', 'there']);
+// "Second try", "Got there", or "Shown it" for a day whose answer was shown.
+export const resultHeadline = (tries: number, shown?: boolean): [string, string] =>
+  (shown ? ['Shown', 'it'] : tries <= 5 ? [ORDINAL[Math.max(1, tries) - 1]!, 'try'] : ['Got', 'there']);
 
 const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
   'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -187,15 +240,18 @@ export const streakNote = (n: number) => (n > 0 ? `Streak: ${inWords(n)} ${n ===
 
 // What the result screen needs. Carried as screen params, so /?screen=daily-solved works without saved data.
 // sample: opened with ?screen=, in the colours of its picture (daily.ts pictureStyle).
-export interface SolvedParams { day: number; tries: number; firstPiece: string; firstTo: number; matePiece: string; streak: number; sample?: true }
+// shown: the answer was shown (resultHeadline(tries, true) is "Shown it"); tries are then the wrong ones only.
+export interface SolvedParams { day: number; tries: number; firstPiece: string; firstTo: number; matePiece: string; streak: number; sample?: true; shown?: true }
 
+// For a solved day, or a shown one.
 export function solvedParams(st: PuzzleState, s: Store = store()): SolvedParams {
-  if (st.phase !== 'solved' || !st.first || !st.mate) throw new Error('Not solved');
+  if ((st.phase !== 'solved' && st.phase !== 'shown') || !st.first || !st.mate) throw new Error('Not solved');
   const b0 = parse(st.puzzle.board);
   return {
     day: st.day, tries: st.tries,
     firstPiece: b0[st.first[0]]!.toLowerCase(), firstTo: st.first[1],
     matePiece: st.board[st.mate[1]]!.toLowerCase(), streak: streakNow(today(), s),
+    ...(st.phase === 'shown' && { shown: true as const }),
   };
 }
 

@@ -66,7 +66,7 @@ function wallDay(day: number, s: Store, now: number, puzzle: typeof puzzleOf): W
   }
   const saved = s.get().daily[String(day)], solved = !!saved?.solved, tries = saved?.tries ?? 0;
   const [a, b] = resultHeadline(tries);
-  const how = !solved ? 'not solved yet' : a === 'Got' ? `solved in ${inWords(tries)} tries` : `solved on the ${a.toLowerCase()} try`;
+  const how = saved?.shown ? 'shown the answer' : !solved ? 'not solved yet' : a === 'Got' ? `solved in ${inWords(tries)} tries` : `solved on the ${a.toLowerCase()} try`;
   return {
     kind: 'daily', day, date, solved, piece: p.piece, n: p.n, style: p.style,
     result: !solved ? '' : a === 'Got' ? `${a} ${b}` : a,
@@ -89,9 +89,9 @@ const SAMPLE_TRIES: Record<number, number> = { 1: 1, 2: 3, 4: 1, 5: 1, 6: 2, 7: 
 export function wallSample(): WallMonth {
   const mem = createStore(null);
   mem.update((d) => {
-    for (const [date, tries] of Object.entries(SAMPLE_TRIES)) d.daily[String(FIRST_DAY + Number(date) - 1)] = { tries, solved: true };
-    d.daily[String(SAMPLE_SUNDAY)] = { tries: 9, solved: true };
-    d.streak = { current: 7, best: 14, lastDay: SAMPLE_SUNDAY };
+    for (const [date, tries] of Object.entries(SAMPLE_TRIES)) d.daily[String(FIRST_DAY + Number(date) - 1)] = { tries, solved: true, counts: true };
+    d.daily[String(SAMPLE_SUNDAY)] = { tries: 9, solved: true, counts: true };
+    d.streak = { best: 14 };
   });
   // The pictures use a made-up Sunday puzzle, and its own art.
   const w = wallMonth(undefined, mem, SAMPLE_SUNDAY, (day) => (isSunday(day) ? { ...SAMPLE_PUZZLE, day } as SundayPuzzle : samplePuzzle(day)));

@@ -119,6 +119,16 @@ export function saveMatch(game: Game, { deal, dare }: Table, s: Store = store())
 // The game on this board: the one in progress, or a new one. Undo is off when answering a dare.
 export const openGame = (t: Table, s: Store = store()): Game => inProgress(t, s) ?? newGame(boardOf(t.deal), { undo: !t.dare });
 
+// Whether an action would end the game in progress, so it needs a second tap.
+// - 'next': Reroll or New deal (nextDeal) on this table's poster or result. True while this table's game is in
+//   progress, as the player is leaving it. False on any other poster, and after the game has ended.
+// - 'move': the first move on this table's board, which replaces the saved game (saveMatch). True while a game on
+//   another deal, or the same deal with another dare or none, is in progress. False once this board is the game.
+export function endsGame(t: Table, action: 'next' | 'move', s: Store = store()): boolean {
+  if (inProgress(t, s)) return action === 'next';
+  return action === 'move' && savedMatch(keep(t.deal, s)) !== null;
+}
+
 // --- Where to go ---------------------------------------------------------------------------
 
 const table = ({ deal, dare }: Table): Table => (dare ? { deal, dare } : { deal });
