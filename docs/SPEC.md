@@ -452,4 +452,4 @@ The spec already assumes the choice shown first in each line. Change any of thes
 - [ ] **The Run’s numbers.** 20 points plus 4 a round is a first guess. Tune it by playing.
 - [ ] **Undo in Beat my deal.** Allowed on your own deal, off when answering a dare.
 - [ ] **Launch date.** The puzzle file starts on 1 January 2027.
-- [ ] **More colour sets.** 18 now; eight sets are planned as step 10c.
+- [ ] **More colour sets.** 18 now; seven sets are planned as step 10c.
