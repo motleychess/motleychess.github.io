@@ -62,6 +62,7 @@ function render(p: SolvedParams, nav: Parameters<Screen<SolvedParams>['render']>
     ...matePicture(p.matePiece, P.inks[1]!, P.inks[0]!),
     note: [[solvedNote(p.firstPiece, p.firstTo, p.matePiece)], streakLine(p, (stop) => stops.push(stop))].filter((line) => line.length),
     card: dailyCard(p, location.href, wonDeal(p)),
+    smallFirst: true, // two lines at 19 px, else the same two at 16 px
   }, nav);
   frame.addEventListener('leave', () => stops.forEach((stop) => stop()));
   return ignoreRepeatTap(frame);

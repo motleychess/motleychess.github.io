@@ -99,13 +99,15 @@ function fitSideways(svg: SVGSVGElement, art: SVGGElement, head: SVGGElement, bo
 
 // Every note stays on two lines where it can, so the headline stands at the same height on every result. Where its own
 // lines would make three, they run on as one text; where that is still too long, it goes from 19 to 16 px.
-function fitNote(note: HTMLElement) {
+// smallFirst (the Daily's results): its own lines go to 16 px first, so they keep their breaks, and run on only if
+// they still make three.
+function fitNote(note: HTMLElement, smallFirst = false) {
   note.classList.remove('is-flowing', 'is-small');
   if (sideways(note)) return;
-  const { lineHeight, paddingTop } = getComputedStyle(note);
-  const long = () => note.clientHeight - parseFloat(paddingTop) > 2.5 * parseFloat(lineHeight);
-  if (long()) note.classList.add('is-flowing');
-  if (long()) note.classList.add('is-small');
+  const long = () => { const { lineHeight, paddingTop } = getComputedStyle(note); return note.clientHeight - parseFloat(paddingTop) > 2.5 * parseFloat(lineHeight); };
+  const [first, then] = smallFirst ? ['is-small', 'is-flowing'] : ['is-flowing', 'is-small'];
+  if (long()) note.classList.add(first);
+  if (long()) note.classList.add(then);
 }
 
 export interface Picture { art: SVGElement; box: ArtBox } // a <g> in poster coordinates, from box.top down to HEAD
@@ -120,10 +122,11 @@ export interface ResultOpts {
   picture: Picture | SVGElement; // art to go above the headline, or a poster that has its own and fits itself
   note: (string | Node)[][]; // one entry per line
   actions: HTMLElement;
+  smallFirst?: boolean; // the note goes to 16 px before its lines run on (fitNote)
 }
 
 // The frame of every result: the row, the poster with a low headline, the note and the buttons.
-export function resultFrame({ row, lines, ink, picture: p, note, actions }: ResultOpts): HTMLElement {
+export function resultFrame({ row, lines, ink, picture: p, note, actions, smallFirst }: ResultOpts): HTMLElement {
   let svg: SVGElement, held = ''; // for the layout held sideways, see heldAs
   if ('art' in p) {
     svg = s('svg', { viewBox: `0 0 390 ${HEAD + HEAD_H}`, class: 'solved-art', role: 'img', 'aria-label': lines.join(' '), preserveAspectRatio: 'xMidYMax meet' });
@@ -137,7 +140,7 @@ export function resultFrame({ row, lines, ink, picture: p, note, actions }: Resu
     svg.setAttribute('class', 'solved-art');
   }
   const words = h('p', { class: 'result-note' }, ...note.flatMap((line, i) => (i ? [' ', h('br'), ...line] : line)));
-  const measure = () => fitNote(words);
+  const measure = () => fitNote(words, smallFirst);
   queueMicrotask(measure); // before the art is fitted to what the note leaves
   window.addEventListener('resize', measure); // it comes before anything is drawn or fitted again
   const frame = h('div', { class: 'frame solved side' + held },
@@ -156,13 +159,14 @@ export interface DayResultOpts extends Picture {
   ink: string;
   note: (string | Node)[][]; // one entry per line
   card: ShareCard; // what Share sends
+  smallFirst?: boolean; // see ResultOpts
 }
 
 // The result of a day, a Daily or a Sunday.
-export function resultPoster({ label, day, lines, ink, art, box, note, card }: DayResultOpts, nav: Nav): HTMLElement {
+export function resultPoster({ label, day, lines, ink, art, box, note, card, smallFirst }: DayResultOpts, nav: Nav): HTMLElement {
   const share = shareButton(card);
   const frame = resultFrame({
-    row: dateRow(label, dayMonth(day)), lines, ink, picture: { art, box }, note,
+    row: dateRow(label, dayMonth(day)), lines, ink, picture: { art, box }, note, smallFirst,
     actions: buttonRow(button('Your posters', 'second', () => nav.go('wall', { month: monthOf(day) })), share.el),
   });
   share.prepare(frame);
