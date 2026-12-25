@@ -53,6 +53,7 @@ async function boardAtRest(page: Page, where: 'daily' | 'beat' | 'dare', w: numb
 
 const turns = [[[390, 844], [844, 390]], [[844, 390], [390, 844]], [[390, 844], [390, 760]], [[320, 568], [568, 320]]] as const;
 for (const [[w0, h0], [w1, h1]] of turns) for (const at of [40, 200, 450]) for (const where of ['daily', 'beat', 'dare'] as const) {
+  // 390x844 to 390x760 changes the height only, but the board moves up 48 px, so Land ends then too.
   test(`${where}: ${w0}x${h0} to ${w1}x${h1} at ${at} ms ends Land at once, the board is right, the next tap works`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: w0, height: h0 });
@@ -61,7 +62,7 @@ for (const [[w0, h0], [w1, h1]] of turns) for (const at of [40, 200, 450]) for (
     await page.waitForTimeout(at);
     const stillOn = await layers(page);
     await page.setViewportSize({ width: w1, height: h1 });
-    await page.waitForTimeout(60); // a frame or two
+    await page.waitForTimeout(80); // a frame or two (a change of height is judged once the screen has fitted itself)
     if (stillOn) {
       expect(await layers(page), 'layer gone at once').toBe(0);
       expect(await running(page), 'no animation left').toBe(0);
@@ -82,6 +83,38 @@ for (const [[w0, h0], [w1, h1]] of turns) for (const at of [40, 200, 450]) for (
     expect(errors).toEqual([]);
   });
 }
+
+/** Each flying copy, in its last frame, against the board pieces it stands in for: how many land off their squares. */
+const landsOff = (page: Page) => page.evaluate(() => {
+  const L = document.querySelector('#app > div[aria-hidden]');
+  if (!L) return -1;
+  const anims = document.getAnimations();
+  anims.forEach((a) => { a.pause(); a.currentTime = Number(a.effect!.getComputedTiming().endTime) - 1; });
+  const hidden = [...document.querySelectorAll('.board .piece path')].filter((p) => getComputedStyle(p).visibility === 'hidden').map((p) => p.closest('.sq')!.getBoundingClientRect());
+  const ends = [...L.lastElementChild!.children].filter((g) => g.tagName === 'g' && Number(getComputedStyle(g).opacity) > 0.5).map((g) => { const r = g.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] as const; });
+  const off = ends.filter(([x, y]) => !hidden.some((s) => x >= s.left && x <= s.right && y >= s.top && y <= s.bottom)).length;
+  anims.forEach((a) => a.play());
+  return ends.length && hidden.length ? off : -1;
+});
+
+for (const where of ['daily', 'beat'] as const) test(`${where}: a change of height only that leaves the board where it is (320x568 to 320x500): Land carries on and lands every piece on its square`, async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, where);
+  expect(await pressPlay(page)).toBe(1);
+  const before = await page.locator('.board').boundingBox();
+  await page.waitForTimeout(100);
+  await page.setViewportSize({ width: 320, height: 500 });
+  await page.waitForTimeout(80);
+  expect(await layers(page), 'still flying').toBe(1);
+  expect(await page.locator('.board').boundingBox()).toEqual(before);
+  expect(await landsOff(page), 'every piece lands on its square').toBe(0);
+  await expect.poll(() => layers(page)).toBe(0);
+  await expect.poll(() => running(page)).toBe(0);
+  expect(await piecesOff(page)).toBe(0);
+  expect(await wordsFaded(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
 
 test('turning the phone twice during Land, then back: nothing left over, and the board takes a move', async ({ page }) => {
   const p = puzzleFor(2027, 1, 4);

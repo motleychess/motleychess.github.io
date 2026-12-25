@@ -118,21 +118,33 @@ function flyer(svg: SVGElement, f: Flyer) {
   return e;
 }
 const running = new WeakMap<HTMLElement, Motion>();
-/** Ends when every part ends, when finish() is called, or at the first tap or key press, which still counts as a tap. */
-function run(stage: HTMLElement, parts: Animation[], clean: () => void): Motion {
+/**
+ * Ends when every part ends, when finish() is called, or at the first tap or key press, which still counts as a tap.
+ * Also when the window is resized: at once if it is narrower or wider (turned), or, given what it lands on, once the
+ * layout has settled and that has moved or changed size. A change of height alone (the address bar showing or hiding)
+ * that leaves it where it was lets it carry on.
+ */
+function run(stage: HTMLElement, parts: Animation[], clean: () => void, watch: Element[] = []): Motion {
   running.get(stage)?.finish();
   let over = false, tell: () => void;
   const finished = new Promise<void>((r) => (tell = r));
+  const wide = innerWidth, where = () => watch.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }).flat();
+  const was = where();
+  const turned = () => {
+    if (innerWidth !== wide || !watch.length) { end(); return; }
+    // Two frames: the screen fits itself to the new height in the first.
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (where().some((v, i) => Math.abs(v - was[i]!) > 0.5)) end(); }));
+  };
   const end = () => {
     if (over) return;
     over = true;
     parts.forEach((p) => p.cancel());
     clean();
-    removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true); removeEventListener('resize', end);
+    removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true); removeEventListener('resize', turned);
     tell();
   };
   addEventListener('pointerdown', end, true); addEventListener('keydown', end, true);
-  addEventListener('resize', end); // turned or resized: the places it was going to have moved
+  addEventListener('resize', turned);
   void Promise.allSettled(parts.map((p) => p.finished)).then(end);
   const me = { finished, finish: end };
   running.set(stage, me);
@@ -253,14 +265,15 @@ export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathE
     const A = at(f), B = at(spot), far = Math.hypot(B.x - A.x, B.y - A.y) + 100 * Math.abs(spot.pose.s - f.pose.s);
     // When it has moved px: its edges (far, with its change of size), or its middle (gone, clear of its place). A share of time.
     const moved = (px: number, by = far) => Math.max(1, Array.from({ length: STEPS + 1 }, (_, j) => j).findIndex((j) => both(j / STEPS) * by >= px)) / STEPS;
-    // Colour. A cut-out keeps the background's until it is 12 px clear of its place (and, if far darker or lighter, small),
-    // then takes the board's quickly. A
-    // piece much darker or lighter than it lands changes once it is small, so no large piece is ever a grey between.
+    // Colour. A cut-out keeps the background's until it is 12 px clear of its place or the squares begin to change at
+    // 120 ms, whichever is first (even if it has not left yet), then takes the board's in one step: never see-through,
+    // never a grey between, never a hole in changed squares. Any other piece much darker or lighter than it lands
+    // changes once it is small, so no large piece is ever a grey between.
     const end = (p: Part) => (p.to === 'square' ? spot.square : spot.fill);
     const big = Math.abs(luminance(f.fill) - luminance(spot.fill)) > 0.5;
     const small = (Array.from({ length: STEPS + 1 }, (_, j) => j).find((j) => mix(f.pose.s, spot.pose.s, both(j / STEPS)) <= 1.4 * spot.pose.s) ?? STEPS) / STEPS;
     let start = 0, length = 330 / 400, easing = 'ease-in-out';
-    if (f.cut) { start = Math.min(0.9, Math.max(moved(12, Math.hypot(B.x - A.x, B.y - A.y)), big ? small : 0)); length = 90 / 400; easing = 'linear'; }
+    if (f.cut) { start = (Math.min(delay + moved(12, Math.hypot(B.x - A.x, B.y - A.y)) * T, 120 * k) - delay) / T; length = 16 / 400; easing = 'steps(1, start)'; }
     else if (big) { start = Math.min(0.9, Math.max(0.55, small)); length = Math.max(0.9, start + 0.1) - start; }
     const paint = (e: SVGElement, a: string, b: string) => { if (a !== b) parts.push(e.animate([{ fill: a }, { fill: b }], { duration: length * T, delay: delay + start * T, easing, fill: 'both' })); };
     drawn.forEach((e, j) => { e.style.transform = ''; paint(e, shapes[j]!.fill, end(shapes[j]!)); });
@@ -295,7 +308,7 @@ export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathE
   o.squares.forEach((s, i) => parts.push(move(s, [{ backgroundColor: base }, { backgroundColor: getComputedStyle(s).backgroundColor }], 200 * k, (120 + ((i % 8) + (i >> 3)) * 9) * k)));
   o.others.forEach((p, i) => parts.push(pop(p, 190 * k, (330 + ((i * 7) % 16) * 9) * k)));
   // Words and buttons, all at once, at 380 ms, or once the last piece is past them if one is not (held sideways, the
-  // pieces cross the column of words on their way to the board).
+  // pieces cross the column of words on their way to the board, and the words can wait until about 520 ms).
   const st = o.stage.getBoundingClientRect(), words = [...(o.text ?? []).map((e) => [e, -18] as const), ...(o.rise ?? []).map((e) => [e, 18] as const)];
   const spans = words.map(([e, dy]) => { const r = e.getBoundingClientRect(); return [r.left - st.left, r.top - st.top + Math.min(0, dy), r.right - st.left, r.bottom - st.top + Math.max(0, dy)]; });
   let clear = 380 * k;
@@ -307,7 +320,7 @@ export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathE
     const far = Math.max(240, (o.peekFrom ?? o.stage.getBoundingClientRect().right) - o.peek.getBoundingClientRect().left);
     parts.push(move(o.peek, [{ translate: `${far}px 0` }, { translate: '0 0' }], 260 * k, 300 * k));
   }
-  return run(o.stage, parts, () => box.remove());
+  return run(o.stage, parts, () => box.remove(), [o.squares[0], o.squares[o.squares.length - 1]].filter((e): e is Element => !!e));
 }
 let grounds = 0;
 function pop(p: Element, ms: number, delay: number, away = false) {
