@@ -294,7 +294,7 @@ test('a dare taken before step 10 and saved in the middle carries on, has no Und
   await friend.context().close();
 });
 
-for (const [kind, look] of [['an unknown look', { paletteIndex: 2, flip: false, low: false, art: 'cyber' }], ['a set past the last', { paletteIndex: 18, flip: false, low: false, art: 'board' }],
+for (const [kind, look] of [['an unknown look', { paletteIndex: 2, flip: false, low: false, art: 'cyber' }], ['a set past the last', { paletteIndex: 25, flip: false, low: false, art: 'board' }],
   ['a set that is not a number', { paletteIndex: '3', flip: false, low: false }], ['no look', undefined]] as const) {
   test(`a saved game with ${kind} does not break Beat`, async ({ page }) => {
     const errors = watchErrors(page);
@@ -350,7 +350,7 @@ test('links: version 2 with a set past the last, a look past the last or a flip 
   await openPage(page, good);
   await expectScreen(page, 'dare-open');
   await expect(art(page)).toHaveAttribute('data-look', 'bands');
-  for (const bad of ['.7.18401.', '.7.14601.', '.7.14421.', '.7.1440.', '.7.144011.', '.7.0101.']) {
+  for (const bad of ['.7.25401.', '.7.14601.', '.7.14421.', '.7.1440.', '.7.144011.', '.7.0101.']) {
     await page.goto('about:blank');
     await openPage(page, good.replace('.7.14401.', bad));
     await expectScreen(page, 'dare-broken');

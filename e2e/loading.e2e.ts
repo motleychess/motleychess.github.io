@@ -30,13 +30,13 @@ const bg = (name: string) => PALETTES.find((P) => P.name === name)!.bg;
 const TILES = ['Cobalt', 'Yellow', 'Vermilion', 'Green', 'Pink', 'Black'];
 const dare = linkOf({ ...GAMES.win, look: { paletteIndex: 4, flip: false, low: false } }, 24, 'Sam');
 for (const [what, iso, url, name, screen] of [
-  // The sets of these days come from the step 10 day rule (src/game/daily.ts). Sundays are still drawn in Black.
-  ['a normal day', '2027-01-07', '/', 'Cobalt', 'daily-poster'],
+  // The sets of these days come from the step 10c day rule, 25 sets (src/game/daily.ts). Sundays are still drawn in Black.
+  ['a normal day', '2027-01-08', '/', 'Cobalt', 'daily-poster'],
   ['a Sunday', '2027-01-10', '/', 'Black', 'sunday-poster'],
-  ['a Mint day', '2027-01-08', '/', 'Mint', 'daily-poster'],
-  ['a Sky day', '2027-01-05', '/', 'Sky', 'daily-poster'],
-  ['a Paper day', '2027-01-22', '/', 'Paper', 'daily-poster'],
-  ['a dare in Green on a Cobalt day', '2027-01-07', dare, 'Green', 'dare-open'],
+  ['a Mint day', '2027-01-09', '/', 'Mint', 'daily-poster'],
+  ['a Sky day', '2027-01-27', '/', 'Sky', 'daily-poster'],
+  ['a Paper day', '2027-01-16', '/', 'Paper', 'daily-poster'],
+  ['a dare in Green on a Cobalt day', '2027-01-08', dare, 'Green', 'dare-open'],
   ['a damaged dare', '2027-01-07', dare.slice(0, 40), '', 'dare-broken'],
 ] as const) {
   test(`${what}: its own colour fills the screen, from its own tile or the black one`, async ({ page }) => {
@@ -212,7 +212,7 @@ test('midnight, a look away and a turn of the phone while it plays: it ends in t
   await page.setViewportSize({ width: 390, height: 844 });
   await loaded(page);
   await expect(page.getByText('Sat 9 January')).toBeVisible();
-  expect((await seen(page)).colour).toBe(rgb(bg('Plum')));
+  expect((await seen(page)).colour).toBe(rgb(bg('Mint'))); // 9 January by the step 10c day rule
   expect(errors).toEqual([]);
 });
 
@@ -304,7 +304,7 @@ for (const [width, height] of [[390, 844], [1280, 1000], [844, 390]] as const) {
   test(`nothing flashes between the colour and the first screen at ${width} x ${height}`, async ({ page, context }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height });
-    await on(page, '2027-02-03'); // Cobalt, striped queens: nothing in the art reaches the sides. Before the script below, as it sets timers too.
+    await on(page, '2027-05-15'); // Cobalt, striped bishops (step 10c day rule): nothing in the art reaches the sides. Before the script below, as it sets timers too.
     await page.addInitScript(() => {
       const later = window.setTimeout, animate = Element.prototype.animate;
       window.setTimeout = ((f: () => void, ms = 0) => later(f, ms === 600 ? 3600 : ms)) as typeof setTimeout;

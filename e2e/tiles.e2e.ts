@@ -146,7 +146,7 @@ test('each look digit of a link opens its look, and a damaged look gives Broken 
   }
   const link = lookTo('tiles'), at = (look: string) => link.replace('.01100.', `.${look}.`);
   expect(link).toContain('.01100.');
-  for (const bad of ['01600', '01900', '01-100', '01x00', '0100', '01%3100', '01²00', '01120', '011000', '011', '18100', '99100', '1100']) {
+  for (const bad of ['01600', '01900', '01-100', '01x00', '0100', '01%3100', '01²00', '01120', '011000', '011', '25100', '99100', '1100']) {
     await page.goto('about:blank');
     await openPage(page, at(bad));
     await expectScreen(page, 'dare-broken');
