@@ -71,8 +71,11 @@ One puzzle a day, the same for everyone: white to play, mate in two. It should t
 - A wrong first move slides back, the headline changes to “Not that one” and the try counts. There is no limit on tries.
 - After the right first move, the opponent replies and the player finishes the mate. Any mating move is accepted.
 - The result headline is the number of tries: “First try”, “Second try”, and “Got there” from six onwards.
+- After three wrong tries, **Show me** takes the place of Poster. It plays the mate, and the result reads “Shown it”. A shown day neither adds to nor breaks the streak, and stays dark on the wall like an unsolved day. Sundays have no Show me.
+- The first time the board is opened, its note reads “Tap a piece, then its square.” until the first move.
 - Difficulty climbs through the week. Monday’s answer is a check with few replies, midweek’s is a capture, and Friday’s and Saturday’s is a quiet move.
-- A day counts towards the streak only if it is solved on that date. Past days stay playable from the wall.
+- A day counts towards the streak if it is started on its own date and solved before the end of the next day, even if the next day’s puzzle is solved first. Sundays too. Past days stay playable from the wall, but a day started late never counts.
+- Today’s result counts down to the next puzzle on its streak line: “Streak: six days. Next in 7 h 12 min.”. Share also carries a dare once that day’s Beat my deal deal is won.
 
 ### Sunday special: Hidden army
 
@@ -436,7 +439,7 @@ The set is two digits, 00 to 24, its place in `PALETTES`. The look is one digit,
 
 **Saved data** stays in the browser’s local storage, as one versioned record:
 
-- Daily: date, tries and solved for each day, plus the current and best streak.
+- Daily: for each day its tries, whether it was solved or shown, the date it was started and whether it counts; plus the best streak. The current streak is worked out from the days.
 - Sound: Sounds, Music or Off. Sounds when nothing is saved.
 - Beat my deal: the game in progress and best move counts.
 - The Run: the full run after every move, and the best round.
