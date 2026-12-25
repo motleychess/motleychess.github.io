@@ -154,7 +154,7 @@ export interface DayResultOpts extends Picture {
   day: number;
   lines: [string, string];
   ink: string;
-  note: string[]; // one string per line
+  note: (string | Node)[][]; // one entry per line
   card: ShareCard; // what Share sends
 }
 
@@ -162,7 +162,7 @@ export interface DayResultOpts extends Picture {
 export function resultPoster({ label, day, lines, ink, art, box, note, card }: DayResultOpts, nav: Nav): HTMLElement {
   const share = shareButton(card);
   const frame = resultFrame({
-    row: dateRow(label, dayMonth(day)), lines, ink, picture: { art, box }, note: note.map((t) => [t]),
+    row: dateRow(label, dayMonth(day)), lines, ink, picture: { art, box }, note,
     actions: buttonRow(button('Your posters', 'second', () => nav.go('wall', { month: monthOf(day) })), share.el),
   });
   share.prepare(frame);

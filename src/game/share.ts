@@ -41,10 +41,16 @@ function card(day: number, href: string, result: string, lines: [string, string]
   };
 }
 
-// href: location.href
-export function dailyCard(p: SolvedParams, href: string): ShareCard {
-  const { piece, n, style } = (p.sample ? samplePuzzle : puzzleOf)(p.day) as DailyPuzzle, result = resultHeadline(p.tries).join(' ');
-  return card(p.day, href, result, headline(piece, n) as [string, string], { kind: 'daily', piece, n, style }, `Mate in two. ${result}.`);
+// That day's Beat my deal, once won: the best count and the dare link for it (beat.ts dareMessage), which Share sends too.
+export interface WonDeal { moves: number; url: string; today: boolean }
+
+// href: location.href. won: that day's Beat deal, if won; then the message dares the friend to beat it.
+export function dailyCard(p: SolvedParams, href: string, won?: WonDeal): ShareCard {
+  const { piece, n, style } = (p.sample ? samplePuzzle : puzzleOf)(p.day) as DailyPuzzle, result = resultHeadline(p.tries, p.shown).join(' ');
+  const c = card(p.day, href, result, headline(piece, n) as [string, string], { kind: 'daily', piece, n, style }, `Mate in two. ${result}.`);
+  if (!won) return c;
+  const count = `${won.moves} ${won.moves === 1 ? 'move' : 'moves'}`;
+  return { ...c, text: `${c.text} I also won ${won.today ? 'today’s' : 'that day’s'} deal in ${count}. Can you beat it?`, url: won.url };
 }
 
 export function sundayCard(p: FoundParams, href: string): ShareCard {

@@ -2,7 +2,8 @@ import { expect, test } from 'vitest';
 import heads from '../kit/data/headlines.json';
 import { FIRST_DAY, isSunday } from '../src/game/daily';
 import { SAMPLE_ART_DAY, SAMPLE_FOUND } from '../src/game/hunt';
-import { SAMPLE_SOLVED } from '../src/game/puzzle';
+import { SAMPLE_DAY, SAMPLE_SHOWN, SAMPLE_SOLVED } from '../src/game/puzzle';
+import { dareMessage, dealOfDay, linkRoute } from '../src/game/beat';
 import { dailyCard, siteAddress, sundayCard } from '../src/game/share';
 
 const HERE = 'https://motleychess.github.io/?screen=daily-solved#d=1';
@@ -20,6 +21,19 @@ test('a weekday, as in share-daily.png: the sample in its picture\'s set, the re
     file: 'motley-chess-9-january.png',
   });
   expect(dailyCard({ ...SAMPLE_SOLVED, tries: 6 }, HERE)).toMatchObject({ foot: { left: 'Mate in two. Got there.' }, text: 'Motley Chess, 9 January: Got there.' });
+});
+test('a shown day says "Shown it" on the image and in the message', () => {
+  expect(dailyCard(SAMPLE_SHOWN, HERE)).toMatchObject({ foot: { left: 'Mate in two. Shown it.' }, text: 'Motley Chess, 9 January: Shown it.', url: 'https://motleychess.github.io/' });
+});
+test('once that day\'s Beat deal is won, Share dares the friend to beat it, with the dare link; the image is the same', () => {
+  const deal = dealOfDay(SAMPLE_DAY), url = dareMessage({ deal, moves: 24, name: '', href: HERE }).url;
+  const plain = dailyCard(SAMPLE_SOLVED, HERE), dared = dailyCard(SAMPLE_SOLVED, HERE, { moves: 24, url, today: true });
+  expect(dared.text).toBe('Motley Chess, 9 January: Second try. I also won today’s deal in 24 moves. Can you beat it?');
+  expect(dared.url).toBe(url);
+  expect(url.startsWith('https://motleychess.github.io/#d=')).toBe(true);
+  expect(linkRoute(new URL(url).hash)).toMatchObject({ name: 'dare-open', params: { deal: { armies: deal.armies }, dare: { name: '', moves: 24 } } });
+  expect({ ...dared, text: plain.text, url: plain.url }).toEqual(plain);
+  expect(dailyCard(SAMPLE_SOLVED, HERE, { moves: 1, url, today: false }).text).toBe('Motley Chess, 9 January: Second try. I also won that day’s deal in 1 move. Can you beat it?');
 });
 test('a Sunday, as in share-sunday.png', () => {
   expect(sundayCard(SAMPLE_FOUND, HERE)).toEqual({

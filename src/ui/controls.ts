@@ -12,6 +12,41 @@ export function button(text: string, kind: 'main' | 'second', onclick?: () => vo
   return h('button', { type: 'button', class: 'btn btn-' + kind, onclick }, text);
 }
 
+export const ASKING = 3000; // ms that a two-tap button stays armed
+
+export interface TwoTap {
+  text: string; // "Resign", "Reroll", "New deal"
+  spoken: string; // said on the first tap: "Tap again to end your game."
+  named: string; // its name while armed, for screen readers: "Tap again to resign"
+  asks?: () => boolean; // whether this tap needs a second one; always, if left out
+  armed?: boolean; // opens as after a first tap, and stays so (for samples)
+  go(): void;
+  say(words: string): void;
+}
+
+// A secondary button that asks before it does something that cannot be undone: the first tap turns it into "Tap again"
+// for a few seconds, and a second tap in that time does it. Both labels are always in it, one of them hidden, so it is
+// as wide as the longer and nothing moves when they change (style.css .two-tap).
+export function twoTapButton({ text, spoken, named, asks = () => true, armed = false, go, say }: TwoTap): HTMLButtonElement {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const calm = () => { timer = undefined; b.classList.remove('is-asking'); b.removeAttribute('aria-label'); };
+  const arm = (ms: number) => {
+    b.classList.add('is-asking');
+    b.setAttribute('aria-label', named);
+    timer = setTimeout(calm, ms);
+  };
+  const b = button('', 'second', () => {
+    if (timer) { clearTimeout(timer); calm(); return go(); }
+    if (!asks()) return go();
+    arm(ASKING);
+    say(spoken);
+  });
+  b.classList.add('two-tap');
+  b.append(h('span', {}, text), h('span', {}, 'Tap again'));
+  if (armed) arm(2 ** 31 - 1);
+  return b;
+}
+
 // "Sat 9 January", so it keeps to one line beside the button. Screen readers get the whole weekday.
 export const shortDate = (day: number): Node[] => {
   const full = dateLine(day);

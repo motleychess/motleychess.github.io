@@ -258,7 +258,8 @@ export function solvedParams(st: PuzzleState, s: Store = store()): SolvedParams 
 // --- Sample data for /?screen=<name>, matching design/screens/ (Saturday 9 January 2027) ----------
 
 export const SAMPLE_DAY = 20827;
-export type BoardSample = 'daily-board' | 'daily-selected' | 'daily-wrong' | 'daily-finish';
+// daily-help: the board on a first visit. daily-show: after three wrong tries, with Show me. (No pictures in design/screens/.)
+export type BoardSample = 'daily-board' | 'daily-selected' | 'daily-wrong' | 'daily-finish' | 'daily-help' | 'daily-show';
 
 // Built in a throwaway store, so opening a sample never touches saved progress.
 export function sample(name: BoardSample): { state: PuzzleState; selected: number | null } {
@@ -267,6 +268,7 @@ export function sample(name: BoardSample): { state: PuzzleState; selected: numbe
   st = { ...st, puzzle: { ...st.puzzle, style: pictureStyle(SAMPLE_DAY, st.puzzle.piece) } }; // the colours of its picture
   if (name === 'daily-selected') return { state: st, selected: 5 }; // the queen on f8
   if (name === 'daily-wrong') return { state: play(st, 5, 40, mem).state, selected: null }; // queen to a3, one try
+  if (name === 'daily-show') { for (let i = 0; i < SHOW_AFTER; i++) st = play(st, 5, 40, mem).state; return { state: st, selected: null }; } // three tries
   if (name === 'daily-finish') {
     st = play(st, 5, 21, mem).state; // queen to f6, right
     return { state: answer(st), selected: null }; // rook c8 to b8
@@ -275,3 +277,5 @@ export function sample(name: BoardSample): { state: PuzzleState; selected: numbe
 }
 
 export const SAMPLE_SOLVED: SolvedParams = { day: SAMPLE_DAY, tries: 2, firstPiece: 'q', firstTo: 21, matePiece: 'n', streak: 6, sample: true };
+// daily-shown: the answer shown after three wrong tries (no picture in design/screens/).
+export const SAMPLE_SHOWN: SolvedParams = { ...SAMPLE_SOLVED, tries: 3, shown: true };

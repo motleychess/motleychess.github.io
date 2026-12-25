@@ -3,7 +3,7 @@ import headlines from '../kit/data/headlines.json';
 import { allMoves } from '../kit/src/chess.js';
 import { dealOfTheDay, LOOKS, PALETTES } from '../kit/src/poster.js';
 import {
-  beatHome, boardOf, boardRoute, boardView, brokenView, cleanName, dareMessage, dealOfDay, endsGame, featured, freshDeal, inProgress,
+  beatHome, boardOf, boardRoute, boardView, brokenView, cleanName, dareMessage, dealOfDay, endMatch, endsGame, featured, freshDeal, inProgress,
   linkRoute, nextDeal, posterRoute, posterView, resultRoute, resultView, sampleBoard, SAMPLES, savedMatch, saveMatch, sheetView, styleOf,
   type Dare, type Deal, type Result, type ResultName, type Table,
 } from '../src/game/beat';
@@ -81,6 +81,28 @@ describe('"Anything that would end a Beat game in progress needs two taps"', () 
     expect(endsGame({ deal, dare: SAM }, 'move', s)).toBe(false); // the dare is now the game in progress
     expect(endsGame(other, 'move', s)).toBe(true);
     expect(endsGame({ deal, dare: SAM }, 'next', s)).toBe(true);
+  });
+  test('a confirmed Reroll or New deal ends the game in progress, so the next deal does not ask again; bests stay', () => {
+    const s = memory(), t = { deal };
+    saveMatch(over(3, 'won'), t, s);
+    const other = { deal: freshDeal(7) }, { match } = table(other, s);
+    match.play(...first(match));
+    expect(endsGame(other, 'next', s)).toBe(true);
+    endMatch(s);
+    expect(savedMatch(s)).toBeNull();
+    expect([endsGame(other, 'next', s), endsGame({ deal, dare: SAM }, 'move', s)]).toEqual([false, false]);
+    expect(s.get().beat.best[deal.armies]).toBe(3);
+    endMatch(s); // nothing to end: no harm
+    expect(savedMatch(s)).toBeNull();
+  });
+  test('a sample deal ends only its own game, kept apart from saved progress', () => {
+    const s = memory(), sample = SAMPLES['beat-poster'].deal, { match } = table({ deal }, s);
+    match.play(...first(match));
+    saveMatch(play(newGame(boardOf(sample)), ...allMoves(boardOf(sample), true)[0]! as Move), { deal: sample }, s);
+    expect(inProgress({ deal: sample }, s)).not.toBeNull();
+    endMatch(s, sample);
+    expect(inProgress({ deal: sample }, s)).toBeNull();
+    expect(inProgress({ deal }, s)).not.toBeNull();
   });
   test('after a game ends, nothing needs two taps', () => {
     const s = memory(), t = { deal };

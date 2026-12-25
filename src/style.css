@@ -61,10 +61,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .note + .btn-main { flex: 0 0 min(45%, calc(100% - 158px)); padding: 0 4px; }
 @media (min-width: 300px) { .note { white-space: nowrap; } }
 .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-/* Resign in The Run: both words in one place, only one seen (screens/run-board.ts). Where a label is too long for
-   one line, such as "Tap again to resign" upright, it takes two, split evenly. */
+/* Two-tap buttons (Resign, Reroll, New deal): both labels in one place, only one seen (ui/controls.ts twoTapButton).
+   On a board, a label too long for one line takes two, split evenly. */
 .play .btn { line-height: 22px; text-align: center; text-wrap: balance; }
-.resign > * { grid-area: 1 / 1; } .resign > :last-child, .resign.is-asking > :first-child { visibility: hidden; } .resign.is-asking > :last-child { visibility: visible; }
+.two-tap > * { grid-area: 1 / 1; } .two-tap > :last-child, .two-tap.is-asking > :first-child { visibility: hidden; } .two-tap.is-asking > :last-child { visibility: visible; }
 
 @media (max-height: 600px) { .frame { padding-bottom: 22px; } }
 
@@ -458,6 +458,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   /* Results. The headline takes what the buttons and --note leave: room for two lines, or three in a narrow column. It is
      the same for every result, so they all have one size. A sheet covers the words, so the art stays in view. */
   .solved.side { --note: clamp(46px, calc((400px - var(--col)) * 9999), 69px); }
+  /* A longer note, such as the Daily's four lines in a low window (568 x 320), takes its room from the headline rather
+     than from below the window. */
+  .solved.side { max-height: var(--tall); } .solved.side > :not(.solved-title) { flex-shrink: 0; }
   .side .solved-title { position: static; flex: 0 1 min(212px, calc((var(--col) - 36px) * 212 / 354), calc(var(--tall) - 115px - var(--foot) - var(--note))); min-height: 90px; max-height: none; }
   .solved.side .result-note { min-height: 0; margin-top: auto; padding: 8px 18px 0; font-size: clamp(16px, calc((var(--col) - 36px) / 15), 19px); line-height: 23px; text-wrap: balance; }
   .solved.side .actions { order: 2; padding-top: 10px; }
@@ -485,7 +488,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .deal.side .actions .btn-second:not(:last-child) { flex-basis: max(104px, calc((100% - 10px) * 133 / 344)); }
 
   /* Boards: at the right, as high as the window. --need is the least room beside it for the buttons, without the gutter:
-     220 px for two buttons of 96 px side by side, the least where "Tap again to resign" takes two lines, or 140 px where
+     220 px for two buttons of 96 px side by side, the least where "Leave for now" takes two lines, or 140 px where
      every label fits on one line, side by side or one above the other (stackButtons in ui/sideways.ts). Only a window
      close to square leaves less: there the board is narrower than the window is high, and it stands clearly apart, at
      least 18 px from the top and the bottom, never 2 or 5 px. */
@@ -505,7 +508,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .play.side .actions { grid-area: 2 / 1; margin: 0; padding: 0 var(--gutter) var(--foot) 18px; }
   /* A label too long for its button takes two lines of 22 px, and then the buttons are 58 px high, as upright: 7 px
      above and below the words. Both labels of Resign count, so a tap never changes it. In the narrowest room the
-     sides come in from 8 to 3 px, so "Tap again to resign" never takes three lines. */
+     sides come in from 8 to 3 px, so no label takes three lines. */
   .play.side .actions { align-items: stretch; }
   .play.side .btn { flex: 1 1 0; min-width: 0; height: auto; min-height: 52px; padding: 5px clamp(3px, calc((100% - 190px) / 4), 8px); }
   .play.side .btn-main { padding-block: 7px; }

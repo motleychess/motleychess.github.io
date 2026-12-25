@@ -24,6 +24,10 @@ export interface GameBoardOpts {
   view(game: Game, selected: number | null): GameView;
   buttons(match: Match, say: (words: string) => void): { undo?: HTMLButtonElement | false; others: HTMLButtonElement[] }; // say: to screen readers
   refused?(): void; // an allowed move was not accepted: this game is over by now
+  // Whether a move now would end another game in progress (Beat: the first move on a dare while another game is
+  // saved). Then the first tap on a square only rings it, and a second tap on it plays.
+  endsOther?(): boolean;
+  ringed?: number; // a sample: opens with this square ringed
 }
 export interface GameBoard { el: HTMLElement; match: Match }
 
@@ -39,12 +43,15 @@ function moveWords(game: Game, [from, to]: Move): string {
 // A dare can be won on the board and still be missed, so its poster decides.
 const outcome = (screen: string, result: 'won' | 'lost' | 'draw') => (screen === 'dare-even' ? 'draw' : screen === 'dare-lost' ? 'lost' : result);
 
-export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: Nav): GameBoard {
+const ASK: [string, string] = ['Tap again to end', 'your other game.'];
+
+export function gameBoard({ open, view, buttons, refused, endsOther, ringed: opened }: GameBoardOpts, nav: Nav): GameBoard {
   // The opponent's wait begins once the player's piece has landed.
   const match = open({ on, wait: (then) => { setTimeout(then, REPLY_WAIT + (reducedMotion() ? 0 : SLIDE)); } });
   let selected = match.selected;
   let sliding = false; // the reply is sliding in: still "Their turn", and no taps, until it lands
   let turn = 0; // what happened last, so a slide that was overtaken by an undo does nothing more
+  let ringed: number | null = opened ?? null; // the square tapped once, while a move would end another game
 
   const top = playTop();
   const { el: live, say } = liveRegion();
@@ -60,19 +67,26 @@ export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: 
     const { game } = match;
     if (!sliding) {
       const v = now();
-      top.show({ lines: v.lines, note: v.note, piece: v.art.piece, fill: v.art.fill });
+      top.show({ lines: v.lines, note: ringed === null ? v.note : ASK, piece: v.art.piece, fill: v.art.fill });
       nameScreen(v);
     }
-    board.draw({ board: game.board, selected, targets: selected === null ? [] : targets(game, selected), last: game.line.at(-1)?.move ?? null, ghost: null });
+    board.draw({ board: game.board, selected, targets: selected === null || ringed !== null ? [] : targets(game, selected), last: game.line.at(-1)?.move ?? null, ghost: null, ring: ringed });
     if (back) { if (canUndo(game)) back.removeAttribute('aria-disabled'); else back.setAttribute('aria-disabled', 'true'); }
   }
 
   function press(i: number) {
     const { game } = match;
     if (sliding || game.end || game.turn !== 'you') return;
+    if (ringed !== null && i !== ringed) { ringed = null; paint(); } // anything else: as before the first tap, then this one
     if (selected !== null && targets(game, selected).includes(i)) {
+      if (ringed === null && endsOther?.()) {
+        ringed = i;
+        paint();
+        say(`${square(i)}. Tap again to end your other game.`);
+        return;
+      }
       const from = selected;
-      selected = null;
+      selected = null; ringed = null;
       if (!match.play(from, i)) refused?.();
       return;
     }
@@ -91,7 +105,7 @@ export function gameBoard({ open, view, buttons, refused }: GameBoardOpts, nav: 
 
   async function on({ kind, game, move, check, result }: Happened) {
     const mine = ++turn;
-    selected = null;
+    selected = null; ringed = null;
     sliding = kind === 'reply' && !result;
     paint();
     if (!move) {

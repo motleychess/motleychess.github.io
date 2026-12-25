@@ -1,4 +1,5 @@
-// npm run shots [name ...]  Takes a picture of each built screen, to compare with design/screens/.
+// npm run shots [name ...]  Takes a picture of each built screen, to compare with design/screens/. Names without a
+//   picture there are taken too, if the site has them.
 // npm run shots -- --sideways [name ...]  The same, held sideways: four phones and three low desktop windows, saved in shots/sideways/<name>-<w>x<h>.png.
 // npm run shots -- --set=Neon [--look=bands] [--sideways] [name ...]  The same in one colour set (and look), as every set
 //   in the kit is made to look like it and every sample deal or run takes the look; saved in shots/sets/<Set>[-<look>]/.
@@ -8,7 +9,9 @@ import { mkdirSync, readdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 const args = process.argv.slice(2), side = args.includes('--sideways'), opt = (k) => args.find((a) => a.startsWith('--' + k + '='))?.split('=')[1];
-const set = opt('set'), look = opt('look'), only = args.filter((a) => !a.startsWith('--')), names = readdirSync('design/screens').filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).filter((n) => !only.length || only.includes(n));
+// Named screens with no picture in design/screens/ (samples kept for review, such as daily-shown) are taken too.
+const set = opt('set'), look = opt('look'), only = args.filter((a) => !a.startsWith('--')), all = readdirSync('design/screens').filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4));
+const names = only.length ? only : all;
 if (!names.length) { console.error('No such screen in design/screens'); process.exit(1); }
 const server = await createServer({ server: { port: 5199 }, logLevel: 'error' }); await server.listen();
 const SIZES = side ? [[844, 390], [568, 320], [667, 375], [932, 430], [1288, 643], [1440, 800], [1920, 900]] : [[390, 844]];

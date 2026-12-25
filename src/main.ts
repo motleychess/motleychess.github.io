@@ -11,9 +11,9 @@ import { sundayRules } from './screens/sunday-rules';
 import { sundayHunt } from './screens/sunday-hunt';
 import { sundayFound } from './screens/sunday-found';
 import { dailyBoard } from './screens/daily-board';
-import { dailySolved } from './screens/daily-solved';
-import { beatPoster } from './screens/beat-poster';
-import { beatBoard } from './screens/beat-board';
+import { dailyShown, dailySolved } from './screens/daily-solved';
+import { beatArmed, beatPoster } from './screens/beat-poster';
+import { beatBoard, dareRing } from './screens/beat-board';
 import { beatResult, dareBroken } from './screens/beat-result';
 import { runPoster } from './screens/run-poster';
 import { runPick } from './screens/run-pick';
@@ -27,10 +27,15 @@ for (const name of ['sunday-poster', 'sunday-back'] as const) register(name, sun
 register('sunday-rules', sundayRules);
 for (const name of ['sunday-start', 'sunday-open', 'sunday-pick', 'sunday-place', 'sunday-woke', 'sunday-all', 'sunday-wrong'] as const) register(name, sundayHunt(name));
 for (const name of ['sunday-found', 'sunday-over-par'] as const) register(name, sundayFound(name));
-for (const name of ['daily-board', 'daily-selected', 'daily-wrong', 'daily-finish'] as const) register(name, dailyBoard(name));
+for (const name of ['daily-board', 'daily-selected', 'daily-wrong', 'daily-finish', 'daily-help', 'daily-show'] as const) register(name, dailyBoard(name));
 register('daily-solved', dailySolved);
+register('daily-shown', dailyShown); // Step 11, for review: no picture in design/screens/
 for (const name of ['beat-poster', 'dare-open'] as const) register(name, beatPoster(name));
 for (const name of ['beat-board', 'beat-check'] as const) register(name, beatBoard(name));
+// Step 11 samples for review, with no picture in design/screens/: two taps to end a game in progress.
+register('beat-armed', beatArmed('beat-poster'));
+register('dare-armed', beatArmed('dare-open'));
+register('dare-ring', dareRing);
 for (const name of ['beat-won', 'beat-dare', 'beat-lost', 'beat-draw', 'dare-won', 'dare-even', 'dare-lost'] as const) register(name, beatResult(name));
 register('dare-broken', dareBroken);
 for (const name of ['run-start', 'run-round'] as const) register(name, runPoster(name));

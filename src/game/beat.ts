@@ -129,6 +129,13 @@ export function endsGame(t: Table, action: 'next' | 'move', s: Store = store()):
   return action === 'move' && savedMatch(keep(t.deal, s)) !== null;
 }
 
+// A confirmed Reroll or New deal: the game in progress is given up, so the next deal does not ask again. A win's best
+// count is kept. s: for a sample deal, pass its deal (as saveMatch keeps a sample's game apart).
+export function endMatch(s: Store = store(), deal?: Deal): void {
+  const at = deal ? keep(deal, s) : s;
+  if (at.get().beat.game !== null) at.update((d) => { d.beat.game = null; });
+}
+
 // --- Where to go ---------------------------------------------------------------------------
 
 const table = ({ deal, dare }: Table): Table => (dare ? { deal, dare } : { deal });

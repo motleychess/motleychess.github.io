@@ -25,6 +25,8 @@ export interface BoardDraw {
   last: Move | null;
   // A move that was tried and taken back: the piece shows faded on the square it tried.
   ghost: { at: number; piece: string } | null;
+  // A square tapped once, waiting for a second tap: ringed as a capture is, with no other squares marked.
+  ring?: number | null;
 }
 
 export interface BoardView {
@@ -79,14 +81,16 @@ export function createBoard(onPress: (i: number) => void, name = 'Board'): Board
         if (ghost) b.firstElementChild!.classList.add('piece-ghost');
         shown[i] = key;
       }
-      const sel = d.selected === i, target = tset.has(i), last = !!d.last && (d.last[0] === i || d.last[1] === i);
+      const ringed = d.ring === i;
+      const sel = d.selected === i, target = tset.has(i) || ringed, last = !!d.last && (d.last[0] === i || d.last[1] === i);
       b.classList.toggle('is-selected', sel);
-      b.classList.toggle('is-target', target && !p);
-      b.classList.toggle('is-capture', target && !!p);
+      b.classList.toggle('is-target', target && !p && !ringed);
+      b.classList.toggle('is-capture', (target && !!p) || ringed);
       b.classList.toggle('is-last', last && !sel && !target);
       const extra: string[] = [];
       if (sel) extra.push('picked up');
-      if (target) extra.push(p ? 'you can take it' : 'you can move here');
+      if (ringed) extra.push('press again to play here and end your other game');
+      else if (target) extra.push(p ? 'you can take it' : 'you can move here');
       if (ghost) extra.push(`your ${NAMES[ghost.toLowerCase()]} tried this square`);
       b.setAttribute('aria-label', label(i, p, extra));
       if (sel) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed');

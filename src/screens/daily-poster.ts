@@ -2,7 +2,7 @@
 import { headline as words } from '../../kit/src/poster.js';
 import { parse } from '../../kit/src/chess.js';
 import { dateLine, puzzleOf, samplePuzzle, type DailyPuzzle } from '../game/daily';
-import { isSolved, solvedParams, start } from '../game/puzzle';
+import { isShown, isSolved, solvedParams, start } from '../game/puzzle';
 import { applyTheme } from '../ui/theme';
 import { heldAs, posterArt } from '../ui/poster';
 import { armyStrip } from '../ui/army';
@@ -27,7 +27,8 @@ export const dailyPoster: Screen<DailyPosterParams> = {
     const lines = words(p.piece, p.n) as [string, string];
     const board = parse(p.board);
     applyTheme(p.style.palette);
-    const solved = !params.sample && isSolved(day); // the sample always looks like its picture
+    const done = (d: number) => isSolved(d) || isShown(d); // a shown day has its result too
+    const solved = !params.sample && done(day); // the sample always looks like its picture
     const key = `daily ${day}`;
     const frame = h('div', { class: 'frame poster side' + heldAs(p.piece, p.style) },
       modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day }) }),
@@ -39,7 +40,7 @@ export const dailyPoster: Screen<DailyPosterParams> = {
           : button('Solve it', 'main', () => nav.go('daily-board', home ? { day, home: true } : { day })),
       ));
     // Solved in another tab: the button changes when this one is looked at again.
-    if (!solved && !params.sample) onLookAgain(frame, () => { if (isSolved(day)) nav.replace('daily-poster', params); });
+    if (!solved && !params.sample) onLookAgain(frame, () => { if (done(day)) nav.replace('daily-poster', params); });
     sounds.poster({ el: frame, key, piece: p.piece, n: p.n, board });
     return ignoreRepeatTap(frame); // a double tap on the wall must not press Solve it
   },

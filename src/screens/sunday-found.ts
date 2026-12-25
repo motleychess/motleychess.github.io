@@ -19,7 +19,7 @@ export const sundayFound = (name: Name): Screen<FoundParams> => ({
     sundayTheme();
     return ignoreRepeatTap(resultPoster({
       label: 'Sunday special', day: p.day, lines: foundHeadline(p.looks), ink: BLACK.ink,
-      art: gridArt(p.pieces, p.artDay, true, TOP), box: { top: TOP, rise: null, tiles: TILES_H }, note: foundNote(p),
+      art: gridArt(p.pieces, p.artDay, true, TOP), box: { top: TOP, rise: null, tiles: TILES_H }, note: foundNote(p).map((t) => [t]),
       card: sundayCard(p, location.href),
     }, nav));
   },

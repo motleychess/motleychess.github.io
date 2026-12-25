@@ -1,9 +1,13 @@
 // The Daily board: find the one first move, watch the reply, then finish the mate.
-// One module, four pictures: daily-board, daily-selected, daily-wrong and daily-finish.
+// One module, four pictures: daily-board, daily-selected, daily-wrong and daily-finish, and two samples without one:
+// daily-help (a first visit) and daily-show (three wrong tries).
 // data-screen on <html> follows what is on screen, so it always names the matching picture.
-import { inCheck } from '../../kit/src/chess.js';
+// On a first visit the note says how to move, until the first move. After three wrong tries Show me takes Poster's
+// place: it plays the answer out, at the board's own pace, and opens the result, "Shown it".
+import { apply, inCheck } from '../../kit/src/chess.js';
 import {
-  answer, canSelect, NAMES, pieceOf, play, restart, sample, solvedParams, square, start, streakNow, targets, triesSoFar,
+  answer, canSelect, canShow, helpSeen, markHelpSeen, NAMES, pieceOf, play, restart, sample, show, solvedParams, square, start, streakNow, targets, triesSoFar,
+  type Cell,
   type BoardSample, type Move, type PuzzleState,
 } from '../game/puzzle';
 import { dateLine } from '../game/daily';
@@ -41,16 +45,21 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
     mem = savedStore();
     st = start(params.day, mem);
     selected = null;
-    if (st.phase === 'solved') {
+    if (st.phase === 'solved' || st.phase === 'shown') {
       const view = dailySolved.render(solvedParams(st, mem), nav);
       queueMicrotask(() => { document.documentElement.dataset.screen = 'daily-solved'; });
       return view;
     }
   }
+  // The pictures show the board as it is once the hint has gone; daily-help shows it.
+  if ('sample' in params && params.sample !== 'daily-help') markHelpSeen(mem);
+  const sampleName = 'sample' in params ? params.sample : null;
   const P = st.puzzle.style.palette;
   applyTheme(P);
 
-  let showWrong = !!st.wrong && 'sample' in params && params.sample === 'daily-wrong';
+  let showWrong = !!st.wrong && (sampleName === 'daily-wrong' || sampleName === 'daily-show');
+  let help = !helpSeen(mem) && st.phase === 'first' && !st.tries; // until the first move
+  let showing = false; // Show me is playing the answer
   let busy = false;
   let mating = false;
   let replying = false; // the reply is sliding in: still "Their turn" until it lands
@@ -59,7 +68,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
 
   // Looks the same while locked, but says so to screen readers, and keeps focus.
   const startAgain = button('Start again', 'second', () => {
-    if (busy || st.phase === 'solved' || (!pressedSquare && performance.now() - opened < SETTLE)) return;
+    if (busy || st.phase === 'solved' || st.phase === 'shown' || (!pressedSquare && performance.now() - opened < SETTLE)) return;
     st = restart(st, mem);
     selected = null; showWrong = false;
     say('Back to the start. ' + (st.tries ? triesSoFar(st.tries) : ''));
@@ -73,21 +82,24 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
   const top = playTop();
   const { el: live, say } = liveRegion();
   const board = createBoard(press, 'Board. White to play');
+  // Poster, or Show me after three wrong tries. One button, so focus stays on it when it changes.
+  const left = button('Poster', 'second', () => {
+    if (canShow(st) || showing) return void showMe();
+    const to = 'day' in params && params.home ? homeRoute() : { name: 'daily-poster', params: { day: st.day } };
+    nav.go(to.name, to.params);
+  });
   const frame = h('div', { class: 'frame play side' },
     cornerSpeaker(say), top.el, board.el, live,
-    buttonRow(
-      button('Poster', 'second', () => {
-        const to = 'day' in params && params.home ? homeRoute() : { name: 'daily-poster', params: { day: st.day } };
-        nav.go(to.name, to.params);
-      }),
-      startAgain,
-    ));
+    buttonRow(left, startAgain));
   stackButtons(frame);
 
-  function words(): { lines: [string, string]; note: [string, string]; piece: string; screen: string } {
+  // daily-help and daily-show keep their own names, for review.
+  const own = sampleName === 'daily-help' || sampleName === 'daily-show' ? sampleName : null;
+  const words = () => (own ? { ...view(), screen: own } : view());
+  function view(): { lines: [string, string]; note: [string, string]; piece: string; screen: string } {
     const sel = selected !== null ? st.board[selected]!.toLowerCase() : null;
     const finishNote: [string, string] = ['Right first move.', 'One more to mate.'];
-    const baseNote: [string, string] = st.phase === 'first' ? ['White to play.', 'Mate in two.'] : finishNote;
+    const baseNote: [string, string] = help ? ['Tap a piece,', 'then its square.'] : st.phase === 'first' ? ['White to play.', 'Mate in two.'] : finishNote;
     if (mating) return { lines: ['Check', 'mate'], note: ['Mate in two.', 'Solved.'], piece: pieceOf(st, st.last) ?? 'k', screen: 'daily-finish' };
     if (sel) return { lines: [cap(NAMES[sel]!), 'to move'], note: baseNote, piece: sel, screen: 'daily-selected' };
     if (showWrong && st.wrong) {
@@ -101,6 +113,8 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
   function paint() {
     const w = words();
     top.show(w);
+    const label = canShow(st) || showing ? 'Show me' : 'Poster';
+    if (left.textContent !== label) left.textContent = label;
     const ghost = showWrong && st.wrong ? { at: st.wrong[1], piece: st.board[st.wrong[0]]! } : null;
     board.draw({
       board: st.board, selected, targets: selected !== null ? targets(st, selected) : [],
@@ -129,6 +143,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
     const piece = st.board[from]!, before = st.board, streak = streakNow(undefined, mem);
     const r = play(st, from, to, mem);
     if (r.outcome === 'illegal') return;
+    if (help) { help = false; markHelpSeen(mem); }
     lock(true);
     selected = null;
     if (r.outcome === 'wrong') {
@@ -139,7 +154,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
       if (solvedElsewhere()) return; // stays locked: the result takes over
       st = r.state; showWrong = true;
       paint();
-      say(`${moveWords([from, to], piece)}. Not that one. ${triesSoFar(st.tries)} Have another go.`);
+      say(`${moveWords([from, to], piece)}. Not that one. ${triesSoFar(st.tries)} Have another go.${canShow(st) ? ' Or press Show me for the answer.' : ''}`);
       lock(false);
       return;
     }
@@ -180,6 +195,39 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
     }
   }
 
+  // Show me: the moves still to play, each as a move on the board looks, then the result. Another tab may have solved
+  // the day by now: then its result, as solved.
+  async function showMe() {
+    if (busy || !canShow(st)) return;
+    const r = show(st, mem);
+    if (r.state.phase === 'solved') return void nav.replace('daily-solved', solvedParams(r.state, mem));
+    if (!r.line.length) return;
+    lock(true);
+    showing = true; selected = null; showWrong = false; help = false;
+    say('The answer.');
+    let board0: Cell[] = st.board;
+    for (const [n, m] of r.line.entries()) {
+      const theirs = n === r.line.length - 2, last = n === r.line.length - 1, piece = board0[m[0]]!;
+      const next = apply(board0, ...m) as Cell[];
+      if (n) await wait(REPLY_WAIT); // as the reply waits, so each move is noticed
+      if (!frame.isConnected) return;
+      if (last) mating = true;
+      st = { ...st, board: next, last: m, wrong: null, phase: last ? 'shown' : theirs ? 'finish' : 'reply' };
+      if (theirs) replying = true;
+      paint();
+      await board.slideIn(...m);
+      if (!frame.isConnected) return;
+      replying = false;
+      sounds.landed(m[1], board0, next, theirs, last ? 'mate' : undefined);
+      say(theirs ? `They play ${NAMES[piece.toLowerCase()]} to ${square(m[1])}${inCheck(next, true) ? ', check' : ''}.`
+        : `${moveWords(m, piece)}${last ? '. Checkmate' : inCheck(next, false) ? ', check' : ''}.`);
+      board0 = next;
+    }
+    await board.tip(st.board.indexOf('k'));
+    if (!frame.isConnected) return;
+    nav.replace('daily-solved', solvedParams(r.state, mem));
+  }
+
   // Another tab may solve this day. When this one is looked at again, or the other tab saves, show the result.
   const day = 'day' in params ? params.day : null;
   // Checked when another tab saves or this one is looked at again (unless a move is under way), and again
@@ -188,7 +236,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
   function solvedElsewhere(): boolean {
     if (day === null || !frame.isConnected) return false;
     const now = start(day, mem);
-    if (now.phase !== 'solved') return false;
+    if (now.phase !== 'solved' && now.phase !== 'shown') return false;
     nav.replace('daily-solved', solvedParams(now, mem));
     return true;
   }

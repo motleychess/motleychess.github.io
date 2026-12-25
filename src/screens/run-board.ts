@@ -4,26 +4,16 @@ import { createMatch } from '../game/match';
 import { resignRun, runBoardView, runHome, SAMPLES, type RunAt } from '../game/run';
 import { styleOf } from '../game/beat';
 import { applyTheme } from '../ui/theme';
-import { button } from '../ui/controls';
+import { button, twoTapButton } from '../ui/controls';
 import { gameBoard } from '../ui/game-board';
 import { homeRoute } from '../ui/home';
 import { openStage } from '../ui/run-stage';
-import { h } from '../ui/dom';
 import type { Screen } from '../router';
 
-const ASKING = 3000; // ms that "Tap again to resign" stays
-
-function resignButton(resign: () => void, say: (words: string) => void): HTMLButtonElement {
-  // Both words are always in it, one of them hidden, so it is as wide as the longer and nothing moves when they change.
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const b = button('', 'second', () => {
-    if (timer) { clearTimeout(timer); timer = undefined; resign(); return; }
-    b.classList.add('is-asking');
-    say('Tap again to resign. That ends the run.');
-    timer = setTimeout(() => { timer = undefined; b.classList.remove('is-asking'); }, ASKING);
-  });
+// The first tap only asks: "Tap again", and a second within a few seconds resigns.
+function resign(go: () => void, say: (words: string) => void): HTMLButtonElement {
+  const b = twoTapButton({ text: 'Resign', spoken: 'Tap again to resign. That ends the run.', named: 'Tap again to resign', go, say });
   b.classList.add('resign');
-  b.append(h('span', {}, 'Resign'), h('span', {}, 'Tap again to resign'));
   return b;
 }
 
@@ -39,7 +29,7 @@ export const runBoard: Screen<RunAt> = {
         if (m.game.end) return; // the result is on its way
         const to = homeRoute();
         nav.go(to.name, to.params);
-      }), resignButton(() => {
+      }), resign(() => {
         if (m.game.end) return;
         const to = resignRun(at) ?? runHome(at);
         nav.replace(to.name, to.params);
