@@ -311,7 +311,7 @@ The player’s pieces are always white. Button colours, Sixteen's quiet `tone` a
 
 **Which set is used**
 
-- **Daily:** the date picks it, the same for everyone. The 18 sets come in shuffled blocks of 18 days, so each comes up evenly and two days in a row never share a set. Sundays are always Black.
+- **Daily:** the date picks it, the same for everyone. The 18 sets come in shuffled blocks of 18 days, so each comes up evenly and two weekdays in a row never share a set. Sundays are always Black, so a Black Saturday or Monday may stand beside one; that is fine.
 - **Beat my deal:** a fresh deal picks one at random, and the link carries it to the friend.
 - **The Run:** picked at the start and kept until the end.
 - **Loss screens:** the background becomes the set’s opponent colour, with white text and the art in the original background colour. In Black, use the front piece colour for the art. A lost dare uses the same treatment. A dare that is won swaps the background and stripe 1, with text in whichever of the opponent colour or white reads better.
