@@ -182,13 +182,20 @@ test('the countdown changes on the minute while the result stays open', async ({
   await expect(page.locator('main')).toContainText('Streak: one day. Next in 1 h.');
 });
 
-test('without a streak the line reads "Next puzzle in"', async ({ page }) => {
+test('without a streak, today\'s result reads "Next puzzle in"', async ({ page }) => {
+  await threeWrong(page, '2027-01-04T12:00:00');
+  await btn(page, 'Show me').tap();
+  await expect(headline(page)).toHaveAccessibleName('Shown it', { timeout: 10_000 });
+  await expect(page.getByText(/^Queen to g8, then a queen gives mate\.\s*Next puzzle in 1[12] h( 5\d min)?\.$/)).toBeVisible();
+});
+
+test('a past day solved from the wall has no countdown', async ({ page }) => {
   await openOn(page, '2027-01-05T00:10:00');
   await btn(page, 'Poster wall').tap();
   await page.getByRole('button', { name: /^Monday 4 January/ }).tap();
   await solveIt(page).tap();
   await solvePuzzle(page, 2027, 1, 4); // not started on its date, so it does not count
-  await expect(page.getByText(/^Queen to g8, then a queen gives mate\.\s*Next puzzle in 23 h 50 min\.$/)).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/Next/);
 });
 
 // BUG (must-fix): just after midnight, the result of the day before says the next puzzle is a whole day away,
