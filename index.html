@@ -152,7 +152,9 @@ window.motleyLoading = (function () {
   }
   function finish() {
     if (done || failed) return over;
-    ready = true; clearTimeout(slow); if (!say.hidden) { say.hidden = true; fit(); }
+    ready = true; clearTimeout(slow);
+    // Only the line goes: its room stays, so the tiles do not move and the colour fills from the tile as it stands.
+    say.style.visibility = 'hidden';
     if (bar && !still) bar.content = '#111114'; // the browser's bar changes with the tiles, not before
     return over;
   }

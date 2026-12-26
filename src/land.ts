@@ -183,11 +183,8 @@ function turn(f: Pose, t: Pose, dx: number): Pose {
   return { ...f, r: t.r + r };
 }
 
-// Relative luminance of a computed colour, 0 to 1.
-function luminance(c: string): number {
-  const v = (c.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map((x) => { const u = Number(x) / 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * v[0]! + 0.7152 * v[1]! + 0.0722 * v[2]!;
-}
+/** When square i of a board cols wide changes, in ms at full pace: corner to corner, from the top left, 9 ms apart. */
+export const wave = (i: number, cols: number) => 120 + ((i % cols) + Math.floor(i / cols)) * 9;
 // How near two straight ways come: 0 where they cross.
 function near(p: Point, q: Point, r: Point, s: Point): number {
   const d = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -267,14 +264,12 @@ export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathE
     const moved = (px: number, by = far) => Math.max(1, Array.from({ length: STEPS + 1 }, (_, j) => j).findIndex((j) => both(j / STEPS) * by >= px)) / STEPS;
     // Colour. A cut-out keeps the background's until it is 12 px clear of its place or the squares begin to change at
     // 120 ms, whichever is first (even if it has not left yet), then takes the board's in one step: never see-through,
-    // never a grey between, never a hole in changed squares. Any other piece much darker or lighter than it lands
-    // changes once it is small, so no large piece is ever a grey between.
+    // never a grey between, never a hole in changed squares. Any other piece changes colour once it is small, so no
+    // large piece is ever a colour between (navy and orange-red pass through maroon, black and orange-red through brown).
     const end = (p: Part) => (p.to === 'square' ? spot.square : spot.fill);
-    const big = Math.abs(luminance(f.fill) - luminance(spot.fill)) > 0.5;
     const small = (Array.from({ length: STEPS + 1 }, (_, j) => j).find((j) => mix(f.pose.s, spot.pose.s, both(j / STEPS)) <= 1.4 * spot.pose.s) ?? STEPS) / STEPS;
-    let start = 0, length = 330 / 400, easing = 'ease-in-out';
+    let start = Math.min(0.9, Math.max(0.55, small)), length = Math.max(0.9, start + 0.1) - start, easing = 'ease-in-out';
     if (f.cut) { start = (Math.min(delay + moved(12, Math.hypot(B.x - A.x, B.y - A.y)) * T, 120 * k) - delay) / T; length = 16 / 400; easing = 'steps(1, start)'; }
-    else if (big) { start = Math.min(0.9, Math.max(0.55, small)); length = Math.max(0.9, start + 0.1) - start; }
     const paint = (e: SVGElement, a: string, b: string) => { if (a !== b) parts.push(e.animate([{ fill: a }, { fill: b }], { duration: length * T, delay: delay + start * T, easing, fill: 'both' })); };
     drawn.forEach((e, j) => { e.style.transform = ''; paint(e, shapes[j]!.fill, end(shapes[j]!)); });
     parts.push(as.animate(frames, time));
@@ -302,10 +297,11 @@ export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathE
     }), time));
   });
   o.to.forEach((p) => parts.push(p.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: (400 + N * gap) * k, fill: 'both' })));
-  // The squares come in from the background, diagonally, once the poster has gone. Their colour changes, not how
-  // see-through they are: each reaches a pixel under the next, and two see-through squares would show that as a line.
+  // The squares come in from the background, diagonally, once the poster has gone, each in one step, so no colour between
+  // the two ever shows (blue on yellow would pass through grey). Never see-through: each reaches a pixel under the next,
+  // and two see-through squares would show that as a line.
   const base = o.squares[0] ? behind(o.squares[0]) : 'transparent';
-  o.squares.forEach((s, i) => parts.push(move(s, [{ backgroundColor: base }, { backgroundColor: getComputedStyle(s).backgroundColor }], 200 * k, (120 + ((i % 8) + (i >> 3)) * 9) * k)));
+  o.squares.forEach((s, i) => parts.push(move(s, [{ backgroundColor: base }, { backgroundColor: getComputedStyle(s).backgroundColor }], 200 * k, wave(i, 8) * k, 'steps(1, start)')));
   o.others.forEach((p, i) => parts.push(pop(p, 190 * k, (330 + ((i * 7) % 16) * 9) * k)));
   // Words and buttons, all at once, at 380 ms, or once the last piece is past them if one is not (held sideways, the
   // pieces cross the column of words on their way to the board, and the words can wait until about 520 ms).
@@ -347,26 +343,45 @@ export function holdBoard(stage: HTMLElement, board: HTMLElement, win: SVGPathEl
  * to where it stood, which slides off to the right. alike: the mating piece is the same on both sides.
  *
  * The mating piece grows from its square into the result from 90 ms, and the king falls from his from 210 ms. A piece
- * that changes much in lightness takes its new colour while still small, so no large piece is ever a grey between. The
- * words come once the moving pieces are clear of them, from 300 ms.
+ * that changes colour does so while still small, as on the way to the board. The old background goes in one step at
+ * 200 ms, once the large piece above the board has slid off, and the board's squares one by one from 214 to 340 ms. The
+ * words come once the moving pieces are clear of them, from 300 ms: on a loss, where they pass over the headline, 544.
  */
 export function growToResult(o: { stage: HTMLElement; held: ReturnType<typeof holdBoard>; win: SVGPathElement; king: SVGPathElement; text?: Element[]; rise?: Element[]; words?: HTMLElement; peek?: HTMLElement; alike?: boolean }): Motion {
   if (still()) return DONE;
-  const box = layer(o.stage), parts: Animation[] = [];
-  if (o.words) { box.append(o.words); parts.push(o.words.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'both' })); }
+  const box = layer(o.stage), parts: Animation[] = [], OFF = 200; // ms: the large piece above the board has slid off
+  if (o.words) {
+    // The old background stays whole until the large piece above the board has slid off, which on a loss is often in
+    // the new background's colour, and then is gone in one step, so the change to a loss's colours never passes through
+    // a muddy colour between. The words fade on it by 120 ms.
+    box.append(o.words);
+    const page = o.words.firstElementChild as HTMLElement | null, was = document.createElement('div');
+    was.style.cssText = `position:absolute;inset:0;background:${page ? getComputedStyle(page).backgroundColor : 'transparent'}`;
+    if (page) page.style.background = 'none';
+    box.prepend(was);
+    parts.push(was.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OFF, easing: 'steps(1, end)', fill: 'both' }));
+    parts.push(o.words.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'both' }));
+  }
   box.append(o.held.copy);
-  parts.push(move(o.held.copy, [{ opacity: 1 }, { opacity: 0 }], 280, 60, 'ease-in-out'));
+  // The board, fully there while the background changes. Its pieces fade on their squares from 120 ms, and then the
+  // squares go in one step each, corner to corner, the way they came reversed: never a colour between, nothing see-through.
+  const squares = [...o.held.copy.children] as HTMLElement[], cols = Math.round(Math.sqrt(squares.length)) || 1;
+  const gone = (i: number) => 340 - (wave(i, cols) - 120), first = gone(squares.length - 1); // 340 ms for the top left, 214 for the bottom right
+  squares.forEach((s, i) => {
+    parts.push(s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: gone(i), easing: 'steps(1, end)', fill: 'both' }));
+    [...s.children].forEach((e) => parts.push(move(e, [{ opacity: 1 }, { opacity: 0 }], first - 120, 120, 'ease-in-out')));
+  });
   if (o.peek) {
     box.append(o.peek);
     const art = o.peek.firstElementChild as HTMLElement | null, far = o.peek.getBoundingClientRect().right - (art?.getBoundingClientRect().left ?? 0);
-    if (art) parts.push(move(art, [{ translate: '0 0' }, { translate: `${Math.max(0, far)}px 0` }], 200, 0, 'ease-in'));
+    if (art) parts.push(move(art, [{ translate: '0 0' }, { translate: `${Math.max(0, far)}px 0` }], OFF, 0, 'ease-in'));
   }
   const svg = sheet(box), [w, k] = capture([o.win, o.king], o.stage) as [Flyer, Flyer];
   const moving: { at(ms: number): Box | null; end: Box }[] = [];
   const fly = (from: Flyer, to: Flyer, ms: number, delay: number, how: Turn) => {
     const e = flyer(svg, from), a = turn(from.pose, to.pose, centre(to.pose, to.c).x - centre(from.pose, from.c).x), bb = e.getBBox();
     parts.push(e.animate(path(a, to.pose, from.c, to.c, how), { duration: ms, delay, fill: 'both' }));
-    const t = tint(from.pose.s, to.pose.s, Math.abs(luminance(from.fill) - luminance(to.fill)) > 0.5);
+    const t = tint(from.pose.s, to.pose.s);
     if (from.fill !== to.fill) parts.push(e.animate([{ fill: from.fill }, { fill: to.fill }], { duration: t.length * ms, delay: delay + t.start * ms, easing: 'ease-in-out', fill: 'both' }));
     const where = (t: number) => boxAt(a, to.pose, from.c ?? MID, to.c ?? MID, how, bb, t);
     moving.push({ at: (now) => { const u = (now - delay) / ms; return u >= 1 ? null : where(both(Math.max(0, u))); }, end: where(1) });
@@ -374,13 +389,26 @@ export function growToResult(o: { stage: HTMLElement; held: ReturnType<typeof ho
   fly(o.held.win, w, 480, 90, o.alike ? 'end' : 'half'); fly(o.held.king, k, 420, 210, 'end');
   for (const p of [o.win, o.king]) parts.push(p.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: 630, fill: 'both' }));
   const st = o.stage.getBoundingClientRect(), words = [...(o.text ?? []).map((e) => [e, -18] as const), ...(o.rise ?? []).map((e) => [e, 18] as const)];
-  const spans: Box[] = words.map(([e, dy]) => { const r = e.getBoundingClientRect(); return [r.left - st.left, r.top - st.top + Math.min(0, dy), r.right - st.left, r.bottom - st.top + Math.max(0, dy)]; });
+  const spans: Span[] = words.map(([e, dy]) => {
+    const r = e.getBoundingClientRect(), top = Math.max(r.top, lettersTop(e));
+    // Only the date row lets a piece end among its words: the large piece reaches up between them.
+    return { box: [r.left - st.left, top - st.top + Math.min(0, dy), r.right - st.left, r.bottom - st.top + Math.max(0, dy)], among: dy < 0 };
+  });
   const at = clearAt(moving, spans, 300, 630);
   words.forEach(([e, dy]) => parts.push(arrive(e, dy, at, 220)));
   return run(o.stage, parts, () => box.remove(), [o.win, o.king]);
 }
 /** left, top, right, bottom. */
 export type Box = [number, number, number, number];
+/** Words that wait for the pieces. among: a piece may end among them (the date row), and then they do not wait for it. */
+export interface Span { box: Box; among?: boolean }
+// Where the letters of a headline drawn in an svg begin: at its own y, not at the top of its box, which is the line box
+// of the type, well above the letters.
+function lettersTop(e: Element): number {
+  const svg = e instanceof SVGGraphicsElement ? e.ownerSVGElement : null, y = e.getAttribute('transform')?.match(/translate\(\s*[-\d.e]+[\s,]+([-\d.e]+)/)?.[1];
+  const m = svg?.getScreenCTM();
+  return m && y !== undefined ? m.f + m.d * Number(y) : -Infinity;
+}
 // Where the box bb (in its own units) of a piece is, part way (t, eased) from a to b.
 function boxAt(a: Pose, b: Pose, ca: Point, cb: Point, how: Turn, bb: DOMRect, t: number): Box {
   const { C, s, r, m, c } = poseAt(a, b, t, ca, cb, how), q = (r * Math.PI) / 180;
@@ -390,23 +418,22 @@ function boxAt(a: Pose, b: Pose, ca: Point, cb: Point, how: Turn, bb: DOMRect, t
 }
 const meets = (q: Box, w: Box) => q[0] < w[2] && q[2] > w[0] && q[1] < w[3] && q[3] > w[1];
 /**
- * The first moment, from `from` ms, at which no moving piece covers any of the spans, at most `until`. A piece whose box
- * where it ends already meets a span (the large piece reaching up between the words of the date row) is not passing it,
- * so that span does not wait for it.
+ * The first moment, from `from` ms, at which no moving piece covers any of the spans, at most `until`. In a span marked
+ * among, a piece whose box where it ends already meets it (the large piece reaching up between the words of the date
+ * row) is not passing it, so that span does not wait for it.
  */
-export function clearAt(moving: { at(ms: number): Box | null; end: Box }[], spans: Box[], from: number, until: number): number {
+export function clearAt(moving: { at(ms: number): Box | null; end: Box }[], spans: Span[], from: number, until: number): number {
   let clear = from;
   for (let ms = from; ms < until; ms += 4) {
-    if (moving.some((b) => { const q = b.at(ms); return q && spans.some((w) => !meets(b.end, w) && meets(q, w)); })) clear = ms + 4;
+    if (moving.some((b) => { const q = b.at(ms); return q && spans.some((w) => !(w.among && meets(b.end, w.box)) && meets(q, w.box)); })) clear = ms + 4;
   }
   return Math.min(clear, until);
 }
 /**
- * When a growing piece changes colour, as shares of its way. Much lighter or darker (big): while it is still small, up
- * to 1.4 times its first size, so it is never large and grey; at least a tenth of its way. Otherwise over most of it.
+ * When a growing piece changes colour, as shares of its way: while it is still small, up to 1.4 times its first size, so
+ * it is never large and a colour between; at least a tenth of its way.
  */
-export function tint(from: number, to: number, big: boolean): { start: number; length: number } {
-  if (!big) return { start: 0, length: 0.8 };
+export function tint(from: number, to: number): { start: number; length: number } {
   let small = 0;
   while (small < STEPS && mix(from, to, both((small + 1) / STEPS)) <= 1.4 * from) small++;
   return { start: 0, length: Math.max(0.1, small / STEPS) };
