@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { btn } from './beat';
 import { headline, reloadPage, square, watchErrors } from './helpers';
-import { at, openBefore, openRound, pause, ROUNDS, stored } from './run';
+import { at, openBefore, openRound, pause, PLAY, ROUNDS, stored } from './run';
 
 // Step 9b playtest: Resign between its two taps, while the window turns, reloads or is left; and The Run by keyboard only.
 
@@ -40,8 +40,10 @@ test('a reload, Leave for now or Back between the two taps forgets the first', a
   await resign(page).tap();
   await pause(page);
   await btn(page, 'Leave for now').tap();
-  await at(page, 'daily-poster');
-  await openRound(page);
+  await at(page, 'run-round');
+  await pause(page);
+  await btn(page, PLAY).tap();
+  await at(page, 'run-board');
   await expect(resign(page)).toHaveAccessibleName('Resign');
   await resign(page).tap();
   await page.goBack();

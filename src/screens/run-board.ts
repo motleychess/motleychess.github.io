@@ -6,7 +6,6 @@ import { styleOf } from '../game/beat';
 import { applyTheme } from '../ui/theme';
 import { button, twoTapButton } from '../ui/controls';
 import { gameBoard } from '../ui/game-board';
-import { homeRoute } from '../ui/home';
 import { openStage } from '../ui/run-stage';
 import type { Screen } from '../router';
 
@@ -27,8 +26,8 @@ export const runBoard: Screen<RunAt> = {
       view: (game, selected) => runBoardView(game, selected, run),
       buttons: (m, say) => ({ others: [button('Leave for now', 'second', () => {
         if (m.game.end) return; // the result is on its way
-        const to = homeRoute();
-        nav.go(to.name, to.params);
+        const to = runHome(at); // back to The Run's poster, where the run stands
+        nav.back(to.name, to.params);
       }), resign(() => {
         if (m.game.end) return;
         const to = resignRun(at) ?? runHome(at);

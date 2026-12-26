@@ -424,11 +424,9 @@ test('double taps on the Run tab, Play, a panel, none, Leave and New run do one 
   await at(page, 'run-board');
   await expect(headline(page)).toHaveText(/Your\s*move/);
   await twice(btn(page, 'Leave for now'));
+  await at(page, 'run-round'); // one step down, not two
+  await page.goBack();
   await at(page, 'daily-poster');
-  await page.goBack();
-  await at(page, 'run-board');
-  await page.goBack();
-  await at(page, 'run-round');
   expect(errors).toEqual([]);
 });
 
@@ -463,13 +461,36 @@ test('taps and leaving while they think change nothing, and the reply comes once
   await move(page, m2);
   const waiting = await readBoard(page);
   await btn(page, 'Leave for now').tap();
-  await at(page, 'daily-poster');
+  await at(page, 'run-round');
   await page.waitForTimeout(1200);
   expect((await stored(page))!.current!.game!.line).toHaveLength(n + 3); // no reply while away
-  await page.goBack();
+  await btn(page, PLAY).tap();
   await at(page, 'run-board');
   await afterReply(page, waiting);
   expect((await stored(page))!.current!.game!.line).toHaveLength(n + 4);
+  expect(errors).toEqual([]);
+});
+
+test('Leave for now goes to The Run’s poster, Play there brings back the same board, and Back leaves The Run', async ({ page }) => {
+  const errors = watchErrors(page);
+  for (const poster of ['run-start', 'run-round'] as const) {
+    if (poster === 'run-start') { await start(page, null); await openRound(page); } else await openBefore(page, win);
+    const before = await readBoard(page), quiet = (allMoves(parse(before), true) as [number, number][]).find(([f, t]) => ending(apply(parse(before), f, t), false) === '')!;
+    const b = (await runTurn(page, quiet))!;
+    const line = (await stored(page))!.current!.game!.line;
+    await btn(page, 'Leave for now').tap();
+    await at(page, poster);
+    await expect(btn(page, PLAY)).toHaveAccessibleName(/^Carry on/);
+    await pause(page);
+    await btn(page, PLAY).tap();
+    await at(page, 'run-board');
+    expect(await readBoard(page)).toBe(b);
+    expect((await stored(page))!.current!.game!.line).toEqual(line);
+    await btn(page, 'Leave for now').tap();
+    await at(page, poster);
+    await page.goBack();
+    await at(page, 'daily-poster');
+  }
   expect(errors).toEqual([]);
 });
 
@@ -531,7 +552,7 @@ for (const kind of ['blocked', 'full']) {
     let b = (await runTurn(page, strongMove(await readBoard(page))))!;
     b = (await runTurn(page, strongMove(b)))!;
     await btn(page, 'Leave for now').tap();
-    await at(page, 'daily-poster');
+    await at(page, 'run-start');
     await pause(page);
     await openRound(page);
     expect(await readBoard(page)).toBe(b);
@@ -567,9 +588,10 @@ test('midnight during a run, also onto a Sunday, changes nothing', async ({ page
   expect(await readBoard(page)).toBe(b);
   await pause(page);
   await btn(page, 'Leave for now').tap();
-  await at(page, 'sunday-poster');
+  await at(page, 'run-round'); // The Run's poster, not Sunday's
   await pause(page);
-  await openRound(page);
+  await btn(page, PLAY).tap();
+  await at(page, 'run-board');
   expect(await readBoard(page)).toBe(b);
   await move(page, win.last);
   await at(page, 'run-pick');
