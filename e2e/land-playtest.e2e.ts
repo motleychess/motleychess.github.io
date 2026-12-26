@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectScreen, headline, openPage, puzzleFor, readBoard, reloadPage, solveIt, square, watchErrors, readyToFinish } from './helpers';
+import { expectScreen, headline, openPage, puzzleFor, readBoard, reloadPage, solveIt, square, squareName, watchErrors, readyToFinish } from './helpers';
 import { btn, DATE, GAMES, linkOf, move, resume } from './beat';
 import { openBefore, ROUNDS, runTurn, at, start, pause } from './run';
 
@@ -419,13 +419,38 @@ test('Sounds: Beat after a reroll gives its place at half pace', async ({ page }
 test('Sounds: a tap on a piece that ends it gives no place later', async ({ page }) => {
   const p = puzzleFor(2027, 1, 4);
   await ears(page);
-  await openDay(page);
-  await page.mouse.click(5, 420);
-  await speakerTo(page, 'sounds on');
-  await page.waitForTimeout(500);
-  const t = await notesAfterPlay(page, 1000, async () => { await page.waitForTimeout(150); await square(page, p.from).tap(); });
-  console.log('ended early note starts', t);
-  expect(t.filter((x) => x > 400 && x < 600)).toEqual([]);
+  // The tap has to come well before the place (about 470 ms). A locator's tap waits for the square to be still, and under
+  // many workers that took past 470 ms, so the place had rightly played. Here the tap goes by coordinates read in the
+  // same task as the press, its time is taken in the page, and a late one is tried again rather than judged.
+  for (let attempt = 0; ; attempt++) {
+    await openDay(page);
+    await page.mouse.click(5, 420);
+    await speakerTo(page, 'sounds on');
+    await page.waitForTimeout(500);
+    const name = (await main(page).textContent())!;
+    const at = await page.evaluate(([name, sq]) => {
+      const w = window as unknown as { tapAt?: number };
+      delete w.tapAt;
+      addEventListener('pointerdown', () => { w.tapAt ??= performance.now(); }, { capture: true });
+      const t0 = performance.now();
+      [...document.querySelectorAll<HTMLButtonElement>('.actions button')].find((b) => b.textContent === name)!.click();
+      const r = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith(sq + ','))!.getBoundingClientRect();
+      return { t0, x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    }, [name, squareName(p.from)] as const);
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForTimeout(1000);
+    const { t, tap } = await page.evaluate((t0) => {
+      const w = window as unknown as { starts: number[]; tapAt?: number };
+      return { t: w.starts.filter((x) => x >= t0).map((x) => Math.round(x - t0)), tap: Math.round((w.tapAt ?? Infinity) - t0) };
+    }, at.t0);
+    console.log('ended early: tap at', tap, 'note starts', t);
+    if (tap > 380 && attempt < 4) continue; // too late to end it: not a fair try
+    expect(tap).toBeLessThan(380);
+    await expect(square(page, p.from)).toHaveAttribute('aria-pressed', 'true');
+    // The tap's own sound starts at the tap; nothing may start after it up to 600 ms, where the place would have been.
+    expect(t.filter((x) => x > tap + 60 && x < 600)).toEqual([]);
+    break;
+  }
 });
 
 test('Music: nothing new with Land compared with a plain change', async ({ browser }) => {
