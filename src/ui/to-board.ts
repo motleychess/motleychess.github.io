@@ -49,6 +49,7 @@ export function toBoard(poster: HTMLElement, o: ToBoard, change: () => void): vo
   if (art.dataset.look === 'bands' && from.length === 1) from = Array.from({ length: o.n }, () => ({ ...from[0]!, cut: true }));
   const held = hold(stage, poster, groups.flat()); // the words and the rest of the art
   (held.firstElementChild as HTMLElement).style.background = 'none'; // the board's squares come in behind it
+  const heldArt = [...held.querySelectorAll('.poster-art > g[aria-hidden]:not(.headline)')]; // the tiles and stripes: they go in one step
 
   change();
   const screen = stage.firstElementChild as HTMLElement | null, board = screen?.querySelector<HTMLElement>('.board');
@@ -73,7 +74,7 @@ export function toBoard(poster: HTMLElement, o: ToBoard, change: () => void): vo
   addEventListener('pointerdown', tapped, true);
   addEventListener('keydown', tapped, true);
   board.classList.add('is-landing'); // the marks of a game under way come once it has landed
-  const motion = landOnBoard({ stage, from, to, squares: [...board.children], others, text, rise, peek: screen.querySelector('.play-art'), peekFrom: sideways(screen) ? board.getBoundingClientRect().left : undefined, pace, held, ground });
+  const motion = landOnBoard({ stage, from, to, squares: [...board.children], others, text, rise, peek: screen.querySelector('.play-art'), peekFrom: sideways(screen) ? board.getBoundingClientRect().left : undefined, pace, held, art: heldArt, ground });
   screen.addEventListener('leave', () => motion.finish(), { once: true }); // Back in the middle
   void motion.finished.then(() => {
     live = false;

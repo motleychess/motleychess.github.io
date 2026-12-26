@@ -208,17 +208,18 @@ function lowest(p: Pose, b: DOMRect): number {
  * to: the matching pieces on the board, one for each. squares: all 64, a8 first. others: the rest of the pieces.
  * text: headline, small print and buttons, which drop in; rise: those under the board, which come up from below. peek: the large piece above the board; peekFrom: the x, in the window, its
  * left edge starts at (the board's edge held sideways; past the stage by default). pace: 0.5 after a reroll or replay.
- * held: hold() of the poster without the pieces that travel: its words and the rest of its art, which fade.
+ * held: hold() of the poster without the pieces that travel: its words, which fade, and the rest of its art (art, inside
+ * held), which goes in one step as they have faded, so it never passes through a colour between it and the background.
  * ground: the line the poster's art stood on, in the stage. Nothing of a poster piece shows below it, or below its own
  * foot, until it moves, and that line goes down with it to its square.
  *
  * Each piece goes to the square of the same place from the left, then pairs whose ways would cross, or nearly, swap
  * squares, so no two ways cross. They leave in the order they are drawn, the top one first.
  */
-export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathElement[]; squares: Element[]; others: Element[]; text?: Element[]; rise?: Element[]; peek?: Element | null; peekFrom?: number; pace?: number; held?: HTMLElement; ground?: number }): Motion {
+export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathElement[]; squares: Element[]; others: Element[]; text?: Element[]; rise?: Element[]; peek?: Element | null; peekFrom?: number; pace?: number; held?: HTMLElement; art?: Element[]; ground?: number }): Motion {
   if (still()) return DONE;
   const k = o.pace ?? 1, box = layer(o.stage), parts: Animation[] = [], T = 400 * k, N = o.from.length;
-  if (o.held) { box.append(o.held); parts.push(o.held.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * k, fill: 'both' })); }
+  if (o.held) { box.append(o.held); parts.push(...letGo(o.held, o.art ?? [], 120 * k)); }
   const svg = sheet(box);
 
   const at = (f: Flyer) => centre(f.pose, f.c);
@@ -319,6 +320,18 @@ export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathE
   return run(o.stage, parts, () => box.remove(), [o.squares[0], o.squares[o.squares.length - 1]].filter((e): e is Element => !!e));
 }
 let grounds = 0;
+// The words of a held screen fade by ms. Its art (inside it) goes in one step at ms: a poster's tiles and stripes would
+// pass through a muddy colour on the way to the background (Sky's stripes through pink-grey).
+function letGo(held: HTMLElement, art: Element[], ms: number): Animation[] {
+  const out: Animation[] = [], away = [{ opacity: 1 }, { opacity: 0 }];
+  const walk = (e: Element) => {
+    if (art.includes(e)) out.push(e.animate(away, { duration: ms, easing: 'steps(1, end)', fill: 'both' }));
+    else if (art.some((a) => e.contains(a))) [...e.children].forEach(walk);
+    else out.push(e.animate(away, { duration: ms, fill: 'both' }));
+  };
+  walk(held);
+  return out;
+}
 function pop(p: Element, ms: number, delay: number, away = false) {
   (p as SVGElement).style.transformBox = 'fill-box'; (p as SVGElement).style.transformOrigin = 'center';
   const f = [{ scale: '0' }, { scale: '1' }];
@@ -441,7 +454,8 @@ export function tint(from: number, to: number): { start: number; length: number 
   return { start: 0, length: Math.max(0.1, small / STEPS) };
 }
 
-export interface Tile { x: number; y: number; w: number; h: number; fill: string }
+/** drawn: part of a drawing (a poster's tile), which is not on whole pixels as boxes of the page are. */
+export interface Tile { x: number; y: number; w: number; h: number; fill: string; drawn?: boolean }
 /** Where these boxes are and their colour, inside the stage. */
 export function boxes(list: Iterable<Element>, stage: Element): Tile[] {
   const o = stage.getBoundingClientRect();
@@ -450,24 +464,112 @@ export function boxes(list: Iterable<Element>, stage: Element): Tile[] {
 /** Cut the poster's 9 tiles into the 36 squares they become. */
 export const quarters = (nine: Tile[]): Tile[] => Array.from({ length: 36 }, (_, i) => {
   const col = i % 6, row = Math.floor(i / 6), t = nine[(row >> 1) * 3 + (col >> 1)]!;
-  return { x: t.x + ((col % 2) * t.w) / 2, y: t.y + ((row % 2) * t.h) / 2, w: t.w / 2, h: t.h / 2, fill: t.fill };
+  return { ...t, x: t.x + ((col % 2) * t.w) / 2, y: t.y + ((row % 2) * t.h) / 2, w: t.w / 2, h: t.h / 2 };
 });
+
+/** Sundays: how long each part of turnTiles takes, in ms. A group is a poster tile and the four squares it becomes. */
+export const SUNDAY = { gap: 12, away: 90, move: 340, come: 120, fly: 90, flight: 380 };
+/** When turnTiles ends, in ms: the last group's things have turned over in its place. */
+export const SUNDAY_END = 8 * SUNDAY.gap + SUNDAY.away + SUNDAY.move + SUNDAY.come;
+/** The group (poster tile) of square i of the 6 x 6 board, in reading order. */
+export const groupOf = (i: number) => (Math.floor(i / 6) >> 1) * 3 + ((i % 6) >> 1);
+/** Something on a tile or a square, in a box of its own in the stage, which turns over: away as it goes, or in. */
+export interface Over { el: HTMLElement; group: number }
 /**
- * Sundays, both ways. To the board: from quarters(poster tiles) to the 36 squares, with plain set, so that every square
- * turns dark alike and nothing shows where a piece is hiding. To the result: from the squares to quarters(lit tiles).
- * hide: the real tiles or squares and what is on them, kept out of sight until the copies arrive.
+ * Sundays, both ways. To the board: from quarters(poster tiles) to boxes(squares), with plain set, so every square
+ * travels dark alike and nothing shows where a piece is hiding. To the result: from boxes(squares) to quarters(lit tiles).
+ *
+ * Group by group, in tile order, 12 ms apart: what is on the old tile or squares turns away (away, 90 ms); the four copies
+ * move to their new places (340 ms), each taking plain in one step as it sets off; each takes its new colour in one step
+ * as it lands, and what is on it turns in (come, 120 ms). No colour is ever a mix of two. hide: the real tiles or squares
+ * and what is on them, shown all at once at the end, where the copies are exactly them. held: hold() of the old screen
+ * without what travels, whose words fade by 120 ms, and whose art (art, inside it) goes in one step then. fly: pieces that travel (the roster into the tray), each box shown in one
+ * step as its piece lands. peek: the large figure, which slides in from the right; peekOut: a hold() of the old one in a
+ * box cut to where it stood, which slides off to the right. text and rise: words that drop in or come up, once the
+ * moving copies and pieces are clear of them, from 300 ms.
  */
-export function turnTiles(o: { stage: HTMLElement; from: Tile[]; to: Tile[]; hide: Element[]; text?: Element[]; plain?: string }): Motion {
+export function turnTiles(o: {
+  stage: HTMLElement; from: Tile[]; to: Tile[]; hide: Element[]; text?: Element[]; rise?: Element[]; plain?: string;
+  held?: HTMLElement; art?: Element[]; away?: Over[]; come?: Over[]; fly?: { from: Flyer[]; to: SVGPathElement[]; boxes: Element[] };
+  peek?: Element | null; peekOut?: HTMLElement;
+}): Motion {
   if (still()) return DONE;
-  const box = layer(o.stage), parts: Animation[] = [];
-  o.from.forEach((a, i) => {
-    const b = o.to[i]!, e = document.createElement('div'), nine = Math.floor(Math.floor(i / 6) / 2) * 3 + Math.floor((i % 6) / 2);
-    e.style.cssText = `position:absolute;left:0;top:0;width:${b.w + 0.4}px;height:${b.h + 0.4}px;transform-origin:0 0`;
-    box.append(e);
-    parts.push(e.animate([{ transform: `translate(${a.x}px, ${a.y}px) scale(${a.w / b.w}, ${a.h / b.h})`, backgroundColor: a.fill }, { transform: `translate(${b.x}px, ${b.y}px)`, backgroundColor: o.plain ?? b.fill }], { duration: 340, delay: 60 + nine * 14, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' }));
+  const { gap, away, move: M, come: C } = SUNDAY, END = SUNDAY_END, box = layer(o.stage), parts: Animation[] = [];
+  if (o.held) { box.append(o.held); parts.push(...letGo(o.held, o.art ?? [], 120)); }
+  if (o.peekOut) {
+    box.append(o.peekOut);
+    const art = o.peekOut.firstElementChild as HTMLElement | null, far = o.peekOut.getBoundingClientRect().right - (art?.getBoundingClientRect().left ?? 0);
+    if (art) parts.push(move(art, [{ translate: '0 0' }, { translate: `${Math.max(0, far)}px 0` }], 200, 0, 'ease-in'));
+  }
+  // Squares of the page on whole pixels of the screen, as they are drawn; a poster's tiles where they are.
+  const px = typeof devicePixelRatio === 'number' && devicePixelRatio > 0 ? devicePixelRatio : 1, snap = (v: number) => Math.round(v * px) / px;
+  const fit = (t: Tile) => { if (t.drawn) return t; const x = snap(t.x), y = snap(t.y); return { x, y, w: snap(t.x + t.w) - x, h: snap(t.y + t.h) - y, fill: t.fill }; };
+  const landsAt = (g: number) => g * gap + away + M;
+  const ease = 'cubic-bezier(.65,0,.35,1)';
+  const turnOver = (f: Over, at: number, ms: number, out: boolean) => {
+    f.el.style.transformOrigin = 'center';
+    const k = [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }];
+    parts.push(move(f.el, out ? k : k.reverse(), ms, at, out ? 'ease-in' : 'cubic-bezier(.2,.8,.2,1)'));
+  };
+  const moving: { at(ms: number): Box | null; end: Box }[] = [];
+  for (let g = 0; g < 9; g++) {
+    const go = g * gap + away, land = go + M;
+    o.from.forEach((a0, i) => {
+      if (groupOf(i) !== g || !o.to[i]) return;
+      const a = fit(a0), b = fit(o.to[i]!), col = i % 6, row = Math.floor(i / 6), e = document.createElement('div');
+      // Each reaches a pixel under the ones to its right and below, which are drawn after it, as a poster's tiles and the
+      // board's squares do, so no seam shows between two. Only not for the moments it has landed and the one beside it, in
+      // the next group, has not yet: it would show as a line.
+      const right = col % 2 && col < 5 ? landsAt(g + 1) : land, down = row % 2 && row < 5 ? landsAt(g + 3) : land;
+      e.style.cssText = `position:absolute;left:0;top:0;width:${b.w + (col < 5 ? 1 : 0)}px;height:${b.h + (row < 5 ? 1 : 0)}px;transform-origin:0 0`;
+      box.append(e);
+      const times = [...new Set([0, land, right, down, END])].sort((p, q) => p - q), clip: Keyframe[] = [];
+      times.slice(0, -1).forEach((t, j) => {
+        const v = `inset(0px ${t >= land && t < right ? 1 : 0}px ${t >= land && t < down ? 1 : 0}px 0px)`;
+        clip.push({ clipPath: v, offset: t / END }, { clipPath: v, offset: times[j + 1]! / END });
+      });
+      if (right > land || down > land) parts.push(e.animate(clip, { duration: END, fill: 'both' }));
+      const mid = o.plain ?? a.fill;
+      parts.push(e.animate([{ transform: `translate(${a.x}px, ${a.y}px) scale(${a.w / b.w}, ${a.h / b.h})` }, { transform: `translate(${b.x}px, ${b.y}px)` }], { duration: M, delay: go, easing: ease, fill: 'both' }));
+      parts.push(e.animate([
+        { backgroundColor: a.fill, offset: 0 }, { backgroundColor: a.fill, offset: go / END }, { backgroundColor: mid, offset: go / END },
+        { backgroundColor: mid, offset: land / END }, { backgroundColor: b.fill, offset: land / END }, { backgroundColor: b.fill, offset: 1 }], { duration: END, fill: 'both' }));
+      const A: Box = [a.x, a.y, a.x + a.w, a.y + a.h], B: Box = [b.x, b.y, b.x + b.w, b.y + b.h];
+      moving.push({ at: (ms) => { const u = (ms - go) / M; if (u >= 1) return null; const t = both(Math.max(0, u)); return A.map((v, j) => mix(v, B[j]!, t)) as Box; }, end: B });
+    });
+    o.away?.filter((f) => f.group === g).forEach((f) => { box.append(f.el); turnOver(f, g * gap, away, true); });
+    o.come?.filter((f) => f.group === g).forEach((f) => { box.append(f.el); turnOver(f, land, C, false); });
+  }
+  o.hide.forEach((e) => parts.push(e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: END })));
+  if (o.fly) {
+    const svg = sheet(box), to = capture(o.fly.to, o.stage);
+    o.fly.from.forEach((f, j) => {
+      const t = to[j], real = o.fly!.to[j], slot = o.fly!.boxes[j];
+      if (!t || !real) return;
+      const delay = SUNDAY.fly + j * gap, ms = SUNDAY.flight, lands = delay + ms, e = flyer(svg, f), bb = e.getBBox(), how: Turn = f.pose.m === t.pose.m ? 'keep' : 'half';
+      parts.push(e.animate(path(f.pose, t.pose, f.c, t.c, how), { duration: ms, delay, fill: 'both' }));
+      const tn = tint(f.pose.s, t.pose.s), op = Number(getComputedStyle(real.ownerSVGElement ?? real).opacity) || 1;
+      if (f.fill !== t.fill || op !== 1) parts.push(e.animate([{ fill: f.fill, opacity: 1 }, { fill: t.fill, opacity: op }], { duration: tn.length * ms, delay, easing: 'ease-in-out', fill: 'both' }));
+      // As it lands, the real piece and its box are there in one step, and it goes.
+      parts.push(e.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: 1, delay: lands, fill: 'forwards' }));
+      for (const r of [real, slot]) if (r) parts.push(r.animate([{ opacity: 0 }, { opacity: 0 }], { duration: lands }));
+      moving.push({ at: (now) => { const u = (now - delay) / ms; return u >= 1 ? null : boxAt(f.pose, t.pose, f.c ?? MID, t.c ?? MID, how, bb, both(Math.max(0, u))); }, end: boxAt(f.pose, t.pose, f.c ?? MID, t.c ?? MID, how, bb, 1) });
+    });
+  }
+  const st = o.stage.getBoundingClientRect();
+  if (o.peek) {
+    // From 300 ms, as on the way to a Daily board, or once the copies are clear of its way in (held sideways, they
+    // pass over it on their way to the board).
+    const r = o.peek.getBoundingClientRect(), far = Math.max(240, st.right - r.left), cut = o.peek.parentElement?.getBoundingClientRect(); // it shows only inside
+    const from = clearAt(moving, [{ box: [r.left - st.left, Math.max(r.top, cut?.top ?? -Infinity) - st.top, st.width, Math.min(r.bottom, cut?.bottom ?? Infinity) - st.top - 0.5] }], 300, END - 100);
+    parts.push(move(o.peek, [{ translate: `${far}px 0` }, { translate: '0 0' }], 260, from));
+  }
+  const words = [...(o.text ?? []).map((e) => [e, -18] as const), ...(o.rise ?? []).map((e) => [e, 18] as const)];
+  const spans: Span[] = words.map(([e, dy]) => {
+    const r = e.getBoundingClientRect(), top = Math.max(r.top, lettersTop(e));
+    return { box: [r.left - st.left, top - st.top + Math.min(0, dy), r.right - st.left, r.bottom - st.top + Math.max(0, dy)] };
   });
-  parts.push(move(box, [{ opacity: 1 }, { opacity: 0 }], 190, 430, 'linear')); // the copies fade to show the real ones
-  o.hide.forEach((e) => parts.push(e.animate([{ opacity: 0 }, { opacity: 0, offset: 0.62 }, { opacity: 1, offset: 0.66 }, { opacity: 1 }], { duration: 640, fill: 'both' })));
-  o.text?.forEach((t) => parts.push(arrive(t)));
-  return run(o.stage, parts, () => box.remove());
+  const at = clearAt(moving, spans, 300, END - 100);
+  words.forEach(([e, dy]) => parts.push(arrive(e, dy, at, 220)));
+  return run(o.stage, parts, () => box.remove(), [o.hide[0], o.hide[o.hide.length - 1]].filter((e): e is Element => !!e));
 }

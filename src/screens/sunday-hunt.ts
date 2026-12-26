@@ -15,6 +15,7 @@ import { bigMark, inkLeft, inkRight, inkTop, pieceMark, squareMark, sundayTheme,
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
 import { sounds } from '../ui/sounds';
+import { fitsNow, toFound } from '../ui/to-sunday';
 import { fitBeside, sideways, stackButtons, underSpeaker, type Longest } from '../ui/sideways';
 import { ignoreRepeatTap, ignoreRepeats } from '../ui/taps';
 import { h } from '../ui/dom';
@@ -166,14 +167,18 @@ function render(params: HuntParams, nav: Nav): HTMLElement {
     return `${a} ${b}. ${huntNote(st).join(' ')}${red.length ? ' ' + red.join('; ') + '.' : ''}`;
   };
 
-  const showResult = () => { const p = result(); nav.replace(foundName(p), p); };
+  // Solved here by Check, the squares gather back into the poster's tiles, lit (ui/to-sunday.ts).
+  const showResult = (solved: boolean) => {
+    const p = result(), go = () => nav.replace(foundName(p), p);
+    if (solved) toFound(frame, go); else go();
+  };
 
   // Everything goes through here. The returned state is always the latest, even when nothing was done.
   function act({ state, outcome }: HuntResult, quiet = '') {
     const before = st;
     st = state;
     if (st.solved) {
-      showResult();
+      showResult(outcome === 'solved');
       if (outcome === 'solved') sounds.found(st.puzzle.pieces.length);
       return;
     }
@@ -217,6 +222,7 @@ function render(params: HuntParams, nav: Nav): HTMLElement {
   }
 
   paint();
+  fitsNow(frame, fit);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(top);
   // The router names the screen after this returns; put the right name back for a restored or sample state.
   queueMicrotask(() => { if (frame.isConnected) document.documentElement.dataset.screen = SCREEN[st.event.kind]; });

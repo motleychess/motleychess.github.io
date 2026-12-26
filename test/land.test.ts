@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { between, centre, clearAt, poseOf, quarters, tint, wave, type Box } from '../src/land';
+import { between, centre, clearAt, groupOf, poseOf, quarters, SUNDAY_END, tint, wave, type Box } from '../src/land';
 
 const at = (a: number, b: number, c: number, d: number, e: number, f: number) => poseOf({ a, b, c, d, e, f });
 test('reads a place back from a matrix, mirrored or turned', () => {
@@ -68,4 +68,11 @@ test('the squares change corner to corner, 9 ms apart, from 120 ms', () => {
   expect(wave(0, 8)).toBe(120);
   expect(wave(7, 8)).toBe(183);
   expect(wave(63, 8)).toBe(246);
+});
+test('Sundays: each square belongs to the tile it comes from, a tile keeps being drawn, and it all takes about 0.65 s', () => {
+  expect([0, 1, 2, 6, 7, 8, 14, 35].map(groupOf)).toEqual([0, 0, 1, 0, 0, 1, 4, 8]);
+  const q = quarters(Array.from({ length: 9 }, (_, i) => ({ x: 0, y: 0, w: 2, h: 2, fill: String(i), drawn: true })));
+  expect(q.every((t, i) => t.drawn && t.fill === String(groupOf(i)))).toBe(true);
+  expect(SUNDAY_END).toBeGreaterThan(600);
+  expect(SUNDAY_END).toBeLessThan(700);
 });

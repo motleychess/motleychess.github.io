@@ -12,6 +12,7 @@ import { goMode } from '../ui/home';
 import { onLookAgain } from '../ui/look-again';
 import { isNew, slideIn } from '../ui/arrive';
 import { sounds } from '../ui/sounds';
+import { toHunt } from '../ui/to-sunday';
 import { ignoreRepeatTap } from '../ui/taps';
 import { h } from '../ui/dom';
 import type { Screen } from '../router';
@@ -70,7 +71,11 @@ export const sundayPoster = (name: Name): Screen<SundayPosterParams> => ({
       const p = hunt ? foundParams(start(day)) : SAMPLE_FOUND;
       nav.go(foundName(p), p);
     };
-    const findThem = () => nav.go(rulesSeen() ? 'sunday-start' : 'sunday-rules', real ?? { sample: 'sunday-start' });
+    // Straight to the hunt, the tiles turn into its squares (ui/to-sunday.ts). The rules first, a plain change.
+    const findThem = () => {
+      const to = real ?? { sample: 'sunday-start' as const };
+      if (rulesSeen()) toHunt(frame, () => nav.go('sunday-start', to)); else nav.go('sunday-rules', to);
+    };
 
     const frame = h('div', { class: 'frame poster sunday side tiled' },
       modeRow({ current: 'daily', go: (to) => goMode(nav, to, { day: real?.day }) }),

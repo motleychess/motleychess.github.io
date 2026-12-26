@@ -169,3 +169,37 @@ test('the pieces come down with one sound, and none when a tap ends it early', a
   await page.waitForTimeout(700);
   expect(await startsAfter(page, ended + 50), 'nothing after it ended').toBe(0);
 });
+
+test('the rest of the poster art goes in one step, never through a colour between it and the background', async ({ page }) => {
+  // Sky bands: orange and navy bands on light blue. Halfway through a fade the orange would be pink-grey.
+  await openDay(page, '2027-01-27T12:00:00');
+  await page.waitForTimeout(600);
+  const mixes = async (ms: number) => {
+    await page.evaluate((ms) => {
+      const w = window as unknown as { mine?: Animation[] };
+      if (!w.mine) {
+        const before = new Set(document.getAnimations());
+        [...document.querySelectorAll<HTMLButtonElement>('.actions button')].find((b) => b.textContent === 'Solve it')!.click();
+        w.mine = document.getAnimations().filter((a) => !before.has(a));
+        w.mine.forEach((a) => a.pause());
+      }
+      w.mine.forEach((a) => { a.currentTime = ms; });
+    }, ms);
+    await page.waitForTimeout(50);
+    const shot = (await page.screenshot()).toString('base64');
+    return page.evaluate(async (shot) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${shot}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data, mid = [0xc7, 0x96, 0x9b]; // orange and sky blue, half and half
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i]! - mid[0]!) + Math.abs(d[i + 1]! - mid[1]!) + Math.abs(d[i + 2]! - mid[2]!) < 30) n++;
+      return n;
+    }, shot);
+  };
+  for (const ms of [40, 60, 90, 119]) expect(await mixes(ms), `${ms} ms`).toBeLessThan(400);
+});
