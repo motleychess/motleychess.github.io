@@ -22,6 +22,7 @@ import { playTop } from '../ui/play';
 import { sounds } from '../ui/sounds';
 import { h } from '../ui/dom';
 import { stackButtons } from '../ui/sideways';
+import { toResult } from '../ui/to-result';
 import type { Nav, Screen } from '../router';
 import { dailySolved } from './daily-solved';
 
@@ -165,9 +166,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
       await board.slideIn(from, to);
       if (frame.isConnected) sounds.landed(to, before, st.board, false, 'mate');
       say(`${moveWords([from, to], piece)}. Checkmate.`);
-      await board.tip(st.board.indexOf('k'));
-      if (!frame.isConnected) return;
-      nav.replace('daily-solved', solvedParams(st, mem));
+      if (!(await toResult({ frame, board, at: to, piece: st.board[to]!, king: st.board.indexOf('k'), mateArt: true, change: () => nav.replace('daily-solved', solvedParams(st, mem)) }))) return;
       if (streakNow(undefined, mem) > streak) sounds.streak();
       return;
     }
@@ -223,9 +222,8 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
         : `${moveWords(m, piece)}${last ? '. Checkmate' : inCheck(next, false) ? ', check' : ''}.`);
       board0 = next;
     }
-    await board.tip(st.board.indexOf('k'));
-    if (!frame.isConnected) return;
-    nav.replace('daily-solved', solvedParams(r.state, mem));
+    const at = r.line.at(-1)![1];
+    await toResult({ frame, board, at, piece: st.board[at]!, king: st.board.indexOf('k'), mateArt: true, change: () => nav.replace('daily-solved', solvedParams(r.state, mem)) });
   }
 
   // Another tab may solve this day. When this one is looked at again, or the other tab saves, show the result.

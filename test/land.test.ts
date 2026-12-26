@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { between, centre, poseOf, quarters } from '../src/land';
+import { between, centre, clearAt, poseOf, quarters, tint, type Box } from '../src/land';
 
 const at = (a: number, b: number, c: number, d: number, e: number, f: number) => poseOf({ a, b, c, d, e, f });
 test('reads a place back from a matrix, mirrored or turned', () => {
@@ -41,4 +41,25 @@ test('a mirrored piece is never squashed: alike pieces face the last way at once
     }
     expect(Math.sign(n(between(from, to, t, undefined, undefined, 'half'))[3]!)).toBe(t < 0.5 ? -1 : 1);
   }
+});
+
+test('a piece much lighter or darker in the result changes colour while still small, others over most of the way', () => {
+  expect(tint(1, 12, false)).toEqual({ start: 0, length: 0.8 });
+  const big = tint(1, 12, true);
+  expect(big.start).toBe(0);
+  expect(big.length).toBeGreaterThanOrEqual(0.1);
+  expect(big.length).toBeLessThan(0.4);
+  expect(tint(1, 1.2, true).length).toBe(1); // never grows past 1.4 times: all the way
+});
+test('words wait for a piece passing over them, not for one that ends among them', () => {
+  const word: Box = [0, 100, 100, 140];
+  // Passes over the word until 400 ms, and ends clear of it.
+  const passing = { at: (ms: number): Box | null => (ms < 400 ? [0, 120, 50, 130] : null), end: [0, 0, 50, 50] as Box };
+  expect(clearAt([passing], [word], 300, 630)).toBe(400);
+  // Ends where it meets the word's box (the large piece between the words of the date row): no wait.
+  const staying = { at: (): Box | null => [0, 120, 50, 130], end: [0, 120, 50, 130] as Box };
+  expect(clearAt([staying], [word], 300, 630)).toBe(300);
+  // Never later than the end.
+  const always = { at: (): Box | null => [0, 120, 50, 130], end: [0, 0, 50, 50] as Box };
+  expect(clearAt([always], [word], 300, 630)).toBe(630);
 });

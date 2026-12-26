@@ -112,8 +112,21 @@ function fitNote(note: HTMLElement, smallFirst = false) {
 
 export interface Picture { art: SVGElement; box: ArtBox } // a <g> in poster coordinates, from box.top down to HEAD
 export const picture = ({ shapes, box }: ResultArt): Picture => ({ art: s('g', { 'aria-hidden': 'true', class: 'solved-pieces' }, ...shapes.map(drawShape)), box });
-export const matePicture = (piece: string, fill: string, king: string) => picture(mateArt(piece, fill, king));
+// The mating piece and the fallen king are marked for Land, which grows them from the board (ui/to-result.ts).
+export function matePicture(piece: string, fill: string, king: string): Picture {
+  const p = picture(mateArt(piece, fill, king)), [win, fallen] = p.art.children;
+  win?.setAttribute('data-land', 'win'); fallen?.setAttribute('data-land', 'king');
+  return p;
+}
 export const drawPicture = (yours: string, theirs: string, moves: number) => picture(drawArt(yours, theirs, moves));
+
+// Each result's note and art fit, for Land, which measures the screen in the same task as it is put up.
+const fits = new WeakMap<Element, () => void>();
+export function fitResultNow(root: ParentNode) {
+  const note = root.querySelector('.result-note'), art = root.querySelector('.solved-art');
+  if (note) fits.get(note)?.();
+  if (art) fits.get(art)?.();
+}
 
 export interface ResultOpts {
   row: HTMLElement; // a dateRow
@@ -133,7 +146,9 @@ export function resultFrame({ row, lines, ink, picture: p, note, actions, smallF
     const head = headline(lines, HEAD, ink) as SVGGElement;
     svg.append(p.art, head);
     if (p.box.tiles === TILES_H) held = ' tiled';
-    onResize(svg, () => fit(svg as SVGSVGElement, p.art as SVGGElement, head, row, p.box));
+    const fitArt = () => fit(svg as SVGSVGElement, p.art as SVGGElement, head, row, p.box);
+    onResize(svg, fitArt);
+    fits.set(svg, fitArt);
   } else {
     svg = p;
     held = svg.classList.contains('tiled') ? ' tiled' : '';
@@ -141,6 +156,7 @@ export function resultFrame({ row, lines, ink, picture: p, note, actions, smallF
   }
   const words = h('p', { class: 'result-note' }, ...note.flatMap((line, i) => (i ? [' ', h('br'), ...line] : line)));
   const measure = () => fitNote(words, smallFirst);
+  fits.set(words, measure);
   queueMicrotask(measure); // before the art is fitted to what the note leaves
   window.addEventListener('resize', measure); // it comes before anything is drawn or fitted again
   const frame = h('div', { class: 'frame solved side' + held },

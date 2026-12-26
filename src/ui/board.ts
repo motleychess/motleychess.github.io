@@ -38,6 +38,8 @@ export interface BoardView {
   slideOutAndBack(from: number, to: number): Promise<void>;
   // The king on `at` tips over.
   tip(at: number): Promise<void>;
+  // The silhouette of the piece on a square, for Land (ui/to-result.ts).
+  pieceAt(i: number): SVGPathElement | null;
   focus(i: number): void;
 }
 
@@ -129,6 +131,7 @@ export function createBoard(onPress: (i: number) => void, name = 'Board'): Board
         return hold ?? undefined;
       });
     },
+    pieceAt: (i) => cells[i]?.querySelector<SVGPathElement>('.piece path') ?? null,
     focus: grid.focus,
   };
 }

@@ -12,6 +12,7 @@ import { liveRegion } from './live';
 import { reducedMotion } from './motion';
 import { playTop } from './play';
 import { sounds } from './sounds';
+import { showsMate, toResult } from './to-result';
 import { ignoreRepeats, ignoreRepeatTap } from './taps';
 import type { Nav } from '../router';
 
@@ -125,10 +126,15 @@ export function gameBoard({ open, view, buttons, refused, endsOther, ringed: ope
     }
     const mate = game.end!.reason === 'mate';
     say(`${said}. ${mate ? `Checkmate. ${game.end!.result === 'won' ? 'You win' : 'You lose'}` : 'A draw. Nobody wins'}.`);
-    if (mate) await board.tip(game.board.indexOf(game.end!.result === 'won' ? 'k' : 'K'));
-    else await wait(TIP);
-    if (!frame.isConnected) return;
-    nav.replace(result.name, result.params);
+    const change = () => nav.replace(result.name, result.params);
+    if (mate) {
+      const king = game.board.indexOf(game.end!.result === 'won' ? 'k' : 'K');
+      if (!(await toResult({ frame, board, at: move[1], piece: game.board[move[1]]!, king, mateArt: showsMate(result.name), change }))) return;
+    } else {
+      await wait(TIP);
+      if (!frame.isConnected) return;
+      change();
+    }
     sounds.result(outcome(result.name, game.end!.result));
   }
 
