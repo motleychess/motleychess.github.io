@@ -395,12 +395,12 @@ test('Leave for now while the board is still landing, then Carry on: one layer a
   expect(errors).toEqual([]);
 });
 
-// ---- Bugs found ----
+// ---- Bugs found, now fixed ----
 
-// The Run lost by their mate: Back or a reload in the wait before the result skips "Fell at five" and opens a fresh
+// The Run lost by their mate: Back or a reload in the wait before the result skipped "Fell at five" and opened a fresh
 // "Round one". The same during a winning move leads to "Take one" (run.e2e.ts), and Leave for now leads to "Fell at five".
-// Not caused by Land: it happens with reduced motion too.
-for (const how of ['goBack', 'reload'] as const) test(`BUG: The Run lost by mate, ${how} in the wait still shows "Fell at five"`, async ({ page }) => {
+// Fixed by keeping the ended run until run-end shows (src/game/run.ts runHome, runEndShown).
+for (const how of ['goBack', 'reload'] as const) test(`The Run lost by mate, ${how} in the wait still shows "Fell at five"`, async ({ page }) => {
   await start(page, record(savedRun(ROUNDS.lose)));
   await openRound(page);
   await move(page, ROUNDS.lose.last);
@@ -411,10 +411,10 @@ for (const how of ['goBack', 'reload'] as const) test(`BUG: The Run lost by mate
   await expect(headline(page)).toHaveAccessibleName(/Fell at five/);
 });
 
-// Beat: Back in the wait after the mating move, then Forward, reopens the same deal as a new game at move 1 (with Undo),
-// and the result is never shown. Back and Forward after the result has shown open "Won in 2", and the Daily does that too.
-// Not caused by Land: it happens with reduced motion too.
-test('BUG: Beat, Back then Forward in the wait opens the result, not a new game of the same deal', async ({ page }) => {
+// Beat: Back in the wait after the mating move, then Forward, reopened the same deal as a new game at move 1 (with Undo),
+// and the result never showed. Back and Forward after the result has shown open "Won in 2", and the Daily does that too.
+// Fixed by keeping how the game ended until its result shows (src/game/beat.ts endedRoute, resultShown).
+test('Beat, Back then Forward in the wait opens the result, not a new game of the same deal', async ({ page }) => {
   await resume(page, GAMES.win);
   await move(page, GAMES.win.last);
   await page.waitForTimeout(200);

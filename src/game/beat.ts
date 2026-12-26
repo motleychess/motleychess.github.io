@@ -4,11 +4,11 @@
 // (inProgress), so a poster reached with Back is never out of date. A deal marked `sample` keeps its game in memory.
 import { dealOfTheDay, headline, LOOKS, PALETTES } from '../../kit/src/poster.js';
 import type { Route } from '../router';
-import { createStore, store, type Store } from '../store';
+import { createStore, store, type Saved, type Store } from '../store';
 import { styleOfDay, today, type LookName, type Piece, type Style } from './daily';
 import {
   answer, checkOn, lastMove, lastPiece, multiplier, newGame, play, points, reroll, rerollDay, restore, save, ticket,
-  type Game, type SavedGame,
+  type End, type Game, type SavedGame,
 } from './game';
 import { decodeDare, encodeDare, LINK_VERSION } from './link';
 import { lostKing, lostPalette, themIsBg, wonPalette } from './palettes';
@@ -81,6 +81,9 @@ export const freshDeal = (seed = Math.floor(Math.random() * 2 ** 32)): Deal => f
 // --- The saved game ------------------------------------------------------------------------
 
 interface Session { game: SavedGame; deal: Deal; dare?: Dare }
+// A game that has ended is kept, as how it ended, until its result has shown (resultShown). So a board opened for it
+// again, by Forward after a Back in the wait before the result, goes to the result (endedRoute), not a new game.
+interface Ended { deal: Deal; dare?: Dare; end: { result: End['result']; piece: End['piece']; moves: number } }
 
 let scratch: Store | null = null; // for samples, in memory only
 const keep = (deal: Deal, s: Store) => (deal.sample ? (scratch ??= createStore(null)) : s);
@@ -108,12 +111,32 @@ export function inProgress({ deal, dare }: Table, s: Store = store()): Game | nu
   return m && m.deal.armies === deal.armies && m.dare?.name === dare?.name && m.dare?.moves === dare?.moves ? m.game : null;
 }
 
-// Saves after a move, a reply or an undo. A game that has ended is forgotten, and a win keeps its best count.
+// Saves after a move, a reply or an undo. A game that has ended is kept only as how it ended, until its result shows,
+// and a win keeps its best count.
 export function saveMatch(game: Game, { deal, dare }: Table, s: Store = store()): void {
   keep(deal, s).update((d) => {
-    d.beat.game = game.end ? null : { game: save(game), deal, ...(dare ? { dare } : {}) } satisfies Session;
+    const { end } = game, also = dare ? { dare } : {};
+    d.beat.game = end ? { deal, ...also, end: { result: end.result, piece: end.piece, moves: game.moves } } satisfies Ended : { game: save(game), deal, ...also } satisfies Session;
     if (game.end?.result === 'won') d.beat.best[deal.armies] = Math.min(game.moves, d.beat.best[deal.armies] ?? Infinity);
   });
+}
+
+// The result of the game on this table that has ended, while that result has not shown yet; otherwise null.
+export const endedRoute = (t: Table, s: Store = store()) => endedIn(keep(t.deal, s).get(), t);
+function endedIn(record: Pick<Saved, 'beat'>, t: Table): { name: ResultName; params: Result } | null {
+  const raw = record.beat.game as Partial<Ended> | null;
+  if (typeof raw !== 'object' || raw === null || typeof raw.end !== 'object' || raw.end === null) return null;
+  const { result, piece, moves } = raw.end as Partial<Record<keyof Ended['end'], unknown>>;
+  if (raw.deal?.armies !== t.deal.armies || (raw.dare === undefined ? !!t.dare : !isDare(raw.dare) || raw.dare.name !== t.dare?.name || raw.dare.moves !== t.dare.moves)) return null;
+  if (!(result === 'won' || result === 'lost' || result === 'draw') || !Number.isInteger(moves) || (moves as number) < 1) return null;
+  if (result === 'draw' ? piece !== null : !(typeof piece === 'string' && /^[qrbnpk]$/.test(piece))) return null;
+  return routeOf({ result, piece: piece as End['piece'] }, moves as number, t);
+}
+
+// The result of the game on this table has shown: the game is forgotten, so its board starts a new one.
+export function resultShown(t: Table, s: Store = store()): void {
+  const at = keep(t.deal, s);
+  if (endedRoute(t, at)) at.update((d) => { if (endedIn(d, t)) d.beat.game = null; });
 }
 
 // The game on this board: the one in progress, or a new one. Undo is off when answering a dare.
@@ -254,10 +277,13 @@ export interface Result { deal: Deal; dare?: Dare; moves: number; piece: Piece |
 // The screen a finished game leads to. A dare that is lost or drawn on the board gets the usual poster.
 export function resultRoute(g: Game, t: Table): { name: ResultName; params: Result } {
   if (!g.end) throw new Error('Not finished');
-  const { result, piece } = g.end, params = { ...table(t), moves: g.moves, piece };
+  return routeOf(g.end, g.moves, t);
+}
+function routeOf({ result, piece }: Pick<End, 'result' | 'piece'>, moves: number, t: Table): { name: ResultName; params: Result } {
+  const params = { ...table(t), moves, piece };
   if (result !== 'won') return { name: result === 'lost' ? 'beat-lost' : 'beat-draw', params };
   if (!t.dare) return { name: 'beat-won', params };
-  const gap = t.dare.moves - g.moves;
+  const gap = t.dare.moves - moves;
   return { name: gap > 0 ? 'dare-won' : gap ? 'dare-lost' : 'dare-even', params };
 }
 

@@ -31,6 +31,9 @@ export interface Run {
   game: Game | null; // null once the round is won: time to take one
 }
 type SavedRun = Omit<Run, 'game'> & { v: 1; game: SavedGame | null };
+// A run lost on the board, kept in place of the run until its result has shown (runEndShown), so that Back or a
+// reload in the wait before it still leads there (runHome).
+interface SavedEnd { v: 1; end: RunEnd }
 
 // --- Armies --------------------------------------------------------------------------------
 
@@ -159,6 +162,23 @@ function keep(at: RunAt | undefined, s: Store): Store {
   return mine;
 }
 
+// The ended run in this record whose result has not shown yet, or null. Anything damaged counts as none.
+function readEnd(record: Pick<Saved, 'run'>): RunEnd | null {
+  const raw = record.run.current as Partial<SavedEnd> | null;
+  if (typeof raw !== 'object' || raw === null || raw.v !== 1 || typeof raw.end !== 'object' || raw.end === null) return null;
+  const { look, round, score, best, piece, left, moves } = raw.end as Partial<Record<keyof RunEnd, unknown>>;
+  const whole = (n: unknown, least: number) => Number.isInteger(n) && (n as number) >= least;
+  const l = look as Partial<Look> | null | undefined, kept = left as { piece?: unknown; n?: unknown } | null;
+  if (!l || typeof l !== 'object' || !Number.isInteger(l.paletteIndex) || !PALETTES[l.paletteIndex!] || typeof l.flip !== 'boolean') return null;
+  if (!whole(round, 1) || !whole(score, 0) || !whole(best, round as number) || !whole(moves, 0)) return null;
+  if (piece !== null && !(typeof piece === 'string' && /^[qrbnpk]$/.test(piece))) return null;
+  if (kept !== null && !(typeof kept === 'object' && typeof kept.piece === 'string' && /^[qrbnp]$/.test(kept.piece) && whole(kept.n, 1))) return null;
+  return {
+    look: { paletteIndex: l.paletteIndex!, flip: l.flip, low: false, art: artOf({ art: l.art }) }, round: round as number, score: score as number,
+    best: best as number, piece: piece as RunEnd['piece'], left: kept && { piece: kept.piece as Piece, n: kept.n as number }, moves: moves as number,
+  };
+}
+
 const placeOf = ({ seed, round }: Pick<Run, 'seed' | 'round'>, at?: RunAt): RunAt => ({ seed, round, ...(at?.sample ? { sample: true } : {}) });
 
 // The run, for a screen that opens on this place. Null when the run is somewhere else by now, or over: go to runHome(at).
@@ -167,10 +187,13 @@ export function runAt(screen: RunScreen, at: RunAt, s: Store = store()): Run | n
   return run && run.seed === at.seed && run.round === at.round && !run.game === (screen === 'run-pick') ? run : null;
 }
 
-// Where the run stands: its poster or "Take one". With no run it deals one and saves it at once. For the Run tab and
+// Where the run stands: its poster, "Take one", or run-end for a run lost whose result has not shown yet (Back or a
+// reload in the wait before it). With no run it deals one and saves it at once. For the Run tab and
 // "New run" (without `at`), and for a screen that finds its stage over (with its own params, so a sample stays a sample).
 export function runHome(at?: RunAt, s: Store = store(), seed = Math.floor(Math.random() * 2 ** 32)): Route {
   const mine = keep(at, s);
+  const end = readEnd(mine.get());
+  if (end) return { name: 'run-end', params: end }; // lost, and the result has not shown yet
   let run = read(mine.get());
   if (!run) {
     const dealt = firstRound(seed);
@@ -193,8 +216,10 @@ export function saveRun(run: Run, game: Game, at: RunAt, s: Store = store()): bo
     const now = d.run.current as Partial<SavedRun> | null;
     saved = now?.seed === run.seed && now.round === run.round && !!now.game;
     if (!saved) return;
-    d.run.current = game.end && !won ? null : next;
-    if (!d.run.current) d.run.best = Math.max(d.run.best, run.round);
+    if (game.end && !won) {
+      d.run.best = Math.max(d.run.best, run.round);
+      d.run.current = at.sample ? null : ({ v: 1, end: endOf(run, game, d.run.best) } satisfies SavedEnd);
+    } else d.run.current = next;
   });
   return saved;
 }
@@ -221,12 +246,22 @@ export interface RunEnd {
   resigned?: true; // the player gave up: their king stands over yours
 }
 
+function endOf(run: Run, game: Game, best: number): RunEnd {
+  const left = yours(game.board);
+  return { look: run.look, round: run.round, score: run.score, best, piece: game.end!.piece, left: left ? featured(left) : null, moves: game.moves };
+}
+
 // For match.ts: where a round that has just ended (and is saved) leads.
 export function runResult(run: Run, game: Game, at: RunAt, s: Store = store()): Route {
   if (!game.end) throw new Error('Not finished');
   if (game.end.result === 'won') return { name: 'run-pick', params: placeOf(run, at) };
-  const left = yours(game.board), best = Math.max(run.round, keep(at, s).get().run.best);
-  return { name: 'run-end', params: { look: run.look, round: run.round, score: run.score, best, piece: game.end.piece, left: left ? featured(left) : null, moves: game.moves } satisfies RunEnd };
+  return { name: 'run-end', params: endOf(run, game, Math.max(run.round, keep(at, s).get().run.best)) };
+}
+
+// run-end has shown this result: the ended run is forgotten, so the Run tab and "New run" deal a new one.
+export function runEndShown(p: RunEnd, s: Store = store()): void {
+  const shown = JSON.stringify(readEnd({ run: { current: { v: 1, end: p }, best: 0 } }));
+  if (JSON.stringify(readEnd(s.get())) === shown) s.update((d) => { if (JSON.stringify(readEnd(d)) === shown) d.run.current = null; });
 }
 
 // Resign: the round counts as lost, and the run ends there as after any loss, with its best round saved. Null, and

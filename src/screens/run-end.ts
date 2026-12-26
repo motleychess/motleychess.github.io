@@ -1,5 +1,5 @@
 // How a run ended: "Fell at seven", with the piece that gave mate or the two kings of a draw.
-import { endView, runHome, SAMPLES, type RunEnd } from '../game/run';
+import { endView, runEndShown, runHome, SAMPLES, type RunEnd } from '../game/run';
 import { runCard } from '../game/share';
 import { applyTheme } from '../ui/theme';
 import { button, buttonRow } from '../ui/controls';
@@ -13,6 +13,7 @@ export const runEnd: Screen<RunEnd> = {
   sample: () => SAMPLES['run-end'],
   title: (p) => endView(p).lines.join(' '),
   render(p, nav) {
+    runEndShown(p); // the run is over: from here the Run tab deals a new one
     const v = endView(p), P = v.style.palette;
     applyTheme(P);
     const share = shareButton(runCard(v, location.href), 'second');

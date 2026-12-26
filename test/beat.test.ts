@@ -3,8 +3,8 @@ import headlines from '../kit/data/headlines.json';
 import { allMoves } from '../kit/src/chess.js';
 import { dealOfTheDay, LOOKS, PALETTES } from '../kit/src/poster.js';
 import {
-  beatHome, boardOf, boardRoute, boardView, brokenView, cleanName, dareMessage, dealOfDay, endMatch, endsGame, featured, freshDeal, inProgress,
-  linkRoute, nextDeal, posterRoute, posterView, resultRoute, resultView, sampleBoard, SAMPLES, savedMatch, saveMatch, sheetView, styleOf,
+  beatHome, boardOf, boardRoute, boardView, brokenView, cleanName, dareMessage, dealOfDay, endedRoute, endMatch, endsGame, featured, freshDeal, inProgress,
+  linkRoute, nextDeal, openGame, posterRoute, posterView, resultRoute, resultShown, resultView, sampleBoard, SAMPLES, savedMatch, saveMatch, sheetView, styleOf,
   type Dare, type Deal, type Result, type ResultName, type Table,
 } from '../src/game/beat';
 import { FIRST_DAY, styleOfDay } from '../src/game/daily';
@@ -181,11 +181,45 @@ describe('the game in progress', () => {
     s.update((d) => { delete (d.beat.game as Old).deal.look.tiles; });
     expect(savedMatch(s)).toEqual({ game: match.game, deal: { ...deal, look: { ...deal.look, art: 'stripes' } } });
   });
-  test('a finished game is forgotten, and the best win on each deal is kept', () => {
+  test('a finished game is forgotten once its result has shown, and the best win on each deal is kept', () => {
     const s = memory();
     saveMatch(play(newGame(boardOf(deal)), ...(allMoves(boardOf(deal), true)[0] as Move)), { deal }, s);
-    for (const [moves, result] of [[30, 'won'], [24, 'won'], [26, 'won'], [3, 'lost'], [5, 'draw']] as const) saveMatch(over(moves, result), { deal }, s);
+    for (const [moves, result] of [[30, 'won'], [24, 'won'], [26, 'won'], [3, 'lost'], [5, 'draw']] as const) saveMatch(over(moves, result, result === 'draw' ? null : 'q'), { deal }, s);
+    expect(savedMatch(s)).toBeNull();
+    resultShown({ deal }, s);
     expect(s.get().beat).toEqual({ game: null, best: { [deal.armies]: 24 } });
+  });
+  // e2e land-mate-playtest: Back then Forward between the mate and "Won in 2" must open "Won in 2", not a new game.
+  test('a board opened for a game that has ended leads to its result until that has shown', () => {
+    const b = storage(), s = createStore(b), dare = { deal, dare: SAM };
+    for (const [t, moves, result] of [[{ deal }, 2, 'won'], [{ deal }, 7, 'lost'], [{ deal }, 9, 'draw'], [dare, 20, 'won'], [dare, 24, 'won'], [dare, 30, 'won'], [dare, 5, 'lost']] as const) {
+      const g = over(moves, result, result === 'draw' ? null : 'q');
+      saveMatch(g, t, s);
+      const to = resultRoute(g, t), again = createStore(b);
+      expect(endedRoute(t, again)).toEqual(to);
+      expect(endedRoute(t === dare ? { deal } : dare, again)).toBeNull(); // only on its own table
+      expect(endedRoute({ ...t, dare: { ...SAM, moves: 23 } }, again)).toBeNull();
+      expect(endedRoute({ deal: freshDeal(7) }, again)).toBeNull();
+      expect([inProgress(t, again), savedMatch(again), endsGame(t, 'next', again), endsGame({ deal: freshDeal(7) }, 'move', again)]).toEqual([null, null, false, false]);
+      expect(openGame(t, again).moves).toBe(0);
+      resultShown(t === dare ? { deal } : dare, again); // another table: changes nothing
+      expect(endedRoute(t, again)).toEqual(to);
+      resultShown(t, again);
+      expect([endedRoute(t, again), again.get().beat.game]).toEqual([null, null]);
+    }
+  });
+  test('a damaged ended game counts as none', () => {
+    const s = memory();
+    saveMatch(over(2, 'won'), { deal }, s);
+    const good = s.get().beat.game as { end: object };
+    for (const end of [null, 5, { ...good.end, result: 'x' }, { ...good.end, moves: 0 }, { ...good.end, moves: 1.5 }, { ...good.end, piece: 'x' }, { result: 'draw', piece: 'q', moves: 3 }]) {
+      const u = memory();
+      u.update((d) => { d.beat.game = { ...good, end }; });
+      expect(endedRoute({ deal }, u), JSON.stringify(end)).toBeNull();
+    }
+    const u = memory();
+    u.update((d) => { d.beat.game = { ...good, dare: { name: 'Sam', moves: 0 } }; });
+    expect(endedRoute({ deal, dare: { name: 'Sam', moves: 0 } }, u)).toBeNull();
   });
   test('the site still works when storage is blocked', () => {
     const no = () => { throw new Error('SecurityError'); }, s = createStore({ getItem: no, setItem: no });

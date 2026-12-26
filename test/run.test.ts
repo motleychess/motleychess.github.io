@@ -7,7 +7,7 @@ import { answer, newGame, play, points, reroll, startBoard, targets, ticket, typ
 import { createMatch, type Happened } from '../src/game/match';
 import type { Cell, Move } from '../src/game/puzzle';
 import {
-  boardRoute, endView, offerOf, pickView, resignRun, roundView, runAt, runBoardView, runHome, runResult, SAMPLES, saveRun, takeOne, theirPoints,
+  boardRoute, endView, offerOf, pickView, resignRun, roundView, runAt, runBoardView, runEndShown, runHome, runResult, SAMPLES, saveRun, takeOne, theirPoints,
   type Run, type RunAt, type RunEnd,
 } from '../src/game/run';
 import { runCard } from '../src/game/share';
@@ -91,6 +91,8 @@ describe('the rounds', () => {
         const to = runResult(run, end, at, s);
         if (stop) {
           expect(to).toMatchObject({ name: 'run-end', params: { round, score, best: round } });
+          expect(s.get().run).toEqual({ current: { v: 1, end: to.params }, best: round });
+          runEndShown(to.params as RunEnd, s);
           expect(s.get().run).toEqual({ current: null, best: round });
           reached.push(round);
           break;
@@ -179,7 +181,9 @@ describe('the rounds', () => {
     expect(finish(at, s, 'draw')).toMatchObject({ params: { best: 9 } });
     const next = takeOne(won(s, 'qrr', 11), null, s).params as RunAt;
     expect(s.get().run.best).toBe(9);
-    expect(finish(next, s, 'lost')).toMatchObject({ params: { best: 12 } });
+    const to = finish(next, s, 'lost');
+    expect(to).toMatchObject({ params: { best: 12 } });
+    runEndShown(to.params as RunEnd, s);
     expect(s.get().run).toEqual({ current: null, best: 12 });
   });
 });
@@ -267,13 +271,14 @@ describe('saving', () => {
       at = to.params as RunAt;
     }
   });
-  test('a win and "Take one" are one write, and so are the end of a run and its removal', () => {
+  test('a win and "Take one" are one write, and so are the end of a run and its best round', () => {
     for (const result of ['won', 'lost', 'draw'] as const) {
       const b = storage(), s = createStore(b), at = deal(s, 2), write = vi.spyOn(b, 'setItem');
-      finish(at, s, result);
+      const to = finish(at, s, result);
       expect(write).toHaveBeenCalledTimes(1);
       const { run } = JSON.parse(b.m.get(KEY)!);
-      expect(result === 'won' ? run.current.game === null && run.best === 0 : run.current === null && run.best === 1).toBe(true);
+      if (result === 'won') expect([run.current.game, run.best]).toEqual([null, 0]);
+      else expect(run).toEqual({ current: { v: 1, end: to.params }, best: 1 });
     }
   });
   test('the match says when the round ends, and where to go', async () => {
@@ -345,16 +350,42 @@ describe('saving', () => {
     same(() => expect(takeOne(at, null, s)).toEqual(two));
     same(() => expect(board1.match.play(...first(board1.match.game))).toBe(false));
     expect(() => table(at, s)).toThrow();
-    finish(two.params as RunAt, s, 'lost');
+    const end = finish(two.params as RunAt, s, 'lost');
     same(() => expect(board1.match.play(...first(board1.match.game))).toBe(false));
     same(() => expect(runAt('run-pick', at, s)).toBeNull());
+    runEndShown(end.params as RunEnd, s);
     expect(runHome(at, s, 10)).toEqual({ name: 'run-start', params: { seed: 10, round: 1 } });
   });
   test('"New run" on an old result never throws away a run in progress', () => {
     const s = memory(), at = deal(s, 1);
     expect(runHome(undefined, s, 2)).toEqual({ name: 'run-start', params: at });
-    finish(at, s, 'lost');
+    runEndShown(finish(at, s, 'lost').params as RunEnd, s);
     expect(runHome(undefined, s, 2)).toEqual({ name: 'run-start', params: { seed: 2, round: 1 } });
+  });
+  // e2e land-mate-playtest: Back or a reload between their mate and "Fell at five" must still show "Fell at five".
+  test('a run lost on the board leads to its run end until that has shown, then a new run is dealt', () => {
+    for (const result of ['lost', 'draw'] as const) {
+      const b = storage(), s = createStore(b), at = deal(s, 3), to = finish(at, s, result);
+      expect(to.name).toBe('run-end');
+      const again = createStore(b); // as after a reload
+      expect(runHome(undefined, again, 4)).toEqual(to); // the Run tab
+      expect(runHome(at, again, 4)).toEqual(to); // the round's poster, after Back
+      for (const name of ['run-start', 'run-board', 'run-pick'] as const) expect(runAt(name, at, again)).toBeNull();
+      expect(resignRun(at, again)).toBeNull();
+      runEndShown({ ...(to.params as RunEnd), round: 9 }, again); // another result: changes nothing
+      expect(runHome(undefined, again, 4)).toEqual(to);
+      runEndShown(structuredClone(to.params as RunEnd), again); // as it comes back from history
+      expect(again.get().run).toEqual({ current: null, best: 1 });
+      expect(runHome(undefined, again, 4)).toEqual({ name: 'run-start', params: { seed: 4, round: 1 } });
+    }
+  });
+  test('a damaged ended run counts as none', () => {
+    const s = memory(), to = finish(deal(s, 3), s, 'lost'), end = to.params as RunEnd;
+    for (const bad of [{ ...end, round: 0 }, { ...end, best: 0 }, { ...end, look: { paletteIndex: 99, flip: true } }, { ...end, piece: 'x' }, { ...end, left: { piece: 'k', n: 1 } }, { ...end, moves: -1 }, null, 5]) {
+      const u = memory();
+      u.update((d) => { d.run.current = { v: 1, end: bad }; });
+      expect(runHome(undefined, u, 8), JSON.stringify(bad)).toEqual({ name: 'run-start', params: { seed: 8, round: 1 } });
+    }
   });
 });
 
