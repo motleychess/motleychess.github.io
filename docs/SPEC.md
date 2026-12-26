@@ -193,7 +193,7 @@ Six tiles fill the screen, one for each letter of Motley, in the wordmark’s co
 
 - **It plays once per opening.** Moving between modes, or coming back to a page that is still open, does not play it again.
 - **No matching tile:** the tiles are Cobalt, Yellow, Vermilion, Green, Pink and Black. For every other set (Violet, Sky, Paper, Lilac, Mint, Maroon, Peach, Lemon, Ice, Olive, Rust, Plum, Hero, Gamma, Villain, Armour, Blockbuster, Neon and Noir), the black tile changes to the day’s colour first. On Sundays the black tile takes over as it is. A dare uses its own colours.
-- **Not ready in time:** letters and pieces keep swapping. After 8 seconds a line appears: "Still dealing. Your connection is slow." It always leaves on the pieces, never on the letters.
+- **Not ready in time:** letters and pieces keep swapping. After 8 seconds a line appears below the tiles, which make room for it: "Still dealing. Your connection is slow." It always leaves on the pieces, never on the letters.
 - **Failed:** "The deal didn’t arrive. Check your connection." with a Try again button.
 - **Wide screens:** three tiles across and two down.
 - **Reduced motion:** the name shows without moving, then the poster.
@@ -378,9 +378,19 @@ Some earlier design sketches mark selected squares in solid orange. Ignore those
 | New poster, except the first after loading | Pieces slide in one by one from the back, front piece last | 450 ms in total |
 | Move | Piece slides to its square | 160 ms |
 | Opponent | Wait before replying, so the move is noticed | 500 ms |
-| Checkmate | King tips over, then the result poster cuts in | 600 ms |
+| Checkmate | The Land transition to the result (below). With reduced motion: king tips over, then the result poster cuts in | 600 ms |
 
 When the device asks for reduced motion, everything appears in place at once.
+
+**Transitions.** One transition, called **Land**, at the moments that matter. Everything else keeps its quick change.
+
+- **Poster to board** (Daily, Beat my deal, a dare, The Run). The poster's own pieces shrink and drop onto their real squares, front piece first, since the picture is a count of the real army. The poster's words fade out; its art and the box of its filled button go in one step at 120 ms. The squares change colour in one step, corner to corner, from 120 ms; then the other pieces and the large piece above the board come in. Words and buttons arrive at 380 ms, or once no piece is crossing them (about 0.5 s held sideways). About 0.65 seconds; after a reroll or a replay of the same board, half that. A resumed day whose counts differ changes plainly.
+- **Checkmate to result.** 450 ms after the mating move lands, the piece that gave mate grows from its square into the result, and the king falls from his, once. The board's other pieces fade, then its squares go in one step on the reversed wave. On a loss the background changes in one step at 200 ms, once the large piece has slid off. Words arrive at 300 ms, or once the moving pieces have passed them: about 0.65 seconds for a win, 0.76 for a loss. Losses work the same way, with their piece and your king.
+- **Sundays.** Tile by tile, what is on the poster's nine tiles shrinks onto its foot and each tile turns dark (#2b2b32) in one step. Then all 36 squares move together into the hunt, all alike, so nothing shows where a piece is hiding, and take their colours as they land. When solved, the squares gather back into the nine tiles, now lit. About 0.65 seconds each way.
+- **Colours change in one step, never through an in-between colour.** A piece that changes colour does so while small. Filled button boxes leave and arrive in one step, when their label is half shown.
+- **It never makes anyone wait.** The real screen is underneath and works at once. The first tap or key press ends the animation and still counts. Turning the phone, or a change of width, ends it.
+- **Reduced motion** gets a plain change of screen.
+- **Not used** between moves, for mode changes, the wall, help or the Sunday rules, or for results without a mating piece, such as a draw, a dare's result or a won Run round: those change as before.
 
 **Accessibility**
 
