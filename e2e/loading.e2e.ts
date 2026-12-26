@@ -299,6 +299,45 @@ test('the message stands on the site\'s margins, and in one row on a phone held 
   expect(Math.abs((words[0]! + words[2]!) / 2 - (top! + foot!) / 2)).toBeLessThan(1.5);
 });
 
+/** The message's box and the lowest edge of the tiles, letters and pieces. */
+const boxes = (page: Page) => page.evaluate(() => {
+  const say = document.querySelector('#loading .say')!.getBoundingClientRect();
+  const art = [...document.querySelectorAll('#loading .t')].map((t) => t.getBoundingClientRect());
+  return { sayTop: say.top, sayBottom: say.bottom, artBottom: Math.max(...art.map((a) => a.bottom)), height: innerHeight };
+});
+const SIZES = [[390, 844], [844, 390], [1280, 800], [568, 320]] as const;
+
+test('after 8 seconds the slow line stands below the tiles, never over them, upright, sideways and wide', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.route(SCRIPT, () => { /* held */ });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.getByText('Still dealing. Your connection is slow.')).toBeVisible({ timeout: 12_000 });
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(100);
+    const b = await boxes(page);
+    expect(b.artBottom, `${width} x ${height}`).toBeLessThanOrEqual(b.sayTop + 0.5);
+    expect(b.sayBottom, `${width} x ${height}: on the screen`).toBeCloseTo(b.height, 0);
+  }
+});
+
+test('the failure message stands below the tiles too, in the same place, Try again where buttons go', async ({ page }) => {
+  await page.route(SCRIPT, (r) => r.abort());
+  await page.goto('/');
+  await expect(button(page, 'Try again')).toBeVisible();
+  await expect(page.locator('#loading .t.in')).toHaveCount(6); // the tiles still deal in behind the message
+  await page.waitForTimeout(400);
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(100);
+    const b = await boxes(page);
+    expect(b.artBottom, `${width} x ${height}`).toBeLessThanOrEqual(b.sayTop + 0.5);
+    expect(b.sayBottom, `${width} x ${height}: on the screen`).toBeCloseTo(b.height, 0);
+    const t = (await button(page, 'Try again').boundingBox())!;
+    expect(t.y, `${width} x ${height}: Try again below the tiles`).toBeGreaterThanOrEqual(b.artBottom);
+  }
+});
+
 // Everything six times slower, so that pictures can be taken between the colour filling the screen and the poster at rest.
 for (const [width, height] of [[390, 844], [1280, 1000], [844, 390]] as const) { // 1280 x 1000: a desktop window high enough to stay upright
   test(`nothing flashes between the colour and the first screen at ${width} x ${height}`, async ({ page, context }) => {

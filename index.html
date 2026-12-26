@@ -32,7 +32,7 @@ html { background: #111114; }
 #loading .turned .l { transform: translateY(-115%); }
 #loading .turned .p { transform: none; }
 #loading .wipe { position: absolute; }
-/* The message stands on the site's own margins: 18 px from the sides, or a column of 394, with the button where the poster's is. */
+/* The message stands below the tiles (fit() makes room for it), on the site's own margins: 18 px from the sides, or a column of 394, with the button where the poster's is. */
 #loading .say { --side: calc(50% - 197px); position: absolute; left: 0; right: 0; bottom: 0; padding: 22px max(18px, env(safe-area-inset-right) + 4px, var(--side)) calc(28px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left) + 4px, var(--side)); background: #ffffff; color: #111114; font: 600 19px/24px system-ui, sans-serif; text-wrap: balance; }
 #loading .say[hidden] { display: none; }
 #loading button { display: block; width: 100%; height: 58px; margin-top: 16px; padding: 0; border: 0; border-radius: 0; background: #111114; color: #ffffff; font: inherit; font-weight: 800; font-size: 19px; cursor: pointer; }
@@ -92,7 +92,10 @@ window.motleyLoading = (function () {
     return out.join(' ') + ' 1fr';
   }
   function fit() {
-    var wide = matchMedia('(min-aspect-ratio: 1/1)').matches, w = box.clientWidth, h = box.clientHeight, cols = wide ? 3 : 2, rows = wide ? 2 : 3;
+    // A message stands below the tiles, never over them: they make room for it.
+    var under = say.hidden ? 0 : say.offsetHeight;
+    box.style.paddingBottom = under ? under + 'px' : '';
+    var wide = matchMedia('(min-aspect-ratio: 1/1)').matches, w = box.clientWidth, h = box.clientHeight - under, cols = wide ? 3 : 2, rows = wide ? 2 : 3;
     box.style.gridTemplate = cuts(h, rows) + ' / ' + cuts(w, cols);
     // The knight stands in the middle by its foot, as on the posters. Where that leaves its nose less than 10 px, its back
     // stands on the side of the screen.
@@ -145,11 +148,11 @@ window.motleyLoading = (function () {
   function tell(text) {
     // Archivo only if it is already here; a font on its way would leave the line blank.
     if (document.fonts) document.fonts.forEach(function (f) { if (/Archivo/.test(f.family) && f.status === 'loaded') say.style.fontFamily = 'Archivo, system-ui'; });
-    say.hidden = false; say.textContent = text;
+    say.hidden = false; say.textContent = text; fit();
   }
   function finish() {
     if (done || failed) return over;
-    ready = true; clearTimeout(slow); say.hidden = true;
+    ready = true; clearTimeout(slow); if (!say.hidden) { say.hidden = true; fit(); }
     if (bar && !still) bar.content = '#111114'; // the browser's bar changes with the tiles, not before
     return over;
   }
@@ -158,7 +161,7 @@ window.motleyLoading = (function () {
     failed = true; clearTimeout(slow);
     box.removeAttribute('role'); box.removeAttribute('aria-label'); say.setAttribute('role', 'alert');
     tell('The deal didn\u2019t arrive. Check your connection.');
-    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; say.appendChild(b);
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; say.appendChild(b); fit();
   }
 
   var slow = setTimeout(function () { tell('Still dealing. Your connection is slow.'); }, 8000);
