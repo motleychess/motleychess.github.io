@@ -153,8 +153,7 @@ window.motleyLoading = (function () {
   function finish() {
     if (done || failed) return over;
     ready = true; clearTimeout(slow);
-    // Only the line goes: its room stays, so the tiles do not move and the colour fills from the tile as it stands.
-    say.style.visibility = 'hidden';
+    // The line stays, with its band, until the colour covers it: the tiles do not move, and no dark strip is left.
     if (bar && !still) bar.content = '#111114'; // the browser's bar changes with the tiles, not before
     return over;
   }

@@ -370,6 +370,8 @@ export function growToResult(o: { stage: HTMLElement; held: ReturnType<typeof ho
   squares.forEach((s, i) => {
     parts.push(s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: gone(i), easing: 'steps(1, end)', fill: 'both' }));
     [...s.children].forEach((e) => parts.push(move(e, [{ opacity: 1 }, { opacity: 0 }], first - 120, 120, 'ease-in-out')));
+    // The last move's ring goes with the pieces, so none stays on an emptied square.
+    parts.push(s.animate([{ opacity: 1 }, { opacity: 0 }], { pseudoElement: '::after', duration: first - 120, delay: 120, easing: 'ease-in-out', fill: 'both' }));
   });
   if (o.peek) {
     box.append(o.peek);
