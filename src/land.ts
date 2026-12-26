@@ -157,21 +157,24 @@ const filled = (e: Element) => e instanceof HTMLElement && !/^(transparent|rgba\
 const clear = (c: string) => c.replace(/^rgba?\(([^,]+),([^,]+),([^,)]+).*$/, 'rgba($1,$2,$3, 0)');
 // How each part of e fades, by `fade` (opacity, from 1 to 0, for an element that is not a box), or for a box, by `box`
 // (its label's colour, from clear to its own) and `show` (all of it at once). Only what holds a box, or art, is split.
-function split(e: Element, art: Element[], fade: (e: Element) => Animation, box: (e: Element) => Animation[], step: (e: Element) => Animation, out: Animation[]) {
+// keep: parts that do neither, left to go on their own (the roster's pieces, each as its copy sets off).
+function split(e: Element, art: Element[], fade: (e: Element) => Animation, box: (e: Element) => Animation[], step: (e: Element) => Animation, out: Animation[], keep: Element[] = []) {
+  if (keep.includes(e)) return;
   if (art.includes(e)) out.push(step(e));
   else if (filled(e)) out.push(...box(e));
-  else if (art.some((a) => e.contains(a)) || [...e.querySelectorAll('*')].some(filled)) [...e.children].forEach((c) => split(c, art, fade, box, step, out));
+  else if ([...art, ...keep].some((a) => e.contains(a)) || [...e.querySelectorAll('*')].some(filled)) [...e.children].forEach((c) => split(c, art, fade, box, step, out, keep));
   else out.push(fade(e));
 }
-// Words drop in (or come up, dy > 0), fading in. A filled box among them is there in one step as they set off, moving
-// with them, and its label fades in.
+// Words drop in (or come up, dy > 0), fading in. A filled box among them moves with them and is there in one step when
+// its label, which fades in, is half shown.
 function arrive(e: Element, dy = -18, delay = 230, duration = 220): Animation[] {
   const t = { duration, delay, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' as const }, from = { translate: `0 ${dy}px` }, to = { translate: '0 0' };
   if (!filled(e) && ![...e.querySelectorAll('*')].some(filled)) return [e.animate([{ opacity: 0, ...from }, { opacity: 1, ...to }], t)];
   const out = [e.animate([from, to], t)];
   split(e, [], (c) => c.animate([{ opacity: 0 }, { opacity: 1 }], t), (c) => {
     const ink = getComputedStyle(c).color;
-    return [c.animate([{ opacity: 0 }, { opacity: 1 }], { ...t, easing: 'steps(1, start)' }), c.animate([{ color: clear(ink) }, { color: ink }], t)];
+    // The box is there in one step when its label is half shown: on the label's own timing.
+    return [c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], t), c.animate([{ color: clear(ink) }, { color: ink }], t)];
   }, (c) => c.animate([{ opacity: 0 }, { opacity: 1 }], t), out);
   return out;
 }
@@ -338,20 +341,21 @@ export function landOnBoard(o: { stage: HTMLElement; from: Flyer[]; to: SVGPathE
   words.forEach(([e, dy]) => parts.push(...arrive(e, dy, clear, 220 * k)));
   if (o.peek) {
     const far = Math.max(240, (o.peekFrom ?? o.stage.getBoundingClientRect().right) - o.peek.getBoundingClientRect().left);
-    parts.push(move(o.peek, [{ translate: `${far}px 0` }, { translate: '0 0' }], 260 * k, 300 * k));
+    // Not held there once in: held, it is drawn apart, and its edges would shade differently from the still screen's.
+    parts.push(o.peek.animate([{ translate: `${far}px 0` }, { translate: '0 0' }], { duration: 260 * k, delay: 300 * k, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   }
   return run(o.stage, parts, () => box.remove(), [o.squares[0], o.squares[o.squares.length - 1]].filter((e): e is Element => !!e));
 }
 let grounds = 0;
 // The words of a held screen fade by ms. Its art (inside it) goes in one step at ms: a poster's tiles and stripes would
-// pass through a muddy colour on the way to the background (Sky's stripes through pink-grey). So does a filled box (a
-// main button), whose label fades with the words.
-function letGo(held: HTMLElement, art: Element[], ms: number): Animation[] {
+// pass through a muddy colour on the way to the background (Sky's stripes through pink-grey). A filled box (a main
+// button) goes in one step when its label, which fades with the words, is half gone, at ms / 2. keep: left as they are.
+function letGo(held: HTMLElement, art: Element[], ms: number, keep: Element[] = []): Animation[] {
   const out: Animation[] = [], away = [{ opacity: 1 }, { opacity: 0 }], step = (e: Element) => e.animate(away, { duration: ms, easing: 'steps(1, end)', fill: 'both' });
   split(held, art, (e) => e.animate(away, { duration: ms, fill: 'both' }), (e) => {
     const ink = getComputedStyle(e).color;
-    return [step(e), e.animate([{ color: ink }, { color: clear(ink) }], { duration: ms, fill: 'both' })];
-  }, step, out);
+    return [e.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration: ms, fill: 'both' }), e.animate([{ color: ink }, { color: clear(ink) }], { duration: ms, fill: 'both' })];
+  }, step, out, keep);
   return out;
 }
 function pop(p: Element, ms: number, delay: number, away = false) {
@@ -495,10 +499,16 @@ export const SUNDAY = { gap: 12, away: 90, move: 340, come: 120, fly: 90, flight
 export const SUNDAY_GO = 8 * SUNDAY.gap + SUNDAY.away;
 /** When turnTiles ends, in ms: the copies have landed, all together, and what is on them has turned in. */
 export const SUNDAY_END = SUNDAY_GO + SUNDAY.move + SUNDAY.come;
+/** How far, in px, a moving copy of a square reaches under the next ones at least, at either end. */
+export const REACH = 1.5;
+/** A copy of a drawing in its place in the stage with only the nine tiles, in its order. tiles: the nine tile paths. on:
+ *  what is on each tile, in a group of its own after its path, which turns over in place (its transform-origin, in the
+ *  drawing's units, set); null where nothing is. A tile's group may have a transform: where it is drawn now. */
+export interface Drawn { el: Element; tiles: Element[]; on?: (SVGGElement | null)[] }
 /** The group (poster tile) of square i of the 6 x 6 board, in reading order. */
 export const groupOf = (i: number) => (Math.floor(i / 6) >> 1) * 3 + ((i % 6) >> 1);
-/** Something on a tile or a square, in a box of its own in the stage, which turns over: away as it goes, or in. It
- *  shrinks to, or grows from, nothing about the middle of what is seen of it (transform-origin, if set; else its box). */
+/** Something on a square, in a box of its own in the stage, which turns over: away as it goes, or in. It shrinks to, or
+ *  grows from, nothing about the middle of the box: what is drawn in its svg, about the middle of the svg's view box. */
 export interface Over { el: HTMLElement; group: number }
 /**
  * Sundays, both ways. To the board: from quarters(poster tiles) to boxes(squares), with plain set, so every square
@@ -507,7 +517,7 @@ export interface Over { el: HTMLElement; group: number }
  * Group by group, in tile order, 12 ms apart: what is on the old tile or squares turns away (away, 90 ms), and then its
  * four copies take plain in one step. Once the last group has, all 36 copies move together to their new places (340 ms),
  * so none ever parts from the one beside it, and land together, each taking its new colour in one step, and what is on
- * them turns in (come, 120 ms). No colour is ever a mix of two. Each copy is laid out at its square, on the page, and
+ * them turns in (come, 120 ms), or for a drawing (drawn.on), in it. No colour is ever a mix of two. Each copy is laid out at its square, on the page, and
  * moved from or to its tile's quarter by a transform alone, so it is exactly the square at that end. hide: the real tiles
  * or squares and what is on them, shown all at once at the end, where the copies are exactly them. held: hold() of the
  * old screen without what travels, whose words fade by 120 ms, and whose art (art, inside it) goes in one step then. fly:
@@ -515,20 +525,25 @@ export interface Over { el: HTMLElement; group: number }
  * shown in one step as its piece lands. peek: the large figure, which slides in from the right; peekOut: a hold() of the
  * old one in a box cut to where it stood, which slides off to the right. text and rise: words that drop in or come up,
  * once the moving copies and pieces are clear of them, from 300 ms. drawn: a copy of the tiles' drawing in its place,
- * shown instead of the copies while they rest at the tile's end, so its first or last frame is the drawing's own.
+ * shown instead of the copies while they rest at the tile's end, so its first or last frame is the drawing's own; a tile
+ * of it still sliding in goes on to its place by 186 ms. fly.left: the old screen's own pieces, each hidden in one step
+ * as its copy sets off, which until then is hidden; nothing else of the held screen fades or goes with them.
  */
 export function turnTiles(o: {
   stage: HTMLElement; from: Tile[]; to: Tile[]; hide: Element[]; text?: Element[]; rise?: Element[]; plain?: string;
-  held?: HTMLElement; art?: Element[]; away?: Over[]; come?: Over[]; fly?: { from: Flyer[]; to: SVGPathElement[]; boxes: Element[] };
-  peek?: Element | null; peekOut?: HTMLElement; drawn?: { el: Element; tiles: Element[] };
+  held?: HTMLElement; art?: Element[]; away?: Over[]; come?: Over[]; fly?: { from: Flyer[]; to: SVGPathElement[]; boxes: Element[]; left?: Element[] };
+  peek?: Element | null; peekOut?: HTMLElement; drawn?: Drawn;
 }): Motion {
   if (still()) return DONE;
   const { gap, away, move: M, come: C } = SUNDAY, GO = SUNDAY_GO, LAND = GO + M, END = SUNDAY_END, box = layer(o.stage), parts: Animation[] = [];
-  if (o.held) { box.append(o.held); parts.push(...letGo(o.held, o.art ?? [], 120)); }
+  if (o.held) { box.append(o.held); parts.push(...letGo(o.held, o.art ?? [], 120, o.fly?.left)); }
   if (o.peekOut) {
     box.append(o.peekOut);
     const art = o.peekOut.firstElementChild as HTMLElement | null, far = o.peekOut.getBoundingClientRect().right - (art?.getBoundingClientRect().left ?? 0);
-    if (art) parts.push(move(art, [{ translate: '0 0' }, { translate: `${Math.max(0, far)}px 0` }], 200, 0, 'ease-in'));
+    // By left, not translate: a box of the page whose translate is animated is drawn apart, and shades its edges
+    // differently from the still screen's in the first frame.
+    const x = parseFloat(art?.style.left ?? '') || 0;
+    if (art) parts.push(move(art, [{ left: `${x}px` }, { left: `${x + Math.max(0, far)}px` }], 200, 0, 'ease-in'));
   }
   // The tiles, their copies and what is on them. At the end the real ones are shown, exactly where these are, and these
   // go, even while words are still coming in: drawn twice, every shaded edge would darken.
@@ -537,23 +552,55 @@ export function turnTiles(o: {
   box.append(on);
   parts.push(on.animate([{ visibility: 'visible' }, { visibility: 'hidden' }], { duration: 1, delay: END, easing: 'steps(1, start)', fill: 'forwards' }));
   const ease = 'cubic-bezier(.65,0,.35,1)';
-  // Shrinks to nothing, or grows from it, evenly, where it stands: never squashed thin.
+  // Shrinks to nothing, or grows from it, evenly, where it stands: never squashed thin. What is drawn in it turns, by
+  // the scale property, so it is drawn as the still screen draws it in the first and last frames; a box of the page
+  // with an animated transform is drawn apart and shades its edges differently.
   const turnOver = (f: Over, at: number, ms: number, out: boolean) => {
+    const k = out ? [{ scale: '1' }, { scale: '0' }] : [{ scale: '0' }, { scale: '1' }], easing = out ? 'ease-in' : 'cubic-bezier(.2,.8,.2,1)';
+    const svg = f.el.querySelector(':scope > svg'), vb = svg instanceof SVGSVGElement ? svg.viewBox.baseVal : null;
+    if (svg && vb?.width) {
+      // In a group of its own: an origin would move a transform it has itself (a piece is placed by one).
+      const g = document.createElementNS(NS, 'g');
+      g.append(...svg.childNodes); svg.append(g);
+      g.style.transformBox = 'view-box'; g.style.transformOrigin = `${vb.x + vb.width / 2}px ${vb.y + vb.height / 2}px`;
+      parts.push(move(g, k, ms, at, easing));
+      return;
+    }
     if (!f.el.style.transformOrigin) f.el.style.transformOrigin = 'center';
-    const k = [{ transform: 'scale(1)' }, { transform: 'scale(0)' }];
-    parts.push(move(f.el, out ? k : k.reverse(), ms, at, out ? 'ease-in' : 'cubic-bezier(.2,.8,.2,1)'));
+    parts.push(move(f.el, k, ms, at, easing));
   };
   // The tiles at rest, as drawn (drawn: a copy of the drawing with only the nine tiles, in its place), so every edge
   // shades the same pixels: the copies are boxes of the page, whose edges are on whole pixels. They change over as the
   // copies set off, all one colour then, or as they land, when the colours change in one step anyway.
   const toTiles = o.from[0]?.drawn ? false : true, flip = (toTiles ? GO + M : GO) / END;
-  const by = (v: [number, number]) => [{ opacity: v[0], offset: 0 }, { opacity: v[0], offset: flip }, { opacity: v[1], offset: flip }, { opacity: v[1], offset: 1 }];
+  // By visibility, not opacity: an element whose opacity is animated is drawn apart, and its edges shade differently.
+  // Not held past the end, so they take the hidden of the layer then.
+  const by = (v: [number, number]) => { const k = v.map((n) => (n ? 'visible' : 'hidden')); return [{ visibility: k[0], offset: 0 }, { visibility: k[0], offset: flip }, { visibility: k[1], offset: flip }, { visibility: k[1], offset: 1 }]; };
   if (o.drawn) {
-    on.append(o.drawn.el);
-    parts.push(o.drawn.el.animate(by(toTiles ? [0, 1] : [1, 0]), { duration: END, fill: 'both' }));
+    // Under the held screen, as the drawing was under what is drawn after it (held sideways, the words are on the tiles).
+    const under = document.createElement('div');
+    under.style.cssText = 'position:absolute;inset:0';
+    box.insertBefore(under, o.held?.parentElement === box ? o.held : on);
+    parts.push(under.animate([{ visibility: 'visible' }, { visibility: 'hidden' }], { duration: 1, delay: END, easing: 'steps(1, start)', fill: 'forwards' }));
+    under.append(o.drawn.el);
+    parts.push(o.drawn.el.animate(by(toTiles ? [0, 1] : [1, 0]), { duration: END, fill: 'backwards' }));
     if (!toTiles && o.plain) o.drawn.tiles.forEach((t, g) => {
       const was = getComputedStyle(t).fill, at = (g * gap + away) / END;
       if (was !== o.plain) parts.push(t.animate([{ fill: was }, { fill: was, offset: at }, { fill: o.plain!, offset: at }, { fill: o.plain! }], { duration: END, fill: 'both' }));
+    });
+    // A tile still sliding in goes on to its place, there as the copies set off from it. By an animated transform, as it
+    // slid, which draws its edges as they were drawn then.
+    if (!toTiles) o.drawn.tiles.forEach((t) => {
+      const g = t.parentElement as SVGGElement | null, shift = g?.style.transform;
+      if (g && shift && shift !== 'none') parts.push(move(g, [{ transform: shift }, { transform: 'none' }], GO));
+    });
+    // What is on each tile turns over in place in the drawing, in the drawing's order: away group by group, or in as the
+    // copies land. By the scale property, not transform: an animated transform draws the edges of what is in a drawing a
+    // little differently from the still drawing.
+    o.drawn.on?.forEach((e, g) => {
+      if (!e) return;
+      const k = [{ scale: '1' }, { scale: '0' }];
+      parts.push(toTiles ? move(e, k.reverse(), C, LAND) : move(e, k, away, g * gap, 'ease-in'));
     });
   }
   const moving: { at(ms: number): Box | null; end: Box }[] = [];
@@ -565,12 +612,12 @@ export function turnTiles(o: {
       // The square, at the page end (the tile, a part of a drawing, is the other), where the copy is laid out.
       const [sq, tile] = a.drawn && !b.drawn ? [b, a] : [a, b], col = i % 6, row = Math.floor(i / 6), e = document.createElement('div');
       // Each reaches under the ones to its right and below, which are drawn after it, as the board's squares and a
-      // poster's tiles do: at least a pixel at either end, so no seam ever shows between two.
-      const over = (s: number, t: number) => Math.max(1, s / Math.max(t, 1e-3));
+      // poster's tiles do: half as much again as a pixel at either end, so no seam ever shows between two at any size.
+      const over = (s: number, t: number) => REACH * Math.max(1, s / Math.max(t, 1e-3));
       const w = sq.w + (col < 5 ? over(sq.w, tile.w) : 0), h = sq.h + (row < 5 ? over(sq.h, tile.h) : 0);
       e.style.cssText = `position:absolute;left:${sq.x}px;top:${sq.y}px;width:${w}px;height:${h}px;transform-origin:0 0`;
       on.append(e);
-      if (o.drawn) parts.push(e.animate(by(toTiles ? [1, 0] : [0, 1]), { duration: END, fill: 'both' })); // unseen at rest at the tile's end
+      if (o.drawn) parts.push(e.animate(by(toTiles ? [1, 0] : [0, 1]), { duration: END, fill: 'backwards' })); // unseen at rest at the tile's end
       const there = { transform: `translate(${tile.x - sq.x}px, ${tile.y - sq.y}px) scale(${tile.w / sq.w}, ${tile.h / sq.h})` }, here = { transform: 'none' };
       parts.push(e.animate(a === tile ? [there, here] : [here, there], { duration: M, delay: GO, easing: ease, fill: 'both' }));
       const mid = o.plain ?? a.fill;
@@ -590,6 +637,12 @@ export function turnTiles(o: {
       if (!t || !real) return;
       const delay = SUNDAY.fly + j * gap, ms = SUNDAY.flight, lands = delay + ms, e = flyer(svg, f), bb = e.getBBox(), how: Turn = f.pose.m === t.pose.m ? 'keep' : 'half';
       parts.push(e.animate(path(f.pose, t.pose, f.c, t.c, how), { duration: ms, delay, fill: 'both' }));
+      // Until it sets off the piece is the old screen's own, and then it is this copy, in one step.
+      const left = o.fly!.left?.[j];
+      if (left) {
+        parts.push(e.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: delay }));
+        parts.push(left.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: 1, delay, fill: 'forwards' })); // not opacity: see by
+      }
       const op = Number(getComputedStyle(real.ownerSVGElement ?? real).opacity) || 1;
       // Its colour, in one step as it sets off, as the copies take theirs: it hardly grows, so a blend would last the way.
       if (f.fill !== t.fill || op !== 1) parts.push(e.animate([{ fill: f.fill, opacity: 1 }, { fill: t.fill, opacity: op }], { duration: ms, delay, easing: 'steps(1, start)', fill: 'both' }));
@@ -605,7 +658,8 @@ export function turnTiles(o: {
     // pass over it on their way to the board).
     const r = o.peek.getBoundingClientRect(), far = Math.max(240, st.right - r.left), cut = o.peek.parentElement?.getBoundingClientRect(); // it shows only inside
     const from = clearAt(moving, [{ box: [r.left - st.left, Math.max(r.top, cut?.top ?? -Infinity) - st.top, st.width, Math.min(r.bottom, cut?.bottom ?? Infinity) - st.top - 0.5] }], 300, END - 100);
-    parts.push(move(o.peek, [{ translate: `${far}px 0` }, { translate: '0 0' }], 260, from));
+    // Not held there once in: held, it is drawn apart, and its edges would shade differently from the still screen's.
+    parts.push(o.peek.animate([{ translate: `${far}px 0` }, { translate: '0 0' }], { duration: 260, delay: from, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   }
   const words = [...(o.text ?? []).map((e) => [e, -18] as const), ...(o.rise ?? []).map((e) => [e, 18] as const)];
   const spans: Span[] = words.map(([e, dy]) => {

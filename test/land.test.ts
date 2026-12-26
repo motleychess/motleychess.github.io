@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { between, centre, clearAt, groupOf, poseOf, quarters, SUNDAY_END, SUNDAY_GO, tint, wave, type Box } from '../src/land';
+import { between, centre, clearAt, groupOf, poseOf, quarters, REACH, SUNDAY_END, SUNDAY_GO, tint, wave, type Box } from '../src/land';
 
 const at = (a: number, b: number, c: number, d: number, e: number, f: number) => poseOf({ a, b, c, d, e, f });
 test('reads a place back from a matrix, mirrored or turned', () => {
@@ -78,4 +78,6 @@ test('Sundays: each square belongs to the tile it comes from, a tile keeps being
   // The copies set off together once the last group has turned away (8 x 12 + 90), and land together.
   expect(SUNDAY_GO).toBe(186);
   expect(SUNDAY_END).toBe(646);
+  // Each moving copy reaches well over a device pixel under the next ones, at any size: no seam between two.
+  expect(REACH).toBeGreaterThanOrEqual(1.5);
 });

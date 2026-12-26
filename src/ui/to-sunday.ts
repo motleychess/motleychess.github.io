@@ -2,7 +2,7 @@
 // the hunt, all alike, so nothing shows where a piece is hiding; and once solved, the squares gather back into the nine
 // tiles, now lit. The new screen is put up at once and whole, as without it, and takes taps from the first moment: the
 // first tap or key ends the animation and still counts. Focus and what is said move with the screen, not later.
-import { boxes, capture, groupOf, hold, quarters, turnTiles, type Over, type Tile } from '../land';
+import { boxes, capture, groupOf, hold, quarters, turnTiles, type Drawn, type Over, type Tile } from '../land';
 import { reducedMotion } from './motion';
 import { fitResultNow } from './result';
 import { stackNow } from './sideways';
@@ -31,67 +31,63 @@ function tileBoxes(tiles: SVGGElement[], stage: Element): Tile[] {
   });
 }
 const NS = 'http://www.w3.org/2000/svg';
-let cuts = 0;
-// Cuts g, in a copy of a drawing, to a box in its own units, as the drawing cuts: shading the pixels the edge halves.
-function cutTo(copy: SVGSVGElement, g: Element, x: number, y: number, w: number, h: number, tf = '') {
-  const clip = document.createElementNS(NS, 'clipPath'), rect = document.createElementNS(NS, 'rect');
-  if (tf) rect.setAttribute('transform', tf);
-  Object.entries({ x, y, width: w, height: h }).forEach(([k, v]) => rect.setAttribute(k, String(v)));
-  clip.id = `land-cut-${++cuts}`; clip.append(rect);
-  let defs = copy.querySelector(':scope > defs');
-  if (!defs) { defs = document.createElementNS(NS, 'defs'); copy.prepend(defs); }
-  defs.append(clip); g.setAttribute('clip-path', `url(#${clip.id})`);
+// Where what is on a tile (its number, or the piece hiding on it) turns over, in the drawing's units: the middle of what
+// is seen of it across, at its foot, so it shrinks onto and grows from where it stands. A number's foot is its line.
+function footOf(t: SVGGElement): string | null {
+  const [x0, , x1, y1] = corners(t.firstElementChild!), seen: [number, number, number][] = [];
+  for (const e of [...t.children].slice(1)) {
+    if (!(e instanceof SVGGraphicsElement)) continue;
+    const b = e.getBBox();
+    if (!b.width || !b.height) continue;
+    if (e instanceof SVGTextElement) { seen.push([b.x, b.x + b.width, Number(e.getAttribute('y'))]); continue; }
+    const m = e.transform.baseVal.consolidate()?.matrix ?? new DOMMatrix();
+    const pts = [b.x, b.x + b.width].flatMap((x) => [b.y, b.y + b.height].map((y) => new DOMPoint(x, y).matrixTransform(m)));
+    seen.push([Math.min(...pts.map((q) => q.x)), Math.max(...pts.map((q) => q.x)), Math.max(...pts.map((q) => q.y))]);
+  }
+  if (!seen.length || ![x0, x1, y1].every(Number.isFinite)) return null;
+  const l = Math.max(x0, Math.min(...seen.map((v) => v[0]))), r = Math.min(x1, Math.max(...seen.map((v) => v[1]))), foot = Math.min(y1, Math.max(...seen.map((v) => v[2])));
+  return `${(l + r) / 2}px ${foot}px`;
 }
-// The nine tiles alone, as drawn, in a copy of their drawing in its place in the stage, cut where the drawing's cover
-// cuts what reaches below them. shifts: where each is drawn now, if on its way in. Returns the copy and its nine tiles.
-function tilesAlone(stage: Element, tiles: SVGGElement[], shifts: string[] = []): { el: Element; tiles: Element[] } {
+// The nine tiles alone, as drawn, with what is on each and the cover below them, in a copy of their drawing in its place
+// in the stage. shifts: where each is drawn now, if on its way in.
+function tilesAlone(stage: Element, tiles: SVGGElement[], shifts: string[] = []): Drawn {
   const svg = tiles[0]!.ownerSVGElement!, s = svg.getBoundingClientRect(), o = stage.getBoundingClientRect();
   const all = [...svg.querySelectorAll('.grid-tile')], copy = svg.cloneNode(true) as SVGSVGElement, mine = [...copy.querySelectorAll<SVGGElement>('.grid-tile')];
   const kept = tiles.map((t) => mine[all.indexOf(t)]!), keep = new Set<Element>();
-  kept.forEach((g, k) => {
-    [...g.children].slice(1).forEach((e) => e.remove()); // what is on it: it turns over on its own
+  const on = kept.map((g, k) => {
     if (shifts[k]) g.style.transform = shifts[k]!;
-    for (let e: Element | null = g.firstElementChild; e && e !== copy; e = e.parentElement) keep.add(e);
+    for (let e: Element | null = g; e && e !== copy; e = e.parentElement) keep.add(e);
+    // What is on it, after it, in a group of its own, which turns over in place.
+    const rest = [...g.children].slice(1), at = rest.length ? footOf(tiles[k]!) : null;
+    if (!rest.length) return null;
+    const inner = document.createElementNS(NS, 'g');
+    inner.append(...rest); g.append(inner);
+    inner.style.transformBox = 'view-box';
+    if (at) inner.style.transformOrigin = at;
+    return inner;
   });
-  const grid = kept[0]!.parentElement!, foot = Number(/^M-?[\d.]+ (-?[\d.]+)/.exec([...grid.children].find((c) => c.tagName === 'path')?.getAttribute('d') ?? '')?.[1]);
-  if (Number.isFinite(foot)) cutTo(copy, grid, -1e4, -1e4, 2e4, 1e4 + foot);
-  const prune = (e: Element) => [...e.children].forEach((c) => { if (c.tagName === 'defs') return; if (!keep.has(c)) c.remove(); else prune(c); });
+  // The cover below the line the tiles stand on, which cuts what reaches below them, drawn after them, as in the drawing:
+  // only as far down as they reach, so it hides nothing the drawing draws below it (a result's headline).
+  const cover = [...kept[0]!.parentElement!.children].find((c) => c.tagName === 'path'), n = '(-?[\\d.]+)';
+  if (cover) {
+    keep.add(cover);
+    const reach = Math.max(...kept.map((g) => Number(/V(-?[\d.]+)/.exec(g.firstElementChild?.getAttribute('d') ?? '')?.[1])));
+    const m = new RegExp(`^M${n} ${n}H${n}V${n}H${n}z$`).exec(cover.getAttribute('d') ?? '');
+    if (m && Number.isFinite(reach) && reach + 1 < Number(m[4])) cover.setAttribute('d', `M${m[1]} ${m[2]}H${m[3]}V${reach + 1}H${m[5]}z`);
+  }
+  const prune = (e: Element) => [...e.children].forEach((c) => { if (c.tagName === 'defs') return; if (!keep.has(c)) c.remove(); else if (!kept.includes(c as SVGGElement)) prune(c); });
   prune(copy);
   for (const a of ['class', 'role', 'aria-label', 'style']) copy.removeAttribute(a);
   copy.setAttribute('aria-hidden', 'true');
-  copy.style.cssText = `position:absolute;display:block;margin:0;left:${s.left - o.left}px;top:${s.top - o.top}px;width:${s.width}px;height:${s.height}px;overflow:hidden`;
-  return { el: copy, tiles: kept.map((g) => g.firstElementChild!) };
+  // Cut as the drawing is, and drawn whole and then cut, as it is, so every edge shades the same pixels.
+  const k = getComputedStyle(svg);
+  copy.style.cssText = `position:absolute;display:block;margin:0;left:${s.left - o.left}px;top:${s.top - o.top}px;width:${s.width}px;height:${s.height}px;overflow:${k.overflow};clip-path:${k.clipPath};filter:${k.filter}`;
+  return { el: copy, tiles: kept.map((g) => g.firstElementChild!), on };
 }
 const place = (e: HTMLElement, r: { x: number; y: number; w: number; h: number }, cut = true) => {
   e.style.cssText = `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px${cut ? ';overflow:hidden' : ''}`;
   return e;
 };
-// What is on a tile (its number, or the piece hiding on it), without the tile, cut to the tile, in its place in the stage.
-// It turns over about the middle of what is seen of it, so it shrinks where it stands. shift: where the tile is drawn
-// now, if it is on its way in (its transform, as it slides).
-function onTile(stage: Element, tile: SVGGElement, r: Tile, shift = ''): HTMLElement {
-  const svg = tile.ownerSVGElement!, s = svg.getBoundingClientRect(), o = stage.getBoundingClientRect();
-  const k = [...svg.querySelectorAll('.grid-tile')].indexOf(tile), copy = svg.cloneNode(true) as SVGSVGElement;
-  let keep: Element = copy.querySelectorAll('.grid-tile')[k]!;
-  const [x0, y0, x1, y1] = corners(keep.firstElementChild!), tf = keep.firstElementChild?.getAttribute('transform') ?? '';
-  keep.firstElementChild?.remove(); // the tile itself: the copies of its quarters are it
-  if (shift) (keep as SVGGElement).style.transform = shift;
-  // Cut to the tile inside the drawing, not by the box, whose edges fall on whole pixels and would cut a foot short.
-  if ([x0, y0, x1, y1].every(Number.isFinite)) { const inner = document.createElementNS(NS, 'g'); inner.append(...keep.childNodes); keep.append(inner); cutTo(copy, inner, x0, y0, x1 - x0, y1 - y0, tf); }
-  for (; keep !== copy; keep = keep.parentElement!) [...keep.parentElement!.children].forEach((e) => { if (e !== keep && e.tagName !== 'defs') e.remove(); });
-  for (const a of ['class', 'role', 'aria-label', 'style']) copy.removeAttribute(a);
-  copy.setAttribute('aria-hidden', 'true');
-  copy.style.cssText = `position:absolute;display:block;margin:0;left:${s.left - o.left - r.x}px;top:${s.top - o.top - r.y}px;width:${s.width}px;height:${s.height}px;overflow:visible`;
-  const box = place(document.createElement('div'), r, false);
-  box.append(copy);
-  const seen = [...tile.children].slice(1).map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.height);
-  if (seen.length) {
-    const x0 = Math.max(r.x, Math.min(...seen.map((b) => b.left)) - o.left), x1 = Math.min(r.x + r.w, Math.max(...seen.map((b) => b.right)) - o.left);
-    const y0 = Math.max(r.y, Math.min(...seen.map((b) => b.top)) - o.top), y1 = Math.min(r.y + r.h, Math.max(...seen.map((b) => b.bottom)) - o.top);
-    if (x1 > x0 && y1 > y0) box.style.transformOrigin = `${(x0 + x1) / 2 - r.x}px ${(y0 + y1) / 2 - r.y}px`;
-  }
-  return box;
-}
 // What is in a square of the hunt (its number or piece), in its place in the stage.
 function onSquare(sq: HTMLElement, r: Tile): HTMLElement {
   const box = place(document.createElement('div'), r);
@@ -107,16 +103,23 @@ export function toHunt(poster: HTMLElement, change: () => void): void {
   const stage = poster.parentElement, svg = poster.querySelector<SVGSVGElement>('.poster-art');
   const tiles = svg ? [...svg.querySelectorAll<SVGGElement>('.grid-tile')] : [];
   if (!stage || tiles.length !== 9 || reducedMotion()) return change();
-  // Tiles still sliding in stay where they are drawn now, and go on from there.
+  // Tiles still sliding in are drawn where they are now, and go on to their places, from which the copies set off.
   const sliding = poster.getAnimations({ subtree: true });
   sliding.forEach((a) => a.pause());
-  const shifts = tiles.map((t) => t.getAnimations().length ? getComputedStyle(t).transform : '');
+  const shifts = tiles.map((t) => (t.getAnimations().length ? getComputedStyle(t).transform : '')), sh = shifts.map((t) => (t === 'none' ? '' : t));
+  const was = sliding.map((a) => a.currentTime);
+  sliding.forEach((a) => { a.currentTime = Number(a.effect?.getComputedTiming().endTime ?? 0); });
+  tiles.forEach((t) => getComputedStyle(t).transform); // at rest, for the moment it takes to measure them
+  const nine = tileBoxes(tiles, stage), from = quarters(nine);
+  sliding.forEach((a, i) => { a.currentTime = was[i] ?? null; });
 
-  // Before the change: the tiles, what is on them, the roster's pieces, and the rest of the poster, which fades.
-  const nine = tileBoxes(tiles, stage), from = quarters(nine), sh = shifts.map((t) => (t === 'none' ? '' : t)), drawn = tilesAlone(stage, tiles, sh);
-  const away = tiles.map((t, g) => ({ el: onTile(stage, t, nine[g]!, sh[g]), group: g }));
+  // Before the change: the tiles and what is on them, and the rest of the poster, which fades but for the roster's pieces,
+  // which stay until each sets off.
+  const drawn = tilesAlone(stage, tiles, sh);
   const minis = [...poster.querySelectorAll<SVGPathElement>('.hiding-pieces path')], roster = capture(minis, stage);
-  const held = hold(stage, poster, [...tiles, ...minis]);
+  // Without the tiles and the cover below them, which the copy of the drawing draws, so it is not drawn twice.
+  const cover = [...tiles[0]!.parentElement!.children].filter((c) => c.tagName === 'path');
+  const held = hold(stage, poster, [...tiles, ...cover]), left = [...held.querySelectorAll('.hiding-pieces path')];
   (held.firstElementChild as HTMLElement).style.background = 'none';
   const art = [...held.querySelectorAll('.poster-art > g[aria-hidden]:not(.headline)')]; // what is left of the grid: it goes in one step
 
@@ -131,7 +134,7 @@ export function toHunt(poster: HTMLElement, change: () => void): void {
   const to = boxes(squares, stage);
   const slots = [...screen.querySelectorAll<HTMLElement>('.tray .slot')];
   const pieces = slots.map((s) => s.querySelector<SVGPathElement>('path')!);
-  const fly = slots.length === roster.length && pieces.every(Boolean) ? { from: roster, to: pieces, boxes: slots } : undefined;
+  const fly = slots.length === roster.length && left.length === roster.length && pieces.every(Boolean) ? { from: roster, to: pieces, boxes: slots, left } : undefined;
   const text = [...screen.querySelectorAll(':scope > .corner, .play-title, .play-note')];
   const rise = [...screen.querySelectorAll(`:scope > .actions${fly ? '' : ', :scope > .tray'}`)];
   const plain = getComputedStyle(document.documentElement).getPropertyValue('--tile').trim(); // the kit's dark tile
@@ -140,7 +143,7 @@ export function toHunt(poster: HTMLElement, change: () => void): void {
   const tapped = () => { if (live) early = true; };
   addEventListener('pointerdown', tapped, true);
   addEventListener('keydown', tapped, true);
-  const motion = turnTiles({ stage, from, to, hide: squares, plain, drawn, text, rise, held, art, away, come: onSquares(squares, to), fly, peek: screen.querySelector('.hunt-figure') });
+  const motion = turnTiles({ stage, from, to, hide: squares, plain, drawn, text, rise, held, art, come: onSquares(squares, to), fly, peek: screen.querySelector('.hunt-figure') });
   screen.addEventListener('leave', () => motion.finish(), { once: true }); // Back in the middle
   void motion.finished.then(() => {
     live = false;
@@ -180,6 +183,6 @@ export function toFound(frame: HTMLElement, change: () => void): void {
   const nine = tileBoxes(tiles, stage);
   const text = [...screen.querySelectorAll(':scope > .date-row')];
   const rise = [...screen.querySelectorAll('.solved-title .headline, :scope > .result-note, :scope > .actions')];
-  const motion = turnTiles({ stage, from, to: quarters(nine), hide: tiles, drawn: tilesAlone(stage, tiles), text, rise, held, away, come: tiles.map((t, g) => ({ el: onTile(stage, t, nine[g]!), group: g })), peekOut });
+  const motion = turnTiles({ stage, from, to: quarters(nine), hide: tiles, drawn: tilesAlone(stage, tiles), text, rise, held, away, peekOut });
   screen.addEventListener('leave', () => motion.finish(), { once: true }); // Back in the middle
 }
