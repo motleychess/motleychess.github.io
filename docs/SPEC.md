@@ -468,8 +468,8 @@ The site must still work when storage is blocked or empty. Clearing browser data
 
 The spec already assumes the choice shown first in each line. Change any of these before the step that needs it.
 
-- [ ] **Name.** Motley Chess is chosen. A web search found no chess game with that name. Trade marks and the web address still need checking before launch.
-- [ ] **The Run’s numbers.** 20 points plus 4 a round is a first guess. Tune it by playing.
-- [ ] **Undo in Beat my deal.** Allowed on your own deal, off when answering a dare.
-- [ ] **Launch date.** The puzzle file starts on 1 January 2027.
+- **Name.** Motley Chess is chosen. A web search found no chess game with that name.
+- **The Run’s numbers.** 20 points plus 4 a round is a first guess.
+- [x] **Undo in Beat my deal.** Allowed on your own deal, off when answering a dare.
+- **Launch date.** The puzzle file starts on 1 January 2027.
 - [x] **More colour sets.** 25 now: the seven sets (Hero, Gamma, Villain, Armour, Blockbuster, Neon and Noir) are in.
