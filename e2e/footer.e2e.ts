@@ -1,29 +1,40 @@
-// The footer (SPEC "Screens and flow"): below the first screen of today's poster and of Help, and nowhere else.
+// The footer (SPEC "Screens and flow"): on every screen, without making it scroll, the author at the left and the links at the
+// right. Only the loading screen covers it.
 import { expect, test, type Page } from '@playwright/test';
 
 const footer = (page: Page) => page.locator('.site-footer');
 const REPO = 'https://github.com/motleychess/motleychess.github.io';
+const SCREENS = ['daily-poster', 'daily-board', 'daily-solved', 'help', 'sunday-poster', 'sunday-rules', 'sunday-start', 'beat-poster', 'beat-board', 'beat-won', 'run-start', 'run-pick', 'run-board', 'run-end', 'wall'];
+const SIZES = [[390, 844], [320, 568], [360, 640], [375, 667], [844, 390], [1440, 900]] as const;
 
-for (const [name, when] of [['a Daily', '2027-01-09T12:00:00'], ['a Sunday', '2027-01-10T12:00:00']] as const) {
-  test(`stands below the first screen of ${name} poster`, async ({ page }) => {
-    await page.clock.setFixedTime(new Date(when));
-    await page.goto('/');
-    await expect(page.locator('#loading')).toHaveCount(0);
-    await expect(footer(page)).toContainText('Georgios Hadjiantonis');
-    expect((await footer(page).boundingBox())!.y).toBeGreaterThanOrEqual(844);
-    await expect(footer(page).getByRole('link', { name: 'Source' })).toHaveAttribute('href', REPO);
-    await expect(footer(page).getByRole('link', { name: 'License' })).toHaveAttribute('href', `${REPO}/blob/main/LICENSE`);
-    await expect(page.locator('.actions .btn').first()).toBeInViewport({ ratio: 1 });
+const loaded = async (page: Page) => expect(page.locator('#loading')).toHaveCount(0);
+
+for (const [width, height] of SIZES) {
+  test(`is in view on every screen at ${width} x ${height}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    for (const screen of SCREENS) {
+      await page.goto(`/?screen=${screen}`);
+      await loaded(page);
+      await expect(footer(page), screen).toBeInViewport({ ratio: 0.98 }); // pinned: a fraction of a pixel may round off
+      // Help and the Sunday rules are longer than a small window; the footer stays in view over them.
+      if (screen !== 'help' && screen !== 'sunday-rules') expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${screen} does not scroll`).toBeLessThanOrEqual(0);
+      const name = (await footer(page).getByText('Georgios Hadjiantonis').boundingBox())!;
+      const source = (await footer(page).getByRole('link', { name: 'Source' }).boundingBox())!;
+      const licence = (await footer(page).getByRole('link', { name: 'License' }).boundingBox())!;
+      expect(licence.x + licence.width, `${screen}: nothing is cut off`).toBeLessThanOrEqual(width);
+      expect(source.x, screen).toBeGreaterThan(name.x);
+      expect(licence.x, screen).toBeGreaterThan(source.x);
+      for (const box of [source, licence]) expect(Math.min(box.width, box.height), screen).toBeGreaterThanOrEqual(44);
+    }
   });
 }
 
-test('is on Help, with targets of at least 44 px, and not on a board', async ({ page }) => {
-  await page.goto('/?screen=help');
-  await expect(footer(page)).toBeVisible();
-  for (const link of await footer(page).getByRole('link').all()) {
-    const box = (await link.boundingBox())!;
-    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-  }
-  await page.goto('/?screen=daily-board');
-  await expect(footer(page)).toBeHidden();
+test('links to the source and the licence, and cannot be reached behind the loading screen', async ({ page }) => {
+  await page.goto('/');
+  await expect(footer(page)).toHaveAttribute('inert', '');
+  await loaded(page);
+  await expect(footer(page)).not.toHaveAttribute('inert', '');
+  await expect(footer(page).getByRole('link', { name: 'Source' })).toHaveAttribute('href', REPO);
+  await expect(footer(page).getByRole('link', { name: 'License' })).toHaveAttribute('href', `${REPO}/blob/main/LICENSE`);
 });

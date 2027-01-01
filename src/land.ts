@@ -395,7 +395,14 @@ export function growToResult(o: { stage: HTMLElement; held: ReturnType<typeof ho
     // a muddy colour between. The words fade on it by 120 ms.
     box.append(o.words);
     const page = o.words.firstElementChild as HTMLElement | null, was = document.createElement('div');
-    was.style.cssText = `position:absolute;inset:0;background:${page ? getComputedStyle(page).backgroundColor : 'transparent'}`;
+    const old = page ? getComputedStyle(page).backgroundColor : 'transparent';
+    was.style.cssText = `position:absolute;inset:0;background:${old}`;
+    // The footer stands below the stage: it keeps the old colours for as long, and changes in the same step.
+    const foot = document.querySelector<HTMLElement>('.site-footer');
+    if (page && foot) {
+      const kept = { backgroundColor: old, color: getComputedStyle(page).color };
+      parts.push(foot.animate([kept, kept], { duration: OFF }));
+    }
     if (page) page.style.background = 'none';
     box.prepend(was);
     parts.push(was.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OFF, easing: 'steps(1, end)', fill: 'both' }));

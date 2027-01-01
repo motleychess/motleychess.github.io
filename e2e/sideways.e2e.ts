@@ -13,9 +13,7 @@ const at = (s: { width: number; height: number }) => `${s.width} x ${s.height}`;
 const faults = (page: Page, scrolls = false) => page.evaluate((scrolls) => {
   const out: string[] = [], root = document.documentElement, dialog = document.querySelector('dialog[open], [role="dialog"]');
   if (root.scrollWidth > innerWidth) out.push('scrolls to the side');
-  // The footer stands below the first screen (footer.e2e.ts), so it is not part of what has to fit.
-  const below = document.querySelector('.site-footer')!.getBoundingClientRect().height;
-  if (!scrolls && root.scrollHeight - below > innerHeight + 0.5) out.push(`scrolls ${root.scrollHeight - below - innerHeight} px down`);
+  if (!scrolls && root.scrollHeight > innerHeight) out.push(`scrolls ${root.scrollHeight - innerHeight} px down`);
   const name = (e: Element) => e.getAttribute('aria-label') ?? e.textContent!.trim();
   const box = (e: Element) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
   type Box = ReturnType<typeof box>;
@@ -23,7 +21,7 @@ const faults = (page: Page, scrolls = false) => page.evaluate((scrolls) => {
   const things: { name: string; box: Box; e: Element }[] = [];
   for (const e of (dialog ?? document).querySelectorAll('button, a[href], input')) {
     const r = box(e);
-    if (r.r - r.l < 2 || e.closest('.site-footer')) continue;
+    if (r.r - r.l < 2) continue;
     if (r.l < -0.5 || r.r > innerWidth + 0.5) out.push(`${name(e)} is off the side`);
     if (!scrolls && (r.t < -1.5 || r.b > innerHeight + 0.5)) out.push(`${name(e)} is off the top or bottom`);
     const top = document.elementFromPoint((r.l + r.r) / 2, (r.t + r.b) / 2);
@@ -35,7 +33,7 @@ const faults = (page: Page, scrolls = false) => page.evaluate((scrolls) => {
   const words = document.createTreeWalker(dialog ?? document.body, NodeFilter.SHOW_TEXT);
   for (let n = words.nextNode(); n; n = words.nextNode()) {
     const e = n.parentElement!, art = e.closest('svg');
-    if (!n.textContent!.trim() || e.closest('button, [aria-live], .board, .site-footer') || (art && !e.closest('h1'))) continue;
+    if (!n.textContent!.trim() || e.closest('button, [aria-live], .board') || (art && !e.closest('h1'))) continue;
     if (!art && e.getBoundingClientRect().width < 2) continue; // only for screen readers
     const range = document.createRange();
     range.selectNodeContents(n);

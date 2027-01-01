@@ -82,9 +82,9 @@ addEventListener('error', function (e) {
   <div class="say" hidden></div>
 </div>
 <main id="app" inert></main>
-<!-- Below the fold on today's poster and on Help only (style.css). -->
-<footer class="site-footer">
-  <p>© 2027 Georgios Hadjiantonis</p>
+<!-- On every screen, under the loading screen until that has gone (style.css). -->
+<footer class="site-footer" inert>
+  <p>© Georgios Hadjiantonis</p>
   <p><a href="https://github.com/motleychess/motleychess.github.io">Source</a> <a href="https://github.com/motleychess/motleychess.github.io/blob/main/LICENSE">License</a></p>
 </footer>
 <script>
@@ -121,7 +121,7 @@ window.motleyLoading = (function () {
     });
   }
 
-  function show() { app.inert = false; app.style.overflow = ''; }
+  function show() { app.inert = false; app.style.overflow = ''; document.querySelector('.site-footer').inert = false; }
   function close() {
     if (done) return;
     done = true; clearTimeout(slow); removeEventListener('resize', fit); box.remove(); show(); resolve();
