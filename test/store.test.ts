@@ -20,6 +20,15 @@ describe('saved data stays in local storage as one versioned record', () => {
     expect(again.streak.best).toBe(1);
     expect(JSON.parse(b.m.get(KEY)!).v).toBe(1);
   });
+  test('a record saved by a newer version is never written over', () => {
+    const b = memory(), later = JSON.stringify({ v: 2, streak: { best: 40 } });
+    b.setItem(KEY, later);
+    const s = createStore(b);
+    s.update((d) => { d.run.best = 4; });
+    expect(b.m.get(KEY)).toBe(later);
+    expect(s.get().run.best).toBe(4);
+    expect(s.persistent()).toBe(false);
+  });
   test('the site still works when storage is blocked', () => {
     const s = createStore(blocked);
     expect(s.get()).toEqual(empty());

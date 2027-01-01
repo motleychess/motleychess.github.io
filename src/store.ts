@@ -128,6 +128,15 @@ const parseSaved = (text: string | null): Saved => {
   }
 };
 
+const isNewer = (text: string | null): boolean => {
+  try {
+    const raw: unknown = text ? JSON.parse(text) : null;
+    return isObj(raw) && typeof raw.v === 'number' && raw.v > VERSION;
+  } catch {
+    return false;
+  }
+};
+
 // Other tabs share the record, so it is read again before every use and never written back from an old copy.
 // Changes that could not be written wait in `unsaved` and are replayed on top of whatever is saved now.
 export function createStore(backend: Backend | null = defaultBackend()): Store {
@@ -135,6 +144,7 @@ export function createStore(backend: Backend | null = defaultBackend()): Store {
   let data = empty(); // the saved record plus the unsaved changes
   let unsaved: ((s: Saved) => void)[] = [];
   let ok = backend !== null;
+  let newer = false; // saved by a later version of the site: read as empty here, and never written over
 
   // Brings `data` up to date. False when storage cannot be read: `data` then stays as it was.
   function refresh(): boolean {
@@ -147,6 +157,7 @@ export function createStore(backend: Backend | null = defaultBackend()): Store {
       return false;
     }
     if (now !== text) {
+      newer = isNewer(now);
       const next = parseSaved(now);
       for (const change of unsaved) change(next);
       text = now;
@@ -167,7 +178,7 @@ export function createStore(backend: Backend | null = defaultBackend()): Store {
       change(next);
       data = next;
       if (!backend) return;
-      if (readable) { // never write over a record that could not be read
+      if (readable && !newer) { // never write over a record that could not be read, or a newer one
         try {
           const out = JSON.stringify(next);
           backend.setItem(KEY, out);
