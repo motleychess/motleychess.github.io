@@ -40,8 +40,8 @@ test('links to the source and the licence, and cannot be reached behind the load
 });
 
 // The footer takes its height from the words above a board, not from the squares.
-// The widths are those without a footer. The Sunday board is narrower than the window at 390 x 710 either way.
-for (const [width, height, daily, sunday] of [[390, 710, 390, 362], [412, 760, 412, 412], [390, 750, 390, 390]] as const) {
+// The widths are those without a footer. The Sunday board is narrower than the window in short ones either way.
+for (const [width, height, daily, sunday] of [[390, 710, 390, 362], [412, 760, 412, 412], [390, 750, 390, 390], [360, 600, 352, 296], [360, 632, 352, 328]] as const) {
   test(`keeps the links 44 px tall and the board its full width at ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/?screen=daily-poster');

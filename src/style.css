@@ -312,23 +312,23 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 
 /* Short phones: the footer takes its 44 px from the gaps and the words above the board, never from the squares. */
-@media (orientation: portrait) and (min-height: 600px) and (max-height: 839px) {
+@media (orientation: portrait) and (min-height: 633px) and (max-height: 839px) {
   .play:not(.hunt) { --min: 164px; --below: 76px; --pb: 4px; }
   .frame.play:not(.hunt) { padding-bottom: 4px; }
   .play:not(.hunt) .actions { padding-top: 8px; }
   .hunt { --min-top: 180px; --min-low: 124px; --gap-tray: 8px; --tray: 48px; --gap-btn: 8px; --foot: 2px; --pt: 2px; --pb: 2px; }
 }
 /* Here the squares have reached 44 px, so the top gives way: a slightly smaller headline. */
-@media (orientation: portrait) and (min-width: 300px) and (min-height: 600px) and (max-height: 679px) {
+@media (orientation: portrait) and (min-width: 300px) and (min-height: 633px) and (max-height: 679px) {
   .play:not(.hunt) .play-title { font-size: 50px; line-height: 1.04; }
   .play:not(.hunt) .play-note { line-height: 19px; }
 }
-@media (orientation: portrait) and (min-width: 300px) and (max-height: 599px) {
+@media (orientation: portrait) and (min-width: 300px) and (max-height: 632px) {
   .play:not(.hunt) { --min: 132px; --below: 72px; --pt: 6px; --pb: 2px; }
   .frame.play:not(.hunt) { padding-bottom: 4px; }
   .play:not(.hunt) .actions { padding-top: 4px; }
   .play:not(.hunt) .play-title { font-size: 44px; }
-  .hunt { --min-top: 150px; --min-low: 112px; --gap-tray: 4px; --tray: 44px; --gap-btn: 4px; --foot: 0px; }
+  .hunt { --min-top: 148px; --min-low: 112px; --gap-tray: 4px; --tray: 44px; --gap-btn: 4px; --foot: 0px; }
   .hunt .play-title { font-size: 44px; }
 }
 
@@ -515,7 +515,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   /* --from and --to: its sides. What is in it keeps to the column of words. */
   .side .sheet { --from: calc(var(--art-wide, calc(var(--x) + 8px)) - 1px); --to: var(--vw); --in: calc(var(--to) - var(--x) - var(--col) + 18px);
     position: fixed; inset: 0 auto auto calc(var(--off) + var(--from)); width: calc(var(--to) - var(--from)); height: calc(var(--tall) + var(--footer) + env(safe-area-inset-bottom, 0px)); max-height: none; margin: 0;
-    padding: 14px var(--in) var(--foot) calc(var(--x) + 18px - var(--from)); }
+    padding: 14px var(--in) max(11px, env(safe-area-inset-bottom, 0px)) calc(var(--x) + 18px - var(--from)); }
   .side .sheet h2 { font-size: clamp(22px, calc((var(--col) - 80px) / 9), 28px); }
   .side .sheet .sheet-body { margin-top: 12px; }
   .side .sheet .sheet-picture { display: block; width: auto; height: clamp(120px, calc(var(--tall) - var(--foot) - 136px), 192px); }
