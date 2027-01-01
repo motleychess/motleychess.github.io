@@ -19,7 +19,9 @@ for (const [width, height] of SIZES) {
       await expect(footer(page), screen).toBeInViewport({ ratio: 0.98 }); // pinned: a fraction of a pixel may round off
       // Help and the Sunday rules are longer than a small window; the footer stays in view over them.
       if (screen !== 'help' && screen !== 'sunday-rules') expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${screen} does not scroll`).toBeLessThanOrEqual(0);
-      const name = (await footer(page).getByText('Georgios Hadjiantonis').boundingBox())!;
+      const author = footer(page).locator('p').first();
+      expect(await author.innerText(), screen).toBe(width < 560 ? '© G. Hadjiantonis' : '© Georgios Hadjiantonis');
+      const name = (await author.boundingBox())!;
       const source = (await footer(page).getByRole('link', { name: 'Source' }).boundingBox())!;
       const licence = (await footer(page).getByRole('link', { name: 'License' }).boundingBox())!;
       expect(licence.x + licence.width, `${screen}: nothing is cut off`).toBeLessThanOrEqual(width);
