@@ -162,6 +162,8 @@ The app opens straight on today’s Daily poster, not on a menu. Every screen is
 | Run end | “Fell at seven” | The piece that gave mate, best run | Share, New run |
 | Poster wall | “December” | Three posters per row, date and result on each | Open a day |
 
+**Footer.** Today's poster (a Daily or a Sunday) and Help have a footer below the first screen: “© 2027 Georgios Hadjiantonis”, with links to the source code and the licence. It is reached by scrolling, never takes room from the poster, and uses the set's background and text colours.
+
 **Getting between modes.** Each mode’s first poster has a row at the very top: Daily, Beat and Run in the 17 px text style, with the current one underlined. A grid icon opens the poster wall and a question mark opens help. On the Daily poster, the date and “Mate in two” sit beside the button.
 
 **Smaller screens.** A dare sheet asks for an optional name and offers Copy link and Send dare. A draw reads “Nobody wins”. A damaged dare reads “Broken link” and offers today’s deal. Help reads “How it works”. All are drawn in `design/screens/`.

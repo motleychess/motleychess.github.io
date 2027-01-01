@@ -417,6 +417,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   :root { --cap: calc((var(--win) + var(--safe-t) + var(--safe-b)) * 390 / 360 + 544px); /* the art's room, 8 px wider than the art, and 536 */
     --vw: calc(100vw - clamp(0px, calc((100vw - var(--cap) - 119.99px) * 100000), max(0px, calc(100vw - var(--cap))))); --off: calc((100vw - var(--vw)) / 2); }
   #app { width: var(--vw); margin: 0 auto; padding: 0; background: none; }
+  .site-footer { width: var(--vw); }
   .side { --safe-l: max(0px, calc(env(safe-area-inset-left, 0px) - var(--off))); --safe-r: max(0px, calc(env(safe-area-inset-right, 0px) - var(--off)));
     --sideways: 1; --tall: calc(var(--win) + var(--safe-t) + var(--safe-b)); --foot: max(11px, var(--safe-b));
     --left: max(0px, calc(var(--safe-l) - 14px)); --right: max(0px, calc(var(--safe-r) - 14px)); isolation: isolate; min-height: var(--tall); }
@@ -580,6 +581,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .wall.side .actions { grid-area: 2 / 2; align-self: end; width: var(--col); padding: 0 18px var(--foot); }
 }
 .nowrap { white-space: nowrap; }
+/* The footer: author, source and licence, below the first screen of the two posters a visit opens on, and of Help. */
+.site-footer { display: none; width: min(100%, 430px); margin: 0 auto; padding: 16px 18px calc(16px + var(--safe-b)); box-sizing: border-box; text-align: center; font-size: 16px; line-height: 22px; background: var(--bg); color: var(--ink); }
+.site-footer a { display: inline-block; min-width: 44px; padding: 11px 12px; color: inherit; font-weight: 800; text-underline-offset: 3px; }
+:is([data-screen="daily-poster"], [data-screen="sunday-poster"], [data-screen="sunday-back"], [data-screen="help"]) .site-footer { display: block; }
+/* Nothing behind the loading screen can be reached, the footer included. */
+html:has(#loading) .site-footer { display: none; }
+
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

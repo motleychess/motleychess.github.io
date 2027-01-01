@@ -8,7 +8,16 @@
 <meta name="description" content="Unfair chess, daily.">
 <meta property="og:title" content="Motley Chess">
 <meta property="og:description" content="Unfair chess, daily.">
-<!-- Link previews need a full address. Add og:image with the site's own address to /brand/link-preview.png once it is known. -->
+<meta name="author" content="Georgios Hadjiantonis">
+<link rel="canonical" href="https://motleychess.github.io/">
+<!-- Link previews need a full address. -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://motleychess.github.io/">
+<meta property="og:image" content="https://motleychess.github.io/brand/link-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Motley Chess: unfair chess, daily">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="./brand/icon-small.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png">
@@ -73,6 +82,11 @@ addEventListener('error', function (e) {
   <div class="say" hidden></div>
 </div>
 <main id="app" inert></main>
+<!-- Below the fold on today's poster and on Help only (style.css). -->
+<footer class="site-footer">
+  <p>© 2027 Georgios Hadjiantonis</p>
+  <p><a href="https://github.com/motleychess/motleychess.github.io">Source</a> <a href="https://github.com/motleychess/motleychess.github.io/blob/main/LICENSE">License</a></p>
+</footer>
 <script>
 // Plays in full every time the site opens; there is no skip. The game calls motleyLoading.finish() when its first screen is drawn.
 window.motleyLoading = (function () {
