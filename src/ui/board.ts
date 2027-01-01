@@ -7,6 +7,10 @@ import { reducedMotion } from './motion';
 import { ignoreRepeats } from './taps';
 import { h, s } from './dom';
 
+// Said when a piece is picked up.
+export const pickedUp = (name: string, square: string, count: number) =>
+  `${name[0]!.toUpperCase()}${name.slice(1)} on ${square} picked up. ${count} ${count === 1 ? 'square' : 'squares'} to go to.`;
+
 export type Cell = string | null;
 const WIDE = 0.8; // a piece's share of its square, as .piece in style.css
 export const SLIDE = 160, TIP = 600; // ms, SPEC Motion

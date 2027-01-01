@@ -5,7 +5,7 @@ import { REPLY_WAIT, type Happened, type Match, type MatchOpts } from '../game/m
 import type { BoardLook } from '../game/beat';
 import { cap, NAMES, square, type Move } from '../game/puzzle';
 import { buttonRow, cornerSpeaker } from './controls';
-import { createBoard, SLIDE, TIP } from './board';
+import { createBoard, pickedUp, SLIDE, TIP } from './board';
 import { h } from './dom';
 import { stackButtons } from './sideways';
 import { liveRegion } from './live';
@@ -96,7 +96,7 @@ export function gameBoard({ open, view, buttons, refused, endsOther, ringed: ope
       selected = i;
       paint();
       sounds.select(game.board[i]!, i);
-      say(`${cap(NAMES[game.board[i]!.toLowerCase()]!)} on ${square(i)} picked up. ${count} ${count === 1 ? 'square' : 'squares'} to go to.`);
+      say(pickedUp(NAMES[game.board[i]!.toLowerCase()]!, square(i), count));
     } else if (selected !== null) {
       selected = null;
       paint();

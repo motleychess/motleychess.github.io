@@ -14,7 +14,7 @@ import { dateLine } from '../game/daily';
 import { createStore, store as savedStore, type Store } from '../store';
 import { applyTheme } from '../ui/theme';
 import { button, buttonRow, cornerSpeaker } from '../ui/controls';
-import { BACK, createBoard } from '../ui/board';
+import { BACK, createBoard, pickedUp } from '../ui/board';
 import { homeRoute } from '../ui/home';
 import { liveRegion } from '../ui/live';
 import { reducedMotion } from '../ui/motion';
@@ -134,7 +134,7 @@ function render(params: DailyBoardParams, nav: Nav): HTMLElement {
       selected = i; showWrong = false;
       paint();
       sounds.select(st.board[i]!, i);
-      say(`${cap(NAMES[st.board[i]!.toLowerCase()]!)} on ${square(i)} picked up. ${targets(st, i).length} squares to go to.`);
+      say(pickedUp(NAMES[st.board[i]!.toLowerCase()]!, square(i), targets(st, i).length));
       return;
     }
     if (selected !== null) { selected = null; paint(); say('Put down.'); }
