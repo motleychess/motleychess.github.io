@@ -421,7 +421,8 @@ test('loading: Try again tapped twice quickly loads once', async ({ page }) => {
   asked = 0;
   const box = (await again.boundingBox())!;
   await page.touchscreen.tap(box.x + 20, box.y + 20);
-  await page.touchscreen.tap(box.x + 20, box.y + 20).catch(() => {});
+  // The page is reloading by now, and a tap sent meanwhile may never be answered.
+  await Promise.race([page.touchscreen.tap(box.x + 20, box.y + 20).catch(() => {}), page.waitForTimeout(1000)]);
   await loaded(page);
   await expect(headline(page)).toBeVisible();
   await expect(page.locator('h1')).toHaveCount(1);

@@ -176,7 +176,7 @@ window.motleyLoading = (function () {
     failed = true; clearTimeout(slow);
     box.removeAttribute('role'); box.removeAttribute('aria-label'); say.setAttribute('role', 'alert');
     tell('The deal didn\u2019t arrive. Check your connection.');
-    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; say.appendChild(b); fit();
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Try again'; b.onclick = function () { b.onclick = null; location.reload(); }; say.appendChild(b); fit();
   }
 
   var slow = setTimeout(function () { tell('Still dealing. Your connection is slow.'); }, 8000);

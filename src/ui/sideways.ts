@@ -98,7 +98,8 @@ export function stackButtons(frame: HTMLElement) {
     if (room < 0) return false;
     if (!top.querySelector('.play-art')) return true; // the hunt: its figure stands beside the headline
     const wide = at.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    return room >= Math.min(wide / WIDE, (foot - at.top - parseFloat(style.paddingTop)) / HIGH) * HIGH - 0.5;
+    // The picture may come out a little smaller, by a quarter at most.
+    return room >= Math.min(wide / WIDE, (foot - at.top - parseFloat(style.paddingTop)) / HIGH) * HIGH * 0.75;
   };
   const lay = () => {
     frame.classList.remove('is-tight', 'is-stacked');

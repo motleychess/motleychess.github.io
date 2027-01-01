@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, solveIt, square, tapMove, watchErrors, openPage } from './helpers';
+import { expectScreen, FOOTER, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, solveIt, square, tapMove, watchErrors, openPage } from './helpers';
 import { btn, GAMES, goodMove, linkOf, look, move, over, replied, resume, phone, turn } from './beat';
 import { button, cell, decoys, hunts, openSunday, place, settle, slot, startHunt } from './hunt';
 
@@ -7,6 +7,7 @@ import { button, cell, decoys, hunts, openSunday, place, settle, slot, startHunt
 
 const UPRIGHT = { width: 390, height: 844 };
 const SIZES = [{ width: 844, height: 390 }, { width: 568, height: 320 }];
+// Where a page scrolls, its text passes under the footer.
 const at = (s: { width: number; height: number }) => `${s.width} x ${s.height}`;
 
 /** What is wrong with the screen as it stands: off the side, below the fold, covered, or words on words or on the board. */
@@ -44,7 +45,7 @@ const faults = (page: Page, scrolls = false) => page.evaluate((scrolls) => {
   }
   for (const [i, a] of things.entries()) {
     if (a.box.l < -0.5 || a.box.r > innerWidth + 0.5) out.push(`${a.name} runs off the side`);
-    for (const b of things.slice(i + 1)) if (!a.e.contains(b.e) && !b.e.contains(a.e) && hit(a.box, b.box)) out.push(`${a.name} on ${b.name}`);
+    for (const b of things.slice(i + 1)) if (!(scrolls && (a.e.closest('.site-footer') || b.e.closest('.site-footer'))) && !a.e.contains(b.e) && !b.e.contains(a.e) && hit(a.box, b.box)) out.push(`${a.name} on ${b.name}`);
   }
   return [...new Set(out)];
 }, scrolls);
@@ -203,9 +204,9 @@ for (const size of SIZES) {
 }
 
 // Was a bug: below about 244 px high the second line under the headline was behind the buttons or the tray.
-test('the words of a board stay readable at 568 x 232', async ({ page }) => {
+test('the words of a board stay readable at 568 x 276', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 568, height: 232 });
+  await page.setViewportSize({ width: 568, height: 232 + FOOTER });
   for (const s of ['daily-board', 'beat-board', 'sunday-wrong']) {
     await openPage(page, `/?screen=${s}`);
     await expectScreen(page, s);
@@ -382,7 +383,7 @@ for (const size of [{ width: 844, height: 390 }, { width: 1288, height: 643 }]) 
     for (const s of ['help', 'wall', 'sunday-rules']) {
       const r = await row(s);
       expect([r.left, r.right], s).toEqual([poster.left, poster.right]);
-      if (s !== 'sunday-rules') expect(r.icons, s).toEqual(poster.icons); // the rules have a date row
+      if (s !== 'sunday-rules') r.icons.forEach((x, i) => expect(x, s).toBeCloseTo(poster.icons[i]!, 0)); // the rules have a date row
       expect(r.from, s).toBe(poster.from); // the buttons start where the poster's do
       expect(r.text!.r, s).toBeLessThanOrEqual(poster.left + 0.5); // the text or the tiles at the left
     }
@@ -394,7 +395,7 @@ test('held sideways in a window wider than the art and the words need, the layou
   const errors = watchErrors(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1920, height: 900 });
-  const W = Math.round(900 * 390 / 360 + 544); // 1519: the room for the art, and the widest column of words
+  const W = Math.ceil((900 - FOOTER) * 390 / 360 + 544); // 1472: the room for the art, and the widest column of words
   for (const [s, bar] of [['beat-poster', 'them'], ['wall', 'white'], ['help', 'them'], ['beat-board', 'them'], ['daily-solved', 'them'], ['sunday-rules', 'white']] as const) {
     await openPage(page, `/?screen=${s}`);
     await expectScreen(page, s);

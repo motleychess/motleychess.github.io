@@ -2,7 +2,7 @@
 // the hunt, all alike, so nothing shows where a piece is hiding; and once solved, the squares gather back into the nine
 // tiles, now lit. The new screen is put up at once and whole, as without it, and takes taps from the first moment: the
 // first tap or key ends the animation and still counts. Focus and what is said move with the screen, not later.
-import { boxes, capture, groupOf, hold, quarters, turnTiles, type Drawn, type Over, type Tile } from '../land';
+import { boxes, capture, groupOf, hold, quarters, stageBox, turnTiles, type Drawn, type Over, type Tile } from '../land';
 import { reducedMotion } from './motion';
 import { fitResultNow } from './result';
 import { stackNow } from './sideways';
@@ -22,7 +22,7 @@ function corners(p: Element): [number, number, number, number] {
 // Where each of the nine tiles is, in the stage, as drawn: from its own path, which reaches a little under the next ones.
 // The box is the tile itself, without that.
 function tileBoxes(tiles: SVGGElement[], stage: Element): Tile[] {
-  const o = stage.getBoundingClientRect();
+  const o = stageBox(stage);
   return tiles.map((t) => {
     const p = t.firstElementChild as SVGPathElement, m = p.getScreenCTM(), [x, y, right, foot] = corners(p);
     const at = (u: number, v: number) => ({ x: m!.a * u + m!.c * v + m!.e - o.left, y: m!.b * u + m!.d * v + m!.f - o.top });
@@ -51,7 +51,7 @@ function footOf(t: SVGGElement): string | null {
 // The nine tiles alone, as drawn, with what is on each and the cover below them, in a copy of their drawing in its place
 // in the stage. shifts: where each is drawn now, if on its way in.
 function tilesAlone(stage: Element, tiles: SVGGElement[], shifts: string[] = []): Drawn {
-  const svg = tiles[0]!.ownerSVGElement!, s = svg.getBoundingClientRect(), o = stage.getBoundingClientRect();
+  const svg = tiles[0]!.ownerSVGElement!, s = svg.getBoundingClientRect(), o = stageBox(stage);
   const all = [...svg.querySelectorAll('.grid-tile')], copy = svg.cloneNode(true) as SVGSVGElement, mine = [...copy.querySelectorAll<SVGGElement>('.grid-tile')];
   const kept = tiles.map((t) => mine[all.indexOf(t)]!), keep = new Set<Element>();
   const on = kept.map((g, k) => {
@@ -167,7 +167,7 @@ export function toFound(frame: HTMLElement, change: () => void): void {
   const figure = frame.querySelector<SVGSVGElement>('.hunt-figure'), top = frame.querySelector('.play-top');
   let peekOut: HTMLElement | undefined;
   if (figure && top && getComputedStyle(figure).display !== 'none') {
-    const a = stage.getBoundingClientRect(), r = top.getBoundingClientRect();
+    const a = stageBox(stage), r = top.getBoundingClientRect();
     peekOut = place(document.createElement('div'), { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height });
     const one = hold(stage, figure as unknown as HTMLElement);
     one.style.left = `${parseFloat(one.style.left) - (r.left - a.left)}px`; one.style.top = `${parseFloat(one.style.top) - (r.top - a.top)}px`;

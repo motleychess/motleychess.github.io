@@ -313,12 +313,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* Short phones: the footer takes its 44 px from the gaps and the words above the board, never from the squares. */
 @media (orientation: portrait) and (min-height: 600px) and (max-height: 839px) {
-  .play:not(.hunt) { --min: 164px; --below: 80px; --pb: 4px; }
+  .play:not(.hunt) { --min: 164px; --below: 76px; --pb: 4px; }
   .frame.play:not(.hunt) { padding-bottom: 4px; }
   .play:not(.hunt) .actions { padding-top: 8px; }
   .hunt { --min-top: 180px; --min-low: 124px; --gap-tray: 8px; --tray: 48px; --gap-btn: 8px; --foot: 2px; --pt: 2px; --pb: 2px; }
 }
-@media (orientation: portrait) and (max-height: 599px) {
+/* Here the squares have reached 44 px, so the top gives way: a slightly smaller headline. */
+@media (orientation: portrait) and (min-width: 300px) and (min-height: 600px) and (max-height: 679px) {
+  .play:not(.hunt) .play-title { font-size: 50px; line-height: 1.04; }
+  .play:not(.hunt) .play-note { line-height: 19px; }
+}
+@media (orientation: portrait) and (min-width: 300px) and (max-height: 599px) {
   .play:not(.hunt) { --min: 132px; --below: 72px; --pt: 6px; --pb: 2px; }
   .frame.play:not(.hunt) { padding-bottom: 4px; }
   .play:not(.hunt) .actions { padding-top: 4px; }
@@ -468,7 +473,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     --col: calc(var(--col0) - min(max(0px, var(--lack)), max(0px, calc((19.5px - var(--lack)) * 99999)))); }
   .pick.side { --col: var(--col0); } /* no tiled art, and "Take none, score double" needs the width */
   :is(.poster, .solved).side { --art: calc(var(--tall) * 390 / var(--band) + 8px); --x: calc(var(--vw) - var(--right) - var(--col));
-    --head: clamp(100px, calc(var(--tall) - 177px - var(--foot)), min(212px, calc((var(--col) - 36px) * 212 / 354)));
+    --head: clamp(84px, calc(var(--tall) - 177px - var(--foot)), min(212px, calc((var(--col) - 36px) * 212 / 354)));
     --spare: clamp(0px, calc(var(--tall) - 177px - var(--foot) - var(--head)), 40px);
     --clear: max(18px, calc(var(--safe-l) + 4px)); padding: 45px var(--clear) var(--foot) var(--x); } /* --clear: beside the art, see sideMargin */
   :is(.poster, .solved).side > * { width: var(--col); }
@@ -501,7 +506,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   /* A longer note, such as the Daily's four lines in a low window (568 x 320), takes its room from the headline rather
      than from below the window. */
   .solved.side { max-height: var(--tall); } .solved.side > :not(.solved-title) { flex-shrink: 0; }
-  .side .solved-title { position: static; flex: 0 1 min(212px, calc((var(--col) - 36px) * 212 / 354), calc(var(--tall) - 115px - var(--foot) - var(--note))); min-height: 90px; max-height: none; }
+  .side .solved-title { position: static; flex: 0 1 min(212px, calc((var(--col) - 36px) * 212 / 354), calc(var(--tall) - 115px - var(--foot) - var(--note))); min-height: 60px; max-height: none; }
   .solved.side .result-note { min-height: 0; margin-top: auto; padding: 8px 18px 0; font-size: clamp(16px, calc((var(--col) - 36px) / 15), 19px); line-height: 23px; text-wrap: balance; }
   .solved.side .actions { order: 2; padding-top: 10px; }
   .solved.side::after { content: ''; order: 1; flex: 1 0 0; max-height: 6px; } /* 6 px more above the buttons where there is room */
@@ -563,7 +568,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .side .tray { grid-area: 2 / 1; gap: 8px; height: clamp(44px, calc(var(--tall) - var(--foot) - 262px), 60px); margin: 0; padding: 0 var(--gutter) 0 18px; }
   .hunt.side .actions { grid-area: 3 / 1; padding-top: 8px; }
   .hunt.side .btn-second { flex: 0 0 calc((100% - 10px) * 0.3866); }
-  @media (max-height: 270px) { /* everything a little closer, so both lines under the headline can be read */
+  @media (max-height: 340px) { /* everything a little closer, so both lines under the headline can be read */
     .play.side { --foot: max(6px, var(--safe-b)); }
     .play.side .btn { min-height: 44px; }
     .hunt.side .play-top { padding-top: 4px; padding-bottom: 4px; }

@@ -778,6 +778,7 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 664 }, { 
     }
     for (const fix of [lose, loseAlone, stalemate]) for (const more of [seven, { round: 17, score: 250 }]) {
       await openBefore(page, fix, more);
+      await pause(page); // a square may be where Play was, and a second tap there is ignored for 400 ms
       await move(page, fix.last);
       await at(page, 'run-end');
       await check(`run-end ${more.round}`);
