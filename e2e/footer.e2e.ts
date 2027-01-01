@@ -40,13 +40,17 @@ test('links to the source and the licence, and cannot be reached behind the load
 });
 
 // The footer takes its height from the words above a board, not from the squares.
-for (const [width, height] of [[390, 710], [412, 760], [390, 750]] as const) {
-  test(`leaves the board its full width at ${width} x ${height}`, async ({ page }) => {
+// The widths are those without a footer. The Sunday board is narrower than the window at 390 x 710 either way.
+for (const [width, height, daily, sunday] of [[390, 710, 390, 362], [412, 760, 412, 412], [390, 750, 390, 390]] as const) {
+  test(`keeps the links 44 px tall and the board its full width at ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const screen of ['daily-board', 'sunday-start']) {
+    await page.goto('/?screen=daily-poster');
+    await loaded(page);
+    for (const link of await footer(page).getByRole('link').all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const [screen, wide] of [['daily-board', daily], ['sunday-start', sunday]] as const) {
       await page.goto(`/?screen=${screen}`);
       await loaded(page);
-      expect((await page.locator('.board, .hunt-board').boundingBox())!.width, screen).toBeCloseTo(width, 0);
+      expect((await page.locator('.board, .hunt-board').boundingBox())!.width, screen).toBeCloseTo(wide, 0);
     }
   });
 }

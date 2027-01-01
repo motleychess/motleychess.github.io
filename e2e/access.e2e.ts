@@ -176,7 +176,8 @@ for (const [kind, iso] of Object.entries(DAYS)) {
         expect(page.url()).toBe(url);
         await page.goBack();
         await expect(page.locator('html')).toHaveAttribute('data-screen', `${kind === 'sunday' ? 'sunday' : 'daily'}-poster`);
-        expect(plain(await page.locator('main').innerHTML())).toBe(plain(before));
+        // The art is fitted to its room a frame after the screen is up.
+        await expect.poll(async () => plain(await page.locator('main').innerHTML())).toBe(plain(before));
       }
     }
     expect(errors).toEqual([]);
