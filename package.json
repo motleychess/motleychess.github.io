@@ -1,6 +1,17 @@
 {
   "name": "motley-chess",
   "private": true,
+  "description": "Chess with random, unfair armies. A new puzzle every day.",
+  "author": "Georgios Hadjiantonis",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://motleychess.github.io/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motleychess/motleychess.github.io.git"
+  },
+  "engines": {
+    "node": "^22.12 || >=24"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
