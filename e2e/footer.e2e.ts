@@ -38,3 +38,15 @@ test('links to the source and the licence, and cannot be reached behind the load
   await expect(footer(page).getByRole('link', { name: 'Source' })).toHaveAttribute('href', REPO);
   await expect(footer(page).getByRole('link', { name: 'License' })).toHaveAttribute('href', `${REPO}/blob/main/LICENSE`);
 });
+
+// The footer takes its height from the words above a board, not from the squares.
+for (const [width, height] of [[390, 710], [412, 760], [390, 750]] as const) {
+  test(`leaves the board its full width at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const screen of ['daily-board', 'sunday-start']) {
+      await page.goto(`/?screen=${screen}`);
+      await loaded(page);
+      expect((await page.locator('.board, .hunt-board').boundingBox())!.width, screen).toBeCloseTo(width, 0);
+    }
+  });
+}
