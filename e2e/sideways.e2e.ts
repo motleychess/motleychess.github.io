@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectScreen, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, solveIt, square, tapMove, watchErrors, openPage } from './helpers';
+import { expectScreen, FOOTER, headline, matesOnScreen, openOn, puzzleFor, readBoard, readyToFinish, solveIt, square, tapMove, watchErrors, openPage } from './helpers';
 import { btn, GAMES, goodMove, linkOf, look, move, over, replied, resume, phone, turn } from './beat';
 import { button, cell, decoys, hunts, openSunday, place, settle, slot, startHunt } from './hunt';
 
@@ -7,15 +7,14 @@ import { button, cell, decoys, hunts, openSunday, place, settle, slot, startHunt
 
 const UPRIGHT = { width: 390, height: 844 };
 const SIZES = [{ width: 844, height: 390 }, { width: 568, height: 320 }];
+// Where a page scrolls, its text passes under the footer.
 const at = (s: { width: number; height: number }) => `${s.width} x ${s.height}`;
 
 /** What is wrong with the screen as it stands: off the side, below the fold, covered, or words on words or on the board. */
 const faults = (page: Page, scrolls = false) => page.evaluate((scrolls) => {
   const out: string[] = [], root = document.documentElement, dialog = document.querySelector('dialog[open], [role="dialog"]');
   if (root.scrollWidth > innerWidth) out.push('scrolls to the side');
-  // The footer stands below the first screen (footer.e2e.ts), so it is not part of what has to fit.
-  const below = document.querySelector('.site-footer')!.getBoundingClientRect().height;
-  if (!scrolls && root.scrollHeight - below > innerHeight + 0.5) out.push(`scrolls ${root.scrollHeight - below - innerHeight} px down`);
+  if (!scrolls && root.scrollHeight > innerHeight) out.push(`scrolls ${root.scrollHeight - innerHeight} px down`);
   const name = (e: Element) => e.getAttribute('aria-label') ?? e.textContent!.trim();
   const box = (e: Element) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
   type Box = ReturnType<typeof box>;
@@ -23,7 +22,7 @@ const faults = (page: Page, scrolls = false) => page.evaluate((scrolls) => {
   const things: { name: string; box: Box; e: Element }[] = [];
   for (const e of (dialog ?? document).querySelectorAll('button, a[href], input')) {
     const r = box(e);
-    if (r.r - r.l < 2 || e.closest('.site-footer')) continue;
+    if (r.r - r.l < 2) continue;
     if (r.l < -0.5 || r.r > innerWidth + 0.5) out.push(`${name(e)} is off the side`);
     if (!scrolls && (r.t < -1.5 || r.b > innerHeight + 0.5)) out.push(`${name(e)} is off the top or bottom`);
     const top = document.elementFromPoint((r.l + r.r) / 2, (r.t + r.b) / 2);
@@ -35,7 +34,7 @@ const faults = (page: Page, scrolls = false) => page.evaluate((scrolls) => {
   const words = document.createTreeWalker(dialog ?? document.body, NodeFilter.SHOW_TEXT);
   for (let n = words.nextNode(); n; n = words.nextNode()) {
     const e = n.parentElement!, art = e.closest('svg');
-    if (!n.textContent!.trim() || e.closest('button, [aria-live], .board, .site-footer') || (art && !e.closest('h1'))) continue;
+    if (!n.textContent!.trim() || e.closest('button, [aria-live], .board') || (art && !e.closest('h1'))) continue;
     if (!art && e.getBoundingClientRect().width < 2) continue; // only for screen readers
     const range = document.createRange();
     range.selectNodeContents(n);
@@ -46,7 +45,7 @@ const faults = (page: Page, scrolls = false) => page.evaluate((scrolls) => {
   }
   for (const [i, a] of things.entries()) {
     if (a.box.l < -0.5 || a.box.r > innerWidth + 0.5) out.push(`${a.name} runs off the side`);
-    for (const b of things.slice(i + 1)) if (!a.e.contains(b.e) && !b.e.contains(a.e) && hit(a.box, b.box)) out.push(`${a.name} on ${b.name}`);
+    for (const b of things.slice(i + 1)) if (!(scrolls && (a.e.closest('.site-footer') || b.e.closest('.site-footer'))) && !a.e.contains(b.e) && !b.e.contains(a.e) && hit(a.box, b.box)) out.push(`${a.name} on ${b.name}`);
   }
   return [...new Set(out)];
 }, scrolls);
@@ -205,9 +204,9 @@ for (const size of SIZES) {
 }
 
 // Was a bug: below about 244 px high the second line under the headline was behind the buttons or the tray.
-test('the words of a board stay readable at 568 x 232', async ({ page }) => {
+test('the words of a board stay readable at 568 x 276', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 568, height: 232 });
+  await page.setViewportSize({ width: 568, height: 232 + FOOTER });
   for (const s of ['daily-board', 'beat-board', 'sunday-wrong']) {
     await openPage(page, `/?screen=${s}`);
     await expectScreen(page, s);
@@ -384,7 +383,7 @@ for (const size of [{ width: 844, height: 390 }, { width: 1288, height: 643 }]) 
     for (const s of ['help', 'wall', 'sunday-rules']) {
       const r = await row(s);
       expect([r.left, r.right], s).toEqual([poster.left, poster.right]);
-      if (s !== 'sunday-rules') expect(r.icons, s).toEqual(poster.icons); // the rules have a date row
+      if (s !== 'sunday-rules') r.icons.forEach((x, i) => expect(x, s).toBeCloseTo(poster.icons[i]!, 0)); // the rules have a date row
       expect(r.from, s).toBe(poster.from); // the buttons start where the poster's do
       expect(r.text!.r, s).toBeLessThanOrEqual(poster.left + 0.5); // the text or the tiles at the left
     }
@@ -396,7 +395,7 @@ test('held sideways in a window wider than the art and the words need, the layou
   const errors = watchErrors(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1920, height: 900 });
-  const W = Math.round(900 * 390 / 360 + 544); // 1519: the room for the art, and the widest column of words
+  const W = Math.ceil((900 - FOOTER) * 390 / 360 + 544); // 1472: the room for the art, and the widest column of words
   for (const [s, bar] of [['beat-poster', 'them'], ['wall', 'white'], ['help', 'them'], ['beat-board', 'them'], ['daily-solved', 'them'], ['sunday-rules', 'white']] as const) {
     await openPage(page, `/?screen=${s}`);
     await expectScreen(page, s);

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { dayNumber, expectScreen, headline, seeResult, watchErrors, openPage, reloadPage, SITE } from './helpers';
+import { dayNumber, expectScreen, FOOTER, headline, seeResult, watchErrors, openPage, reloadPage, SITE } from './helpers';
 import { button, settle } from './hunt';
 
 // Step 4, sharing. "Done when": the shared image matches the poster on screen.
@@ -49,7 +49,7 @@ const sheet = (page: Page) => page.getByRole('dialog', { name: 'Share your poste
 for (const [date, words] of [['2027-01-04', 'queens, high'], ['2027-01-05', 'pawns on tiles, high'], ['2027-01-06', 'rooks, low'],
   ['2027-01-08', 'bishops, low'], ['2027-01-09', 'knights, high'], ['2027-02-01', 'knights on tiles, low'], ['2027-02-07', 'a Sunday']] as const) {
   test(`the shared image matches the poster on screen: ${date}, ${words}`, async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1080 / 390, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 + FOOTER }, deviceScaleFactor: 1080 / 390, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
     const page = await context.newPage();
     await phone(page);
     await openResult(page, date);
@@ -190,6 +190,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { wi
     await openResult(page);
     await toResult(page);
     await button(page, 'Share').tap();
+    await page.waitForTimeout(450); // Copy link may be where Share was, and a second tap there is ignored for 400 ms
     await button(page, 'Copy link').tap();
     await expect(sheet(page).getByLabel('The address is')).toHaveValue(`${SITE}/`);
     for (const b of await sheet(page).getByRole('button').all()) {

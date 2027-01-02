@@ -3,7 +3,7 @@
 // The board screen is put up at once and whole, as without it, and takes taps from the first moment: the first tap or key
 // ends the animation and still counts. Focus and what is said move with the screen, not later.
 import { SHAPES } from '../../kit/src/poster.js';
-import { capture, hold, landOnBoard, type Flyer, type Part } from '../land';
+import { capture, hold, landOnBoard, stageBox, type Flyer, type Part } from '../land';
 import { reducedMotion } from './motion';
 import { fitPlayTop } from './play';
 import { sideways, stackNow } from './sideways';
@@ -35,7 +35,7 @@ export function toBoard(poster: HTMLElement, o: ToBoard, change: () => void): vo
   if (!stage || !art || !all || reducedMotion()) return change();
 
   // Before the change. Each piece as the poster draws it, with its collar or notch, so the first frame is the poster.
-  const at = stage.getBoundingClientRect(), cover = all.querySelector<SVGPathElement>(':scope > path:last-child')?.getBoundingClientRect();
+  const at = stageBox(stage), cover = all.querySelector<SVGPathElement>(':scope > path:last-child')?.getBoundingClientRect();
   const ground = Math.min(cover?.height ? cover.top : Infinity, art.getBoundingClientRect().bottom) - at.top; // held sideways, no cover
   const plain = SHAPES[o.piece as keyof typeof SHAPES], rule = o.piece === 'b' || o.piece === 'n' ? 'evenodd' : 'nonzero';
   const groups = [...all.children].map((g) => [...g.querySelectorAll<SVGPathElement>('path[data-land]')]).filter((p) => p.length);

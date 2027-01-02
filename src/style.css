@@ -2,8 +2,28 @@
 *, *::before, *::after { box-sizing: border-box; }
 /* The notch and the home bar cover the edges of a full-screen page. --win is the height between them; every layout
    below is worked out from it. Both insets are 0 in an ordinary window. */
-:root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --win: calc(100vh - var(--safe-t) - var(--safe-b)); }
-@supports (height: 100dvh) { :root { --win: calc(100dvh - var(--safe-t) - var(--safe-b)); } }
+:root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: 0px; /* the footer stands in that area */ --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --win: calc(100vh - var(--safe-t) - env(safe-area-inset-bottom, 0px) - var(--footer, 0px)); }
+@supports (height: 100dvh) { :root { --win: calc(100dvh - var(--safe-t) - env(safe-area-inset-bottom, 0px) - var(--footer, 0px)); } }
+/* The footer: the author at the left, the source and licence at the right, pinned to the foot of every screen. Each
+   screen is that much lower (--win). It is there from the start, under the loading screen, and never fades or pops in. */
+:root { --footer: 44px; }
+.site-footer { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; width: min(100%, 430px); height: calc(var(--footer) + env(safe-area-inset-bottom, 0px)); margin: 0 auto; padding: 0 8px 0 18px; padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; white-space: nowrap; font-size: 14px; font-weight: 400; line-height: 20px; background: var(--bg, #111114); color: var(--ink, #ffffff); }
+.site-footer p { margin: 0; }
+.site-footer p:last-child { display: flex; }
+.site-footer a { min-width: 44px; padding: 12px 5px; text-align: center; color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (max-width: 359px) { .site-footer { padding-left: 8px; padding-right: 4px; } .site-footer a { padding-inline: 2px; } }
+html { scroll-padding-bottom: calc(var(--footer) + env(safe-area-inset-bottom, 0px)); } /* nothing focused hides behind it */
+/* On an upright phone the first name is an initial, to save room. */
+.name-long, .name-short { white-space: pre; }
+.name-short { display: none; }
+@media (max-width: 559px) { .name-long { display: none; } .name-short { display: inline; } }
+/* 200% zoom: the name gives way to the links. */
+@media (max-width: 319px) { .site-footer { padding-left: 10px; padding-right: 2px; } .site-footer p:first-child { overflow: hidden; text-overflow: ellipsis; } }
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 909px) {
+  .site-footer { width: var(--vw); }
+  :is(.rules, .help).side.side > .actions { bottom: calc(var(--footer) + env(safe-area-inset-bottom, 0px)); } /* it is sticky too, and stands above the footer */
+}
+
 html { background: var(--outside, #111114); -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: Archivo, system-ui, sans-serif; font-weight: 600; font-size: 16px; color: var(--ink); }
 h1, h2, p { margin: 0; font-weight: inherit; font-size: inherit; }
@@ -89,7 +109,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
    At 390 x 844 the top is 312 px and the board 390. In a short window the top gives way first,
    then the board, never below 44 px squares; the buttons stay on screen. */
 .play { --min: 205px; --below: 106px; --pt: 10px; --pb: 8px; --kt: 0.2775; --kb: 0.2355; /* 39.7 and 33.2 px at the full 312 */
-  --board: min(100vw, 430px, max(calc(var(--win) - 311px), 352px));
+  --board: min(100vw, 430px, max(calc(var(--win) - 267px), 352px));
   --top: clamp(var(--min), calc(var(--win) - var(--board) - var(--below)), 312px); }
 .play-top { position: relative; overflow: hidden; height: var(--top); flex: none; display: flex; flex-direction: column;
   padding: calc(var(--pt) + (var(--top) - var(--min)) * var(--kt)) 18px calc(var(--pb) + (var(--top) - var(--min)) * var(--kb)); }
@@ -104,7 +124,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* A whole number, or a hairline of background shows between its foot and the board. */
 @supports (width: round(down, 1.5px, 1px)) { .play-art { --size: round(down, var(--fit), 1px); } }
 
-.board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, max(calc(var(--win) - 311px), 352px)); margin: 0 auto; flex: none; }
+.board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, max(calc(var(--win) - 267px), 352px)); margin: 0 auto; flex: none; }
 .sq { position: relative; aspect-ratio: 1; min-width: 0; }
 .sq::before { content: ''; position: absolute; inset: 0 -1px -1px 0; background: inherit; pointer-events: none; }
 /* Each square reaches 1 px under the ones to its right and below, so no line of background shows between them. */
@@ -295,6 +315,27 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .rules .date-row { position: static; }
 }
 
+/* Short phones: the footer takes its 44 px from the gaps and the words above the board, never from the squares. */
+@media (orientation: portrait) and (min-height: 633px) and (max-height: 839px) {
+  .play:not(.hunt) { --min: 164px; --below: 76px; --pb: 4px; }
+  .frame.play:not(.hunt) { padding-bottom: 4px; }
+  .play:not(.hunt) .actions { padding-top: 8px; }
+  .hunt { --min-top: 180px; --min-low: 124px; --gap-tray: 8px; --tray: 48px; --gap-btn: 8px; --foot: 2px; --pt: 2px; --pb: 2px; }
+}
+/* Here the squares have reached 44 px, so the top gives way: a slightly smaller headline. */
+@media (orientation: portrait) and (min-width: 300px) and (min-height: 633px) and (max-height: 679px) {
+  .play:not(.hunt) .play-title { font-size: 50px; line-height: 1.04; }
+  .play:not(.hunt) .play-note { line-height: 19px; }
+}
+@media (orientation: portrait) and (min-width: 300px) and (max-height: 632px) {
+  .play:not(.hunt) { --min: 132px; --below: 72px; --pt: 6px; --pb: 2px; }
+  .frame.play:not(.hunt) { padding-bottom: 4px; }
+  .play:not(.hunt) .actions { padding-top: 4px; }
+  .play:not(.hunt) .play-title { font-size: 44px; }
+  .hunt { --min-top: 148px; --min-low: 112px; --gap-tray: 4px; --tray: 44px; --gap-btn: 4px; --foot: 0px; }
+  .hunt .play-title { font-size: 44px; }
+}
+
 /* ---- Poster wall -------------------------------------------------------------------------------
    Header, tiles, buttons. The tiles scroll between the other two; at 390 x 844 exactly three rows show. */
 .wall { height: var(--win); }
@@ -350,7 +391,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---- Sheets ------------------------------------------------------------------------------------
    A white panel at the foot of the screen, as beat-dare.png; the poster stays visible above it. */
-.sheet { width: min(100%, 430px); max-width: none; max-height: calc(var(--win) + var(--safe-b)); margin: auto auto 0; padding: 28px 18px calc(28px + var(--safe-b)); border: 0;
+.sheet { width: min(100%, 430px); max-width: none; max-height: calc(var(--win) + var(--footer, 0px) + env(safe-area-inset-bottom, 0px)); /* over the footer */ margin: auto auto 0; padding: 28px 18px calc(28px + env(safe-area-inset-bottom, 0px)); border: 0;
   overflow-y: auto; background: #ffffff; color: var(--them); --ink: var(--them); --btn: var(--sheet-btn); --on: var(--sheet-on); }
 .sheet[open] { display: flex; flex-direction: column; }
 .has-sheet { overflow: hidden; }
@@ -369,7 +410,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .sheet .actions { margin-top: auto; padding: 24px 0 0; }
 .sheet .actions .btn { flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; }
 .sheet .actions .btn-second:not(:last-child) { flex: 0 0 calc((100% - 10px) * 133 / 344); } /* as in beat-dare.png: 133 and 211 */
-@media (max-height: 480px), (max-width: 299px) { .sheet-picture { display: none; } .sheet { padding-top: 18px; padding-bottom: calc(18px + var(--safe-b)); } .sheet .actions { padding-top: 14px; } .sheet-close { top: 12px; } }
+@media (max-height: 480px), (max-width: 299px) { .sheet-picture { display: none; } .sheet { padding-top: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); } .sheet .actions { padding-top: 14px; } .sheet-close { top: 12px; } }
 @media (max-width: 299px) { .sheet h2 { font-size: 24px; line-height: 28px; } .sheet .actions .btn, .sheet .actions .btn-second:not(:last-child) { flex: none; } }
 
 /* The dare sheet: a note, the name and the buttons. */
@@ -381,7 +422,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .has-field .sheet-refused { margin-top: 10px; line-height: 20px; }
 .has-field .sheet-address { height: 20px; }
 .has-field.is-refused .actions { padding-top: 10px; }
-@media (max-height: 600px) { .sheet.has-field { padding-bottom: calc(22px + var(--safe-b)); } .is-refused .sheet-note { display: none; } }
+@media (max-height: 600px) { .sheet.has-field { padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); } .is-refused .sheet-note { display: none; } }
 /* Standing on a phone's keyboard, where there is not room for all of it. */
 .sheet.is-tight { padding-top: 10px; padding-bottom: 10px; }
 .is-tight .sheet-note { display: none; }
@@ -398,7 +439,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .help-text h2 { font-size: 19px; font-weight: 800; }
 .help .actions .btn-main { flex: 1 1 auto; }
 /* A little closer where the window is lower than the picture, so it all shows on most phones. */
-@media (max-height: 843px) { .help-text { --base: 8px; line-height: 1.26; } .help .actions { padding-top: 16px; } }
+@media (max-height: 887px) { .help-text { --base: 8px; line-height: 1.26; } .help .actions { padding-top: 16px; } }
 /* A link inside a sentence: underlined, 44 px tall to touch, without moving the lines around it. */
 .text-link { display: inline-block; line-height: 1.35; padding: 10.75px 0; margin: -10.75px 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
@@ -417,7 +458,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   :root { --cap: calc((var(--win) + var(--safe-t) + var(--safe-b)) * 390 / 360 + 544px); /* the art's room, 8 px wider than the art, and 536 */
     --vw: calc(100vw - clamp(0px, calc((100vw - var(--cap) - 119.99px) * 100000), max(0px, calc(100vw - var(--cap))))); --off: calc((100vw - var(--vw)) / 2); }
   #app { width: var(--vw); margin: 0 auto; padding: 0; background: none; }
-  .site-footer { width: var(--vw); }
   .side { --safe-l: max(0px, calc(env(safe-area-inset-left, 0px) - var(--off))); --safe-r: max(0px, calc(env(safe-area-inset-right, 0px) - var(--off)));
     --sideways: 1; --tall: calc(var(--win) + var(--safe-t) + var(--safe-b)); --foot: max(11px, var(--safe-b));
     --left: max(0px, calc(var(--safe-l) - 14px)); --right: max(0px, calc(var(--safe-r) - 14px)); isolation: isolate; min-height: var(--tall); }
@@ -437,7 +477,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     --col: calc(var(--col0) - min(max(0px, var(--lack)), max(0px, calc((19.5px - var(--lack)) * 99999)))); }
   .pick.side { --col: var(--col0); } /* no tiled art, and "Take none, score double" needs the width */
   :is(.poster, .solved).side { --art: calc(var(--tall) * 390 / var(--band) + 8px); --x: calc(var(--vw) - var(--right) - var(--col));
-    --head: clamp(100px, calc(var(--tall) - 177px - var(--foot)), min(212px, calc((var(--col) - 36px) * 212 / 354)));
+    --head: clamp(84px, calc(var(--tall) - 177px - var(--foot)), min(212px, calc((var(--col) - 36px) * 212 / 354)));
     --spare: clamp(0px, calc(var(--tall) - 177px - var(--foot) - var(--head)), 40px);
     --clear: max(18px, calc(var(--safe-l) + 4px)); padding: 45px var(--clear) var(--foot) var(--x); } /* --clear: beside the art, see sideMargin */
   :is(.poster, .solved).side > * { width: var(--col); }
@@ -470,7 +510,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   /* A longer note, such as the Daily's four lines in a low window (568 x 320), takes its room from the headline rather
      than from below the window. */
   .solved.side { max-height: var(--tall); } .solved.side > :not(.solved-title) { flex-shrink: 0; }
-  .side .solved-title { position: static; flex: 0 1 min(212px, calc((var(--col) - 36px) * 212 / 354), calc(var(--tall) - 115px - var(--foot) - var(--note))); min-height: 90px; max-height: none; }
+  .side .solved-title { position: static; flex: 0 1 min(212px, calc((var(--col) - 36px) * 212 / 354), calc(var(--tall) - 115px - var(--foot) - var(--note))); min-height: 60px; max-height: none; }
   .solved.side .result-note { min-height: 0; margin-top: auto; padding: 8px 18px 0; font-size: clamp(16px, calc((var(--col) - 36px) / 15), 19px); line-height: 23px; text-wrap: balance; }
   .solved.side .actions { order: 2; padding-top: 10px; }
   .solved.side::after { content: ''; order: 1; flex: 1 0 0; max-height: 6px; } /* 6 px more above the buttons where there is room */
@@ -478,8 +518,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .solved.side:not(.deal) > .actions .btn-main { flex: 1 1 0; }
   /* --from and --to: its sides. What is in it keeps to the column of words. */
   .side .sheet { --from: calc(var(--art-wide, calc(var(--x) + 8px)) - 1px); --to: var(--vw); --in: calc(var(--to) - var(--x) - var(--col) + 18px);
-    position: fixed; inset: 0 auto auto calc(var(--off) + var(--from)); width: calc(var(--to) - var(--from)); height: var(--tall); max-height: var(--tall); margin: 0;
-    padding: 14px var(--in) var(--foot) calc(var(--x) + 18px - var(--from)); }
+    position: fixed; inset: 0 auto auto calc(var(--off) + var(--from)); width: calc(var(--to) - var(--from)); height: calc(var(--tall) + var(--footer) + env(safe-area-inset-bottom, 0px)); max-height: none; margin: 0;
+    padding: 14px var(--in) max(11px, env(safe-area-inset-bottom, 0px)) calc(var(--x) + 18px - var(--from)); }
   .side .sheet h2 { font-size: clamp(22px, calc((var(--col) - 80px) / 9), 28px); }
   .side .sheet .sheet-body { margin-top: 12px; }
   .side .sheet .sheet-picture { display: block; width: auto; height: clamp(120px, calc(var(--tall) - var(--foot) - 136px), 192px); }
@@ -532,7 +572,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .side .tray { grid-area: 2 / 1; gap: 8px; height: clamp(44px, calc(var(--tall) - var(--foot) - 262px), 60px); margin: 0; padding: 0 var(--gutter) 0 18px; }
   .hunt.side .actions { grid-area: 3 / 1; padding-top: 8px; }
   .hunt.side .btn-second { flex: 0 0 calc((100% - 10px) * 0.3866); }
-  @media (max-height: 270px) { /* everything a little closer, so both lines under the headline can be read */
+  @media (max-height: 340px) { /* everything a little closer, so both lines under the headline can be read */
     .play.side { --foot: max(6px, var(--safe-b)); }
     .play.side .btn { min-height: 44px; }
     .hunt.side .play-top { padding-top: 4px; padding-bottom: 4px; }
@@ -581,13 +621,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .wall.side .actions { grid-area: 2 / 2; align-self: end; width: var(--col); padding: 0 18px var(--foot); }
 }
 .nowrap { white-space: nowrap; }
-/* The footer: author, source and licence, below the first screen of the two posters a visit opens on, and of Help. */
-.site-footer { display: none; width: min(100%, 430px); margin: 0 auto; padding: 16px 18px calc(16px + var(--safe-b)); box-sizing: border-box; text-align: center; font-size: 16px; line-height: 22px; background: var(--bg); color: var(--ink); }
-.site-footer a { display: inline-block; min-width: 44px; padding: 11px 12px; color: inherit; font-weight: 800; text-underline-offset: 3px; }
-:is([data-screen="daily-poster"], [data-screen="sunday-poster"], [data-screen="sunday-back"], [data-screen="help"]) .site-footer { display: block; }
-/* Nothing behind the loading screen can be reached, the footer included. */
-html:has(#loading) .site-footer { display: none; }
-
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

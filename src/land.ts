@@ -84,9 +84,18 @@ function inside(a: Pose, b: Pose, ca: Point, cb: Point, how: Turn, box: DOMRect,
   });
 }
 
+/**
+ * Where the stage stands once the page is back at its top: a new screen always opens there (router.ts), so what is
+ * measured on a page scrolled down (a very small window) is still in its place after the change.
+ */
+export function stageBox(stage: Element): DOMRect {
+  const r = stage.getBoundingClientRect();
+  return new DOMRect(r.x, r.y + window.scrollY, r.width, r.height);
+}
+
 /** Remember where these silhouettes are, before the screen changes. Works for poster art, board pieces and results. */
 export function capture(paths: Iterable<SVGPathElement>, stage: Element): Flyer[] {
-  const o = stage.getBoundingClientRect();
+  const o = stageBox(stage);
   return [...paths].map((p) => {
     const q = p.getScreenCTM()!, k = getComputedStyle(p);
     let c = MID;
@@ -181,7 +190,7 @@ function arrive(e: Element, dy = -18, delay = 230, duration = 220): Animation[] 
 
 /** A copy of something that is about to go, in its place in the stage, without the given parts. It never takes a tap. */
 export function hold(stage: HTMLElement, thing: HTMLElement, without: Element[] = []): HTMLElement {
-  const a = stage.getBoundingClientRect(), r = thing.getBoundingClientRect(), box = document.createElement('div');
+  const a = stageBox(stage), r = thing.getBoundingClientRect(), box = document.createElement('div');
   without.forEach((e) => e.setAttribute('data-gone', ''));
   const copy = thing.cloneNode(true) as HTMLElement;
   without.forEach((e) => e.removeAttribute('data-gone'));
@@ -366,7 +375,7 @@ function pop(p: Element, ms: number, delay: number, away = false) {
 
 /** Call before leaving the board. Keeps a copy of it to fade, without the two pieces that go on to the result. */
 export function holdBoard(stage: HTMLElement, board: HTMLElement, win: SVGPathElement, king: SVGPathElement) {
-  const a = stage.getBoundingClientRect(), b = board.getBoundingClientRect(), [w, k] = capture([win, king], stage) as [Flyer, Flyer];
+  const a = stageBox(stage), b = board.getBoundingClientRect(), [w, k] = capture([win, king], stage) as [Flyer, Flyer];
   win.dataset.gone = ''; king.dataset.gone = '';
   const copy = board.cloneNode(true) as HTMLElement;
   delete win.dataset.gone; delete king.dataset.gone;
@@ -395,7 +404,14 @@ export function growToResult(o: { stage: HTMLElement; held: ReturnType<typeof ho
     // a muddy colour between. The words fade on it by 120 ms.
     box.append(o.words);
     const page = o.words.firstElementChild as HTMLElement | null, was = document.createElement('div');
-    was.style.cssText = `position:absolute;inset:0;background:${page ? getComputedStyle(page).backgroundColor : 'transparent'}`;
+    const old = page ? getComputedStyle(page).backgroundColor : 'transparent';
+    was.style.cssText = `position:absolute;inset:0;background:${old}`;
+    // The footer stands below the stage: it keeps the old colours for as long, and changes in the same step.
+    const foot = document.querySelector<HTMLElement>('.site-footer');
+    if (page && foot) {
+      const kept = { backgroundColor: old, color: getComputedStyle(page).color };
+      parts.push(foot.animate([kept, kept], { duration: OFF }));
+    }
     if (page) page.style.background = 'none';
     box.prepend(was);
     parts.push(was.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OFF, easing: 'steps(1, end)', fill: 'both' }));
@@ -484,7 +500,7 @@ export function tint(from: number, to: number): { start: number; length: number 
 export interface Tile { x: number; y: number; w: number; h: number; fill: string; drawn?: boolean }
 /** Where these boxes are and their colour, inside the stage. */
 export function boxes(list: Iterable<Element>, stage: Element): Tile[] {
-  const o = stage.getBoundingClientRect();
+  const o = stageBox(stage);
   return [...list].map((e) => { const r = e.getBoundingClientRect(), k = getComputedStyle(e); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height, fill: e instanceof SVGElement ? k.fill : k.backgroundColor }; });
 }
 /** Cut the poster's 9 tiles into the 36 squares they become. */

@@ -162,7 +162,7 @@ The app opens straight on today’s Daily poster, not on a menu. Every screen is
 | Run end | “Fell at seven” | The piece that gave mate, best run | Share, New run |
 | Poster wall | “December” | Three posters per row, date and result on each | Open a day |
 
-**Footer.** Today's poster (a Daily or a Sunday) and Help have a footer below the first screen: “© 2027 Georgios Hadjiantonis”, with links to the source code and the licence. It is reached by scrolling, never takes room from the poster, and uses the set's background and text colours.
+**Footer.** Every screen has a footer pinned to its foot: “© Georgios Hadjiantonis” at the left (“© G. Hadjiantonis” below 560 px wide), links to the source code and the licence at the right, on one line. The screen above it is that much lower, and where a page is longer than the window the footer stays in view. It is there as soon as the loading screen has gone, with no transition, in the set’s background and text colours. On short phones the words above a board are smaller and closer to make room; the squares are not. In windows held sideways, and on desktops, the board fills the height down to the footer, so it is 44 px smaller. It is the one place with text under 16 px: 14 px, regular weight.
 
 **Getting between modes.** Each mode’s first poster has a row at the very top: Daily, Beat and Run in the 17 px text style, with the current one underlined. A grid icon opens the poster wall and a question mark opens help. On the Daily poster, the date and “Mate in two” sit beside the button.
 
@@ -346,7 +346,7 @@ Two typefaces, two roles, nothing in between. Both are open source and must be b
 
 - Always set Anton to `font-weight: 400`. Headings are bold by default, and browsers fake a bold that ruins the letters.
 - Use sentence case, never all capitals.
-- No text smaller than 16 px.
+- No text smaller than 16 px, except the footer (14 px).
 
 **Fitting the headline.** Headlines are always two lines at one shared size, left aligned. Use the largest size that satisfies both limits:
 

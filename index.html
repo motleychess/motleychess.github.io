@@ -82,9 +82,9 @@ addEventListener('error', function (e) {
   <div class="say" hidden></div>
 </div>
 <main id="app" inert></main>
-<!-- Below the fold on today's poster and on Help only (style.css). -->
-<footer class="site-footer">
-  <p>© 2027 Georgios Hadjiantonis</p>
+<!-- On every screen, under the loading screen until that has gone (style.css). -->
+<footer class="site-footer" inert>
+  <p>© <span class="name-long">Georgios </span><span class="name-short">G. </span>Hadjiantonis</p>
   <p><a href="https://github.com/motleychess/motleychess.github.io">Source</a> <a href="https://github.com/motleychess/motleychess.github.io/blob/main/LICENSE">License</a></p>
 </footer>
 <script>
@@ -121,7 +121,7 @@ window.motleyLoading = (function () {
     });
   }
 
-  function show() { app.inert = false; app.style.overflow = ''; }
+  function show() { app.inert = false; app.style.overflow = ''; document.querySelector('.site-footer').inert = false; }
   function close() {
     if (done) return;
     done = true; clearTimeout(slow); removeEventListener('resize', fit); box.remove(); show(); resolve();
@@ -176,7 +176,7 @@ window.motleyLoading = (function () {
     failed = true; clearTimeout(slow);
     box.removeAttribute('role'); box.removeAttribute('aria-label'); say.setAttribute('role', 'alert');
     tell('The deal didn\u2019t arrive. Check your connection.');
-    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; say.appendChild(b); fit();
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Try again'; b.onclick = function () { b.onclick = null; location.reload(); }; say.appendChild(b); fit();
   }
 
   var slow = setTimeout(function () { tell('Still dealing. Your connection is slow.'); }, 8000);

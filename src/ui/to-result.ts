@@ -4,7 +4,7 @@
 // or key ends the animation and still counts. Focus and what is said move with the screen, not later.
 // With reduced motion, and for a result without the mating piece and the fallen king (a draw, a dare), the king tips on
 // the board and the screen changes after it, as before.
-import { growToResult, hold, holdBoard } from '../land';
+import { growToResult, hold, holdBoard, stageBox } from '../land';
 import type { BoardView } from './board';
 import { reducedMotion } from './motion';
 import { fitResultNow } from './result';
@@ -61,7 +61,7 @@ export async function toResult({ frame, board, at, piece, king, mateArt, change 
   words.querySelectorAll<HTMLElement>('.board, .play-art').forEach((e) => { e.style.visibility = 'hidden'; });
   let peek: HTMLElement | undefined;
   if (art && top && getComputedStyle(art).display !== 'none') {
-    const a = stage.getBoundingClientRect(), r = top.getBoundingClientRect();
+    const a = stageBox(stage), r = top.getBoundingClientRect();
     peek = document.createElement('div'); // cut to the header, so held sideways it never passes over the board
     peek.style.cssText = `position:absolute;left:${r.left - a.left}px;top:${r.top - a.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden`;
     const one = hold(stage, art as unknown as HTMLElement);

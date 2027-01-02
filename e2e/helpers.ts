@@ -172,3 +172,6 @@ export async function openOn(page: Page, localIso: string): Promise<void> {
   await openPage(page, '/');
   await expect(page.locator('h1')).toBeVisible();
 }
+
+/** The height of the footer at the foot of every screen: a screen has the window's height without it. */
+export const FOOTER = 44;

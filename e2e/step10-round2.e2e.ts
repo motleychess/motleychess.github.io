@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { LOOKS, PALETTES } from '../kit/src/poster.js';
 import { fitting, seen } from './art';
-import { dayNumber, expectScreen, headline, openPage, seeResult, watchErrors } from './helpers';
+import { dayNumber, expectScreen, FOOTER, headline, openPage, seeResult, watchErrors } from './helpers';
 import { button, settle } from './hunt';
 import { btn, copyDare, DATE, GAMES, linkOf, move, phone as phoneOf, replied, savedGame as savedGameOf } from './beat';
 
@@ -209,7 +209,7 @@ const SHARED: [string, string][] = [
 ];
 for (const [date, what] of SHARED) {
   test(`the shared image is the poster on screen, and the same when shared held sideways: ${what}`, async ({ browser }) => {
-    const context = await browser.newContext({ viewport: UPRIGHT, deviceScaleFactor: 1080 / 390, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const context = await browser.newContext({ viewport: { ...UPRIGHT, height: UPRIGHT.height + FOOTER }, deviceScaleFactor: 1080 / 390, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
     const page = await context.newPage(), errors = watchErrors(page);
     await phone(page);
     const [y, m, d] = date.split('-').map(Number) as [number, number, number];

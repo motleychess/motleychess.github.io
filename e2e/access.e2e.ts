@@ -15,6 +15,7 @@ async function measure(page: Page) {
       if (!n.textContent?.trim()) continue;
       const el = n.parentElement!;
       if (el.closest('[aria-hidden="true"] svg, svg')) continue; // poster art is scaled artwork
+      if (el.closest('.site-footer')) continue; // 14 px, the one exception (SPEC)
       const size = parseFloat(getComputedStyle(el).fontSize);
       if (size < 16) small.push(`${n.textContent.trim()} (${size}px)`);
     }
@@ -40,7 +41,7 @@ for (const [kind, iso] of Object.entries(DAYS)) {
         const cs = getComputedStyle(a);
         return { tag: a.tagName, name: a.getAttribute('aria-label') || a.textContent!.trim(), outline: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
       });
-      expect(['Source', 'License'].includes(info.name) ? 'A' : 'BUTTON', info.name).toBe(info.tag);
+      expect(info.tag, info.name).toBe(['Source', 'License'].includes(info.name) ? 'A' : 'BUTTON');
       expect(info.outline, info.name).not.toBe('none');
       expect(info.width, info.name).toBeGreaterThanOrEqual(2);
       names.push(info.name);
@@ -175,7 +176,8 @@ for (const [kind, iso] of Object.entries(DAYS)) {
         expect(page.url()).toBe(url);
         await page.goBack();
         await expect(page.locator('html')).toHaveAttribute('data-screen', `${kind === 'sunday' ? 'sunday' : 'daily'}-poster`);
-        expect(plain(await page.locator('main').innerHTML())).toBe(plain(before));
+        // The art is fitted to its room a frame after the screen is up.
+        await expect.poll(async () => plain(await page.locator('main').innerHTML())).toBe(plain(before));
       }
     }
     expect(errors).toEqual([]);
@@ -217,8 +219,7 @@ for (const [width, height] of [[320, 568], [360, 800], [375, 667], [390, 844]] a
         return new Promise<[string, string]>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
           const r = [...document.querySelectorAll('main button')].at(-1)!.getBoundingClientRect();
           const e = document.documentElement;
-          const below = document.querySelector('.site-footer')!.getBoundingClientRect().height; // under the first screen
-          const scrolls = e.scrollHeight - below > innerHeight + 0.5 || e.scrollWidth > innerWidth ? ', page scrolls' : '';
+          const scrolls = e.scrollHeight > innerHeight || e.scrollWidth > innerWidth ? ', page scrolls' : '';
           done([`top ${Math.round(r.top)}, left ${Math.round(r.left)}, right ${Math.round(r.right)}, height ${Math.round(r.height)}${scrolls}`, document.querySelector('main')!.innerText.match(/\d+\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*/)?.[0] ?? '']);
         })));
       });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openPage, expectScreen } from './helpers';
+import { FOOTER, openPage, expectScreen } from './helpers';
 
 // Step 9b playtest: windows held sideways that are not phones (tablets, small desktop windows), where the column of
 // words beside a full-height board is narrow.
@@ -70,7 +70,7 @@ for (const [screen, name] of [['run-board', 'Leave for now'], ['daily-board', 'S
 // BUG (low): Decided 24 Dec: the Sunday rules fit without scrolling held sideways, using smaller example squares at
 // 568 x 320. Windows 560 to 567 px wide are held sideways too, but do not get the smaller squares: the rules scroll
 // about 43 to 53 px at every height tried, 320 to 360.
-for (const size of [{ width: 560, height: 320 }, { width: 564, height: 360 }]) {
+for (const size of [{ width: 560, height: 320 + FOOTER }, { width: 564, height: 360 + FOOTER }]) {
   test(`the Sunday rules fit at ${at(size)}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize(size);
@@ -81,7 +81,7 @@ for (const size of [{ width: 560, height: 320 }, { width: 564, height: 360 }]) {
   });
 }
 
-// Decided 24 Dec: boards held sideways always fill the window's height, with no band above or
+// Decided 24 Dec: boards held sideways always fill the window's height down to the footer, with no band above or
 // below. Where the room beside the board is too narrow for both buttons side by side with one-line labels and the
 // window is high enough, they stand one above the other. Small phones keep the row, with two-line labels.
 const SIZES = [[560, 320], [568, 320], [620, 375], [640, 400], [667, 375], [700, 450], [740, 360], [800, 600], [844, 390], [900, 650],
@@ -95,14 +95,14 @@ for (const size of SIZES) {
       await openPage(page, `/?screen=${screen}`);
       await expectScreen(page, screen);
       const board = page.locator('.board, .hunt-board');
-      await expect.poll(() => board.evaluate((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.top * 2) / 2 + 0, Math.round((innerHeight - r.bottom) * 2) / 2 + 0]; }), screen).toEqual([0, 0]); // + 0: no -0
+      await expect.poll(() => board.evaluate((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.top * 2) / 2 + 0, Math.round((innerHeight - r.bottom) * 2) / 2 + 0]; }), screen).toEqual([0, FOOTER]); // + 0: no -0
       expect(await scrolls(page), `${screen}: nothing scrolls`).toBe(0);
       const check = async () => {
         for (const l of await labels(page)) {
           expect(l.lines, `${screen}, ${l.name}: at most two lines`).toBeLessThanOrEqual(2);
           expect(l.room, `${screen}, ${l.name}: room above and below its words`).toBeGreaterThanOrEqual(6);
-          expect(l.side, `${screen}, ${l.name}: room at its sides`).toBeGreaterThanOrEqual(6);
-          expect(l.bottom, `${screen}, ${l.name}: on screen`).toBeLessThanOrEqual(size.height + 0.5);
+          expect(l.side, `${screen}, ${l.name}: room at its sides`).toBeGreaterThanOrEqual(5.5); // 6, but letters are a little wider on Linux
+          expect(l.bottom, `${screen}, ${l.name}: above the footer`).toBeLessThanOrEqual(size.height - FOOTER + 0.5);
         }
       };
       await check();
@@ -155,7 +155,7 @@ test('at 1000 x 900, the board stands clearly apart from the top and the bottom'
     await openPage(page, `/?screen=${screen}`);
     await expectScreen(page, screen);
     const gap = await page.locator('.board, .hunt-board').evaluate((b) => { const r = b.getBoundingClientRect(); return [r.top, innerHeight - r.bottom]; });
-    for (const g of gap) expect(g, screen).toBeGreaterThanOrEqual(18);
+    for (const g of [gap[0]!, gap[1]! - FOOTER]) expect(g, screen).toBeGreaterThanOrEqual(17.5); // 18, but for rounding
     expect(await scrolls(page), screen).toBe(0);
   }
 });

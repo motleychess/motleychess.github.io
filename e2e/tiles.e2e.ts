@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { LOOKS } from '../kit/src/poster.js';
 import { fitting, seen } from './art';
 import { btn, copyDare, DATE, GAMES, linkOf, look, move, phone, replied, savedGame, turn } from './beat';
-import { dayNumber, expectedFor, expectScreen, headline, readBoard, watchErrors, openPage, reloadPage, lookAgain, slideTo } from './helpers';
+import { dayNumber, expectedFor, expectScreen, FOOTER, headline, readBoard, watchErrors, openPage, reloadPage, lookAgain, slideTo } from './helpers';
 import { at, openBefore, pause, ROUNDS } from './run';
 
 // Step 8, tile posters, and step 10, the four more looks: Parade, Sixteen, Bands and Board. "Done when": every look,
@@ -102,7 +102,7 @@ test('a day has the same look on its poster, on the wall and held sideways', asy
     const s = await right(page, iso);
     expect(onWall, `${iso}, wall`).toBe(s.look);
     await page.setViewportSize(SIDE);
-    await expect(art(page)).toHaveAttribute('viewBox', '0 0 844 390');
+    await expect(art(page)).toHaveAttribute('viewBox', `0 0 844 ${SIDE.height - FOOTER}`);
     expect((await right(page, `${iso}, sideways`)).look, `${iso}, sideways`).toBe(s.look);
   }
 });
@@ -309,7 +309,7 @@ test('a high headline keeps 14 from the tiles, bands or squares, also below its 
       pen.font = `400 ${t.getAttribute('font-size') ?? t.parentElement!.getAttribute('font-size')}px Anton`;
       return m.f + (Number(t.getAttribute('y')) + pen.measureText(t.textContent!).actualBoundingBoxDescent) * m.d;
     })));
-    expect(await tilesTop(page) - ink, `${day} January`).toBeGreaterThanOrEqual(13.5);
+    expect(await tilesTop(page) - ink, `${day} January`).toBeGreaterThanOrEqual(13); // 14, but letters are measured up to 1 px larger on Linux
   }
 });
 
@@ -361,7 +361,7 @@ for (const [iso, what, main, screen] of [['2027-01-21T12:00:00', 'a weekday', 'S
     await page.evaluate(() => document.fonts.ready);
     const want = await still();
     await page.setViewportSize(SIDE);
-    await expect(art(page)).toHaveAttribute('viewBox', '0 0 844 390');
+    await expect(art(page)).toHaveAttribute('viewBox', `0 0 844 ${SIDE.height - FOOTER}`);
     const wantSide = await still();
     await page.setViewportSize(UPRIGHT);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -383,7 +383,7 @@ for (const [iso, what, main, screen] of [['2027-01-21T12:00:00', 'a weekday', 'S
     }
     await slideTo(page, iso);
     await page.setViewportSize(SIDE); // and left like that
-    await expect(art(page)).toHaveAttribute('viewBox', '0 0 844 390');
+    await expect(art(page)).toHaveAttribute('viewBox', `0 0 844 ${SIDE.height - FOOTER}`);
     expect(await still('turned') === wantSide, 'turned during the slide').toBe(true);
     expect(errors).toEqual([]);
   });

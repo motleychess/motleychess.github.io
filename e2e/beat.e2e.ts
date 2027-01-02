@@ -350,7 +350,7 @@ for (const [width, height, what] of [[320, 568, 'a 320 px phone'], [195, 422, '2
         const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
           const el = n.parentElement!;
-          if (!n.textContent!.trim() || el.closest('svg')) continue;
+          if (!n.textContent!.trim() || el.closest('svg, .site-footer')) continue; // the footer is 14 px (SPEC)
           if (parseFloat(getComputedStyle(el).fontSize) < 16) small.push(n.textContent!);
         }
         const out = [...document.querySelectorAll<HTMLElement>('button, input, p, h1, h2')].filter((e) => {
