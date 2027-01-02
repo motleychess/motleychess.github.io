@@ -6,7 +6,7 @@ Chess with random, unfair armies. Every deal prints its own poster.
 
 **[Play Motley Chess](https://motleychess.github.io/)**
 
-<a href="https://motleychess.github.io/"><img src="docs/screens.png" alt="Four phone screens from Motley Chess: the daily puzzle poster, a Beat my deal poster, the piece pick in The Run and the month's wall of posters" width="100%"></a>
+<a href="https://motleychess.github.io/"><img src="docs/screens.png" alt="Four phone screens from Motley Chess: the daily puzzle poster, a Beat my deal board mid-game, the piece pick in The Run and the month's wall of posters" width="100%"></a>
 
 ## The game
 
